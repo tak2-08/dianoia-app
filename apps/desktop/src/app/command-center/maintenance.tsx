@@ -21,6 +21,7 @@ import {
   runSecurityAudit,
   setCuratorPaused
 } from '@/hermes'
+import { isOwnBuild } from '@/lib/brand'
 import { useI18n } from '@/i18n'
 import { AlertCircle } from '@/lib/icons'
 import { cn } from '@/lib/utils'
@@ -257,12 +258,14 @@ export function MaintenancePanel() {
           label={mm.securityAudit}
           onRun={() => void launch(mm.securityAudit, runSecurityAudit)}
         />
-        <OpRow
-          description={mm.debugShareDesc}
-          disabled={sharing}
-          label={sharing ? mm.debugShareRunning : mm.debugShare}
-          onRun={() => void shareDebug()}
-        />
+        {!isOwnBuild() && (
+          <OpRow
+            description={mm.debugShareDesc}
+            disabled={sharing}
+            label={sharing ? mm.debugShareRunning : mm.debugShare}
+            onRun={() => void shareDebug()}
+          />
+        )}
         <OpRow
           description={backup.unavailable ? t.settings.backup.unavailableHere : mm.backupDesc}
           disabled={actionStatus?.running === true || backup.blocked}

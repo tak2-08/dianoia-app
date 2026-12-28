@@ -54,6 +54,7 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { CopyButton } from '@/components/ui/copy-button'
 import { SquareAlertIcon } from '@/components/ui/square-alert'
+import { isOwnBuild } from '@/lib/brand'
 import { useI18n } from '@/i18n'
 import type { Translations } from '@/i18n/types'
 import { branchableAt } from '@/lib/chat-messages'
@@ -1161,13 +1162,15 @@ const ErrorDetailsBlock: FC<{ errorText: string; hidden: boolean; id: string; su
             {remoteConnection ? copy.errorOpenDesktopLogs : copy.errorOpenLogs}
           </button>
         )}
-        <button
-          className="aui-error-details-link"
-          onClick={() => requestSendDiagnostics(diagnosticsText())}
-          type="button"
-        >
-          {copy.errorSendDiagnostics}
-        </button>
+        {!isOwnBuild() && (
+          <button
+            className="aui-error-details-link"
+            onClick={() => requestSendDiagnostics(diagnosticsText())}
+            type="button"
+          >
+            {copy.errorSendDiagnostics}
+          </button>
+        )}
       </div>
     </div>
   )

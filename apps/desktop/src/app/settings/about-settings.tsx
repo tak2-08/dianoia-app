@@ -6,6 +6,7 @@ import { hasVersionDetailRows, VersionDetails } from '@/components/version-detai
 import type { DesktopVersionInfo } from '@/global'
 import { useI18n } from '@/i18n'
 import { RefreshCw } from '@/lib/icons'
+import { isOwnBuild } from '@/lib/brand'
 import { $cloudOwnsUpdates } from '@/store/cloud-updates'
 import { notifyError } from '@/store/notifications'
 import { $connection } from '@/store/session'
@@ -35,6 +36,7 @@ import {
 import { SETTING_IDS, settingElementId } from './settings-manifest'
 import { useSettingsPagesCopy } from './settings-pages-copy'
 import { UninstallSection } from './uninstall-section'
+import { OwnAbout } from './own-about'
 import { UpdateChannelRow } from './update-channel-row'
 import { useSettingDeepLink } from './use-setting-deep-link'
 
@@ -46,6 +48,10 @@ export function AboutSettings({ subpage }: AboutSettingsProps = {}): ReactElemen
   // The redesign is one page (856:6778): uninstall follows the version card instead of its own subpage.
   const redesign = usePortalShell()
   useSettingDeepLink('about', page => subpage === undefined || page === subpage)
+
+  if (isOwnBuild()) {
+    return <OwnAbout />
+  }
 
   if (subpage === 'uninstall') {
     return (

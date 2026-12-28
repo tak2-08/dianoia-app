@@ -105,7 +105,7 @@ class CDPSupervisor(DialogSupervisionMixin, FrameTrackingMixin):
     are sync, thread-safe bridges onto that loop; all CDP I/O lives on the loop."""
 
     def __init__(self, task_id: str, cdp_url: str, *, dialog_policy: str = DEFAULT_DIALOG_POLICY,
-                 dialog_timeout_s: float = DEFAULT_DIALOG_TIMEOUT_S) -> None:
+                 dialog_timeout_s: float = DEFAULT_DIALOG_TIMEOUT_S, own_target_id: Optional[str] = None) -> None:
         if dialog_policy not in _VALID_POLICIES:
             raise ValueError(f"Invalid dialog_policy {dialog_policy!r}; must be one of {sorted(_VALID_POLICIES)}")
         self.task_id = task_id
@@ -135,7 +135,10 @@ class CDPSupervisor(DialogSupervisionMixin, FrameTrackingMixin):
         # once it moved, so a keystroke checked on one document never lands in the next one.
         self._documents: dict[str, int] = {}
         # The tab the task's browser_exec daemon last drove (``set_driven_target``); ``focus_page`` prefers it.
-        self._driven_target_id: Optional[str] = None
+        # hermes-local: set when chats share the browser. Only this tab or the driven one is ever attached to, since
+        # any other page can be another chat's.
+        self._own_target_id = own_target_id
+        self._driven_target_id: Optional[str] = own_target_id
         # Dialog auto-dismiss watchdog handles (per dialog id) + id generator.
         self._dialog_watchdogs: dict[str, asyncio.TimerHandle] = {}
         self._dialog_seq = 0
@@ -404,6 +407,8 @@ class CDPSupervisor(DialogSupervisionMixin, FrameTrackingMixin):
                 # Focus our own tab even before its form renders (the fill then finds no field) rather
                 # than let the probe fall through to another session's tab on the same origin.
                 candidates, probe = own, None
+            elif self._own_target_id:
+                candidates = []
             for target_id, url in candidates:
                 sid = await _attach(target_id)
                 if probe:
@@ -548,7 +553,8 @@ class CDPSupervisor(DialogSupervisionMixin, FrameTrackingMixin):
     async def _attach_initial_page(self) -> None:
         """Find (or create) a page target, attach flattened, enable domains, install dialog bridge."""
         targets = (await self._cdp("Target.getTargets")).get("result", {}).get("targetInfos", [])
-        page_target = next((t for t in targets if t.get("type") == "page"), None)
+        mine = (self._driven_target_id, self._own_target_id) if self._own_target_id else None
+        page_target = next((t for t in targets if t.get("type") == "page" and (mine is None or t.get("targetId") in mine)), None)
         if page_target is None:
             page_target = (await self._cdp("Target.createTarget", {"url": "about:blank"}))["result"]
         attach = await self._cdp("Target.attachToTarget", {"targetId": page_target["targetId"], "flatten": True})
@@ -631,7 +637,8 @@ class _SupervisorRegistry:
         return capture(self, task_id, timeout=timeout)
 
     def get_or_start(self, task_id: str, cdp_url: str, *, dialog_policy: str = DEFAULT_DIALOG_POLICY,
-                     dialog_timeout_s: float = DEFAULT_DIALOG_TIMEOUT_S, start_timeout: float = 15.0) -> CDPSupervisor:
+                     dialog_timeout_s: float = DEFAULT_DIALOG_TIMEOUT_S, start_timeout: float = 15.0,
+                     own_target_id: Optional[str] = None) -> CDPSupervisor:
         """Idempotently ensure a supervisor runs for ``(task_id, cdp_url)``; one bound to a
         different ``cdp_url`` or unhealthy (dead thread / stopped loop) is stopped and replaced."""
         from hermes_constants import hermes_home_key
@@ -648,7 +655,8 @@ class _SupervisorRegistry:
             existing.stop()
 
         supervisor = CDPSupervisor(task_id=task_id, cdp_url=cdp_url,
-                                   dialog_policy=dialog_policy, dialog_timeout_s=dialog_timeout_s)
+                                   dialog_policy=dialog_policy, dialog_timeout_s=dialog_timeout_s,
+                                   **({"own_target_id": own_target_id} if own_target_id else {}))
         supervisor.start(timeout=start_timeout)
         with self._lock:
             # Guard against a concurrent get_or_start from another thread.

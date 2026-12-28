@@ -62,6 +62,8 @@ const CHAT_STATUS_IDS: readonly string[] = [
   'session-timer',
   'plan-usage',
   'system-resources',
+  'web-access',
+  'knowledge-atlas',
   'approval-mode'
 ]
 

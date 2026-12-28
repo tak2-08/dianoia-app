@@ -81,6 +81,8 @@ import {
 } from './skills-category-groups'
 import { $catalogCardView } from './store'
 import { useCatalogFilters } from './use-catalog-filters'
+import { QuickAddBar } from '@/app/local-manage/quick-add'
+import { TranslateBar } from '@/app/local-manage/translate'
 
 interface CatalogBrowserProps {
   kind: CatalogKind
@@ -699,6 +701,10 @@ const CatalogCards = memo(function CatalogCards({
   return (
     <div className="flex h-full min-h-0 flex-col" data-catalog-cards={kind}>
       <div className="capabilities-scroll" data-catalog-scroll key={scrollKey}>
+        <div className="catalog-filtered-results flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-3">
+          <QuickAddBar />
+          <TranslateBar />
+        </div>
         {(discover || drilled) && (
           <div hidden={!discover}>
             <CatalogDiscovery

@@ -28,6 +28,7 @@ import {
 } from '@hermes/shared/i18n'
 import { atom } from 'nanostores'
 
+import { brandDeep } from '@/lib/brand'
 import { portalPresentation } from '@/store/shell-presentation'
 
 import { isBundledLocale, TRANSLATIONS } from './catalog'
@@ -291,6 +292,7 @@ export function resolveTranslations(locale: Locale, shell: ShellWording = curren
     }
   }
 
+  value = brandDeep(value)
   resolved.set(cacheKey, { version, value })
 
   return value

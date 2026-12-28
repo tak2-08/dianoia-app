@@ -31,9 +31,10 @@ import {
   setSessionTileWorkspaceScope
 } from '@/store/session-states'
 import { $sessionListSpansProfiles } from '@/store/shell-policy'
+import { $oneChatAtATime } from '@/store/single-column'
 import { canOpenSessionWindow, openSessionInNewWindow } from '@/store/windows'
 
-import { $workspaceIsPage, sessionRoute } from './routes'
+import { $workspaceIsPage, leaveOverlayPage, NEW_CHAT_ROUTE, sessionRoute } from './routes'
 import { noteSessionVisit } from './shell/session-history'
 
 export type OpenSessionIntent = 'in-place' | 'main' | 'stack' | 'tab' | 'window'
@@ -144,6 +145,15 @@ export function promoteSessionToMain(
   navigateToMainSession(storedSessionId, navigate, ownerRoute, true, true)
 }
 
+/** The chat asked for is already open, under a page: take the page away. */
+function uncover(focused: 'main' | 'tile' | null, storedSessionId: string): void {
+  if (focused) {
+    const main = focused === 'main' ? storedSessionId : $selectedStoredSessionId.get()
+
+    leaveOverlayPage(main ? sessionRoute(main) : NEW_CHAT_ROUTE)
+  }
+}
+
 export function openSession(
   storedSessionId: string,
   navigate: OpenSessionNavigate,
@@ -210,6 +220,12 @@ export function openSession(
   // tab is spent before a new one is stacked.
   let spendBlankDraft = false
 
+  // Simple mode shows one chat at a time and no tab strip: a chat opened from search or a notification
+  // takes the main place instead of piling up behind it.
+  if (resolved === 'stack' && !botWorkspaceScope && $oneChatAtATime.get()) {
+    resolved = 'in-place'
+  }
+
   if (resolved === 'stack') {
     // A Bot-scoped picker is already inside a session tab, so its blank draft
     // is the surface the user expects `/resume` to replace. Main may be empty
@@ -229,6 +245,7 @@ export function openSession(
     const focused = focusOpenSession(storedSessionId, workspaceScope)
 
     if (focused) {
+      uncover(focused, storedSessionId)
       noteSessionVisit(navigate, storedSessionId, workspaceScope, { before: focusBefore, focused })
 
       navigateToMainSession(
@@ -268,6 +285,7 @@ export function openSession(
   // leaves the page showing.
   const focused = focusOpenSession(storedSessionId, workspaceScope)
 
+  uncover(focused, storedSessionId)
   noteSessionVisit(navigate, storedSessionId, workspaceScope, { before: focusBefore, focused })
 
   navigateToMainSession(

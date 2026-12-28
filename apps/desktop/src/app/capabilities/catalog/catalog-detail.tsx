@@ -16,6 +16,7 @@ import { usePortalShell } from '@/store/shell-variant'
 import { catalogIcon, CatalogImage } from './catalog-card'
 import { catalogAuthor, type CatalogEntry, type CatalogKind } from './catalog-data'
 import { CatalogDates, CatalogHeaderMeta, CatalogMetadata } from './catalog-metadata'
+import { TranslateLink, TranslateSettings, useTranslatedMarkdown, useTranslatedText } from '@/app/local-manage/translate'
 
 interface CatalogDetailProps {
   entry: CatalogEntry
@@ -79,6 +80,8 @@ export function CatalogDetail({
   const redesign = usePortalShell()
   const c = t.catalog
   const root = useRef<HTMLDivElement>(null)
+  const description = useTranslatedText(entry.description)
+  const overview = useTranslatedMarkdown(entry.overview && entry.overview !== entry.description ? entry.overview : '')
 
   // In the modal the body (this root's parent) is the scroller; a new entry starts at its top.
   useLayoutEffect(() => {
@@ -107,17 +110,34 @@ export function CatalogDetail({
       )}
       <CatalogDetailHeader action={action} dialog={dialog} entry={entry} />
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TranslateLink
+          state={{
+            ...description,
+            translated: description.translated && (!entry.overview || entry.overview === entry.description || overview.translated),
+            pending: description.pending || overview.pending,
+            toggle: () => {
+              description.toggle()
+
+              if (entry.overview && entry.overview !== entry.description) {
+                overview.toggle()
+              }
+            }
+          }}
+        />
+        <TranslateSettings />
+      </div>
       <p className="whitespace-pre-wrap break-words text-[length:var(--conversation-caption-font-size)] leading-relaxed text-(--ui-text-secondary)">
-        {entry.description}
+        {description.text}
       </p>
       {entry.overview &&
         entry.overview !== entry.description &&
         (redesign ? (
           // Feed overviews are markdown (links, emphasis); the redesign renders them.
-          <CompactMarkdown className="capability-markdown" text={entry.overview} />
+          <CompactMarkdown className="capability-markdown" text={overview.text} />
         ) : (
           <p className="whitespace-pre-wrap break-words text-[length:var(--conversation-caption-font-size)] leading-relaxed text-(--ui-text-tertiary)">
-            {entry.overview}
+            {overview.text}
           </p>
         ))}
 

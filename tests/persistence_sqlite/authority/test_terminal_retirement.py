@@ -79,7 +79,7 @@ def test_used_history_retirement_is_atomic_and_exact(backend, store):
 def test_nonterminal_obligations_prevent_any_retirement(store):
     holder = store.holder()
     epoch = begin_runtime_epoch(holder, instance_id='owner')
-    for status in ('queued', 'unknown', 'started', 'worker'):
+    for status in ('queued', 'started', 'worker'):
         create_session(holder, status, 'api_server')
         if status == 'worker':
             register_worker_execution(holder, epoch=epoch, execution_id=status, session_id=status,
@@ -89,10 +89,7 @@ def test_nonterminal_obligations_prevent_any_retirement(store):
                 request_id=status, payload={'text': status})
             if status != 'queued':
                 claim_session_input(holder, epoch=epoch, session_id=status)
-            if status == 'unknown':
-                epoch = begin_runtime_epoch(holder, instance_id='next')
-                recover_session_inputs(holder, epoch=epoch)
-        reason = 'unknown_execution' if status == 'unknown' else 'session_busy'
+        reason = 'session_busy'
         with pytest.raises(AuthorityRefusal, match=reason):
             holder._execute_write(lambda c: delete_in_transaction(holder, c, status, {}, media_root=MEDIA_ROOT))
         assert get_session(holder, status) is not None

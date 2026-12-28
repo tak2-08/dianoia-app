@@ -2,7 +2,7 @@ import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
 import { useMemo } from 'react'
 
-import { $workspaceIsPage } from '@/app/routes'
+import { $workspaceIsPage, leaveOverlayPage, NEW_CHAT_ROUTE } from '@/app/routes'
 import { findGroupOfPane } from '@/components/pane-shell/tree/model'
 import { $layoutTree, noteActiveTreeGroup, revealTreePane } from '@/components/pane-shell/tree/store'
 import type { SessionInfo } from '@/hermes'
@@ -348,6 +348,8 @@ export function deleteProvisionalChat(
 /** Switch to a provisional chat's own surface: its draft tab, or the main
  *  workspace for the fresh draft that has no session yet. */
 export function openProvisionalChat(id: string): void {
+  leaveOverlayPage(NEW_CHAT_ROUTE)
+
   if (id === NEW_SESSION_DRAFT_ID) {
     revealTreePane('workspace')
     noteActiveTreeGroup(null)

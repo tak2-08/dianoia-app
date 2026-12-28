@@ -21,6 +21,8 @@ import { computed } from 'nanostores'
 import { $workspaceOwnerLabels, workspaceOwnerTitle } from '@/components/pane-shell/workspace-scope'
 import { hostHas } from '@/lib/host-capabilities'
 
+import { brandText } from '@/lib/brand'
+
 import { $tabFlashText } from './browser-tab-attention'
 import { normalizeProfileKey } from './profile'
 import { $sessions, sessionMatchesStoredId } from './session'
@@ -28,7 +30,7 @@ import { $unreadSessionCount } from './session-dot-state'
 import { $focusedStoredSessionId } from './session-focus'
 import { $attentionSessionIds, $sessionTiles, $workingSessionIds } from './session-states'
 
-const APP_NAME = 'Hermes'
+const APP_NAME = brandText('Hermes')
 
 export interface BrowserTabStatus {
   /** The focused session's name, or empty when it has none yet. */

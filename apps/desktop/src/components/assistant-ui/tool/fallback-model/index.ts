@@ -36,6 +36,7 @@ import type {
   ToolTone,
   ToolView
 } from './types'
+import { browserActTitle } from './browser-act-title'
 
 export * from './format'
 export * from './targets'
@@ -1475,6 +1476,14 @@ function dynamicTitle(
     // rows read "Searching Amazon for paper towels" instead of the generic
     // "Browser Exec".
     const label = browserExecStepLabel(firstStringField(args, ['code']))
+
+    if (label) {
+      return { title: label }
+    }
+  }
+
+  if (part.toolName === 'browser_act') {
+    const label = firstStringField(args, ['step']) || browserActTitle(args)
 
     if (label) {
       return { title: label }

@@ -311,6 +311,18 @@ export const $workspaceIsPage = atom(false)
  *  mounted on every route so plugin components never remount on navigation. */
 export const WORKSPACE_PAGE_HEADER_AREA = 'workspace.pageHeader'
 
+/** Leave a page that lies over the chats (Settings, Routines, Profiles): with the chat list always beside it, a click on
+ *  the chat already open must uncover it. False when no such page is up. */
+export function leaveOverlayPage(route: string): boolean {
+  if (typeof window === 'undefined' || !isOverlayView(appViewForPath(window.location.hash.replace(/^#/, '').split('?')[0] || '/'))) {
+    return false
+  }
+
+  window.location.hash = `#${route}`
+
+  return true
+}
+
 function revealWorkspacePane(): void {
   noteActiveTreeGroup(null)
   revealTreePane('workspace')

@@ -334,6 +334,11 @@ def redact_tool_args_for_display(tool_name: str, args: dict | None) -> dict | No
         return args
     if tool_name == "browser_type" and isinstance(args.get("text"), str):
         return {**args, "text": redact_sensitive_text(args["text"], force=True)}
+    if tool_name == "browser_act":
+        masked = {**args, **({"text": "***"} if args.get("action") == "type" and args.get("text") else {})}
+        if isinstance(args.get("fields"), list):
+            masked["fields"] = [{**f, "text": "***"} if isinstance(f, dict) else f for f in args["fields"]]
+        return masked
     if tool_name == "browser_exec" and isinstance(args.get("code"), str):
         from agent.redact_browser_input import mask_typed_browser_text
         return {**args, "code": redact_sensitive_text(mask_typed_browser_text(args["code"]), force=True)}
@@ -374,6 +379,12 @@ def _delegate_action_preview(args: dict) -> str | None:
     if action in ("list", "steer", "stop"):
         return f"{action} {str(args.get('subagent_id') or '').strip()}".strip()
     return None
+
+
+def _preview_browser_act(args: dict, max_len: int) -> str | None:
+    """The step in the user's words; else action and target. Never what is typed."""
+    said = str(args.get("step") or "") or f"{args.get('action') or ''} {args.get('url') or args.get('ref') or args.get('key') or ''}"
+    return _tail_trunc(_oneline(said.strip()), max_len) or None
 
 
 def _preview_browser_exec(args: dict, max_len: int) -> str | None:
@@ -479,7 +490,7 @@ def _preview_bridge_call(tool_name: str):
 # Tool-specific preview builders: f(args, max_len) -> preview. Tools not listed
 # fall through to the primary-argument lookup in build_tool_preview.
 _PREVIEW_BUILDERS = {
-    "browser_exec": _preview_browser_exec, "delegate_task": _preview_delegate_task,
+    "browser_exec": _preview_browser_exec, "browser_act": _preview_browser_act, "delegate_task": _preview_delegate_task,
     "process_manage": _preview_process_manage, "todo_list": _preview_todo_list,
     "terminal": _preview_shell("command"), "execute_code": _preview_shell("code"),
     "read_file": _preview_read_file, "memory": _preview_memory, "send_message": _preview_send_message,

@@ -3,6 +3,7 @@ import { atom, batch, computed } from 'nanostores'
 
 import type { HermesConnection } from '@/global'
 import { getProfiles, hermesApi, setApiRequestProfile, STARTUP_REQUEST_TIMEOUT_MS } from '@/hermes'
+import { brandText } from '@/lib/brand'
 import { browserDraftOwnerFromHash } from '@/lib/browser-session-url'
 import { hostHas } from '@/lib/host-capabilities'
 import { persistStore } from '@/lib/persist-store'
@@ -66,7 +67,7 @@ export function normalizeProfileKey(name: string | null | undefined): string {
 
 /** What the canonical `default` profile is called in the UI. The id itself
  *  stays `default` everywhere (RPC, storage, keys). */
-export const DEFAULT_AGENT_DISPLAY_NAME = 'Hermes'
+export const DEFAULT_AGENT_DISPLAY_NAME = brandText('Hermes')
 
 /** Presentation-only name for an agent/profile: the default profile reads as
  *  `Hermes`, every other name is returned untouched (including whitespace —

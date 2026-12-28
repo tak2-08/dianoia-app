@@ -18,6 +18,7 @@ import { isMissingRpcMethod } from '@/lib/gateway-rpc'
 
 import { isBundledLocale } from './catalog'
 import { type AppLocaleRegistration, normalizeLocaleId, replaceAppLocaleSource } from './registry'
+import { $requestedLocale } from './runtime'
 
 export type BackendLocaleRequest = <T>(method: string, params: Record<string, unknown>) => Promise<T>
 
@@ -84,6 +85,51 @@ async function tolerant<T>(call: () => Promise<T>): Promise<T | null> {
   }
 }
 
+type CachedRegistration = { id: string } & AppLocaleRegistration
+
+const PACK_CACHE_KEY = 'hermes.local.localePack.v1'
+
+/** Keep the pack the window is showing, for the next launch's first frame. */
+function rememberLocalePack(lang: string, registrations: CachedRegistration[]): void {
+  try {
+    if (!lang || isBundledLocale(lang) || !registrations.some(entry => entry.id === lang && entry.translations)) {
+      // The bundled languages need no pack; a stale one must not decide the next launch's language.
+      if (lang) {
+        localStorage.removeItem(PACK_CACHE_KEY)
+      }
+
+      return
+    }
+
+    const next = JSON.stringify({ lang, registrations })
+
+    if (localStorage.getItem(PACK_CACHE_KEY) !== next) {
+      localStorage.setItem(PACK_CACHE_KEY, next)
+    }
+  } catch {
+    // Storage full or blocked: the next launch starts in English for a moment, as it always did.
+  }
+}
+
+/** Register the last launch's pack before the first render. Returns its language, or null. The backend's
+ *  own answer replaces it a few seconds later. */
+export function restoreLocalePack(): null | string {
+  try {
+    const cached: unknown = JSON.parse(localStorage.getItem(PACK_CACHE_KEY) ?? 'null')
+
+    if (!isRecord(cached) || typeof cached.lang !== 'string' || !Array.isArray(cached.registrations)) {
+      return null
+    }
+
+    replaceAppLocaleSource('backend', cached.registrations as CachedRegistration[])
+    $requestedLocale.set(cached.lang)
+
+    return cached.lang
+  } catch {
+    return null
+  }
+}
+
 /**
  * Pull the backend's language list plus the desktop pack for `lang` and swap
  * them into the registry's `backend` layer. `isCurrent` guards the apply: a
@@ -134,6 +180,7 @@ export async function syncBackendLocalePacks(
   }
 
   replaceAppLocaleSource('backend', [...registrations.values()])
+  rememberLocalePack(wanted, [...registrations.values()])
 
   return true
 }

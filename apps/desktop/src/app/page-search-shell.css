@@ -578,3 +578,19 @@
   background: var(--portal-surface-chrome-hover);
 }
 
+/* Phone: the catalog toolbar controls grow to a comfortable touch size; the search takes its own full-width line. */
+@media (max-width: 639px) {
+  .catalog-toolbar-search {
+    min-height: 2.75rem !important;
+    flex: 1 1 100% !important;
+  }
+
+  .catalog-quick-filters [data-slot='segmented-control'] {
+    height: 2.75rem;
+  }
+
+  .catalog-quick-filters [data-slot='segmented-control'] > button {
+    min-height: 0 !important;
+    height: 100%;
+  }
+}

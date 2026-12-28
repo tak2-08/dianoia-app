@@ -34,12 +34,13 @@ import {
   writeDesktopFileText
 } from '@/lib/desktop-fs'
 import { ExternalLink } from '@/lib/external-link'
-import { Check, Pencil, X } from '@/lib/icons'
+import { Check, Download, Pencil, X } from '@/lib/icons'
 import { createMemoizedMathPlugin } from '@/lib/katex-memo'
 import { isComposerChord } from '@/lib/keybinds/chords'
 import { normalizeOrLocalPreviewTarget } from '@/lib/local-preview'
 import { shikiLanguageForFilename } from '@/lib/markdown-code'
 import { normalizeFilePreviewMath } from '@/lib/markdown-preprocess'
+import { downloadGatewayFileWithFeedback } from '@/lib/media'
 import {
   decodeHashFragment,
   noteDirectory,
@@ -61,6 +62,8 @@ import { setPreviewDirty } from '@/store/preview-edit'
 import { $connection, $currentCwd } from '@/store/session'
 import { notifyWorkspaceChanged } from '@/store/workspace-events'
 
+import { MarkdownReader } from './markdown-reader'
+import { PdfViewer } from './pdf-viewer'
 import { resolveBinaryPreviewDataUrl, useLocalFileAutoRefresh } from './preview-file-watch'
 import { ReportExportMenu } from './report-export-menu'
 
@@ -881,12 +884,18 @@ function PreviewTrailingActions({ canEdit, filePath, isMarkdown, mode, onEdit, s
   // Export works on the whole rendered report, never a truncated read.
   const exportable = isMarkdown && mode === 'rendered' && !truncated
 
-  if (!canEdit && !exportable) {
-    return null
-  }
-
   return (
     <>
+      <Tip label={t.fileMenu.download}>
+        <button
+          aria-label={t.fileMenu.download}
+          className="text-muted-foreground transition-colors hover:text-foreground"
+          onClick={() => void downloadGatewayFileWithFeedback(filePath, { sessionId })}
+          type="button"
+        >
+          <Download className="size-3" />
+        </button>
+      </Tip>
       {exportable && <ReportExportMenu filePath={filePath} sessionId={sessionId} text={text} />}
       {canEdit && (
         <Tip label={`${t.preview.edit} (e)`}>
@@ -1435,14 +1444,12 @@ export function LocalFilePreview({ autoReloadKey = 0, initialSource = false, onC
 
   if (isPdf && state.dataUrl && pdfUrl) {
     return (
-      <div className="h-full w-full overflow-hidden bg-transparent">
-        <iframe
-          aria-label={target.label}
-          className="h-full w-full border-0 bg-white"
-          src={pdfUrl}
-          title={target.label}
-        />
-      </div>
+      <PdfViewer
+        key={pdfUrl}
+        label={target.label}
+        onDownload={() => void downloadGatewayFileWithFeedback(filePath, { sessionId })}
+        url={pdfUrl}
+      />
     )
   }
 
@@ -1513,7 +1520,7 @@ export function LocalFilePreview({ autoReloadKey = 0, initialSource = false, onC
         />
         <div className="min-h-0 flex-1 overflow-auto">
           {mode === 'rendered' ? (
-            <MarkdownPreview filePath={filePath} text={state.text} />
+            <MarkdownReader filePath={filePath} text={state.text} />
           ) : mode === 'diff' ? (
             <FileDiffPanel
               className="mx-0 mb-0 h-full max-h-none"

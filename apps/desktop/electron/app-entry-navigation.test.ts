@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { type AppEntry, installAppEntryNavigationGuard, isAppEntryUrl } from './app-entry-navigation'
+import { type AppEntry, installAppEntryNavigationGuard, installWrittenPageGuard, isAppEntryUrl } from './app-entry-navigation'
 import { openExternalUrl } from './external-open'
 
 const unpackedIndex = path.resolve('/opt/Hermes/resources/app.asar.unpacked/dist/index.html')
@@ -132,4 +132,30 @@ describe('installAppEntryNavigationGuard', () => {
 
     expect(fire('will-redirect', 'https://example.com/embed', false)).toBe(false)
   })
+
+  it('keeps a page written into a message where it is, and lets players move', () => {
+    const { contents } = frames()
+
+    expect(contents.go({ frame: { url: 'about:srcdoc' }, isMainFrame: false })).toBe(true)
+    expect(contents.go({ frame: { url: 'https://www.youtube.com/embed/x' }, isMainFrame: false })).toBe(false)
+    expect(contents.go({ frame: null, isMainFrame: false })).toBe(false)
+    expect(contents.go({ frame: { url: 'about:srcdoc' }, isMainFrame: true })).toBe(false)
+  })
 })
+
+function frames() {
+  let listener: (event: unknown) => void = () => undefined
+
+  installWrittenPageGuard({ on: (_name, next) => (listener = next as typeof listener) })
+
+  return {
+    contents: {
+      go: (event: object) => {
+        let stopped = false
+        listener({ ...event, preventDefault: () => (stopped = true) })
+
+        return stopped
+      }
+    }
+  }
+}

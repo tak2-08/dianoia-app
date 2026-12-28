@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { MarkdownPreview } from '@/app/chat/right-rail/preview-file'
+import { MarkdownReader } from '@/app/chat/right-rail/markdown-reader'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { PathText } from '@/components/ui/path-text'
@@ -140,7 +140,7 @@ export function MarkdownPreviewView({
           </div>
         ) : mode === 'rendered' ? (
           <div className="library-markdown-body">
-            <MarkdownPreview filePath={item.value} text={state.text} />
+            <MarkdownReader filePath={item.value} text={state.text} />
           </div>
         ) : (
           <pre className="library-markdown-source">

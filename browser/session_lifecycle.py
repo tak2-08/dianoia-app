@@ -11,6 +11,7 @@ real profile → shared per profile home, terminated at exit / on that profile's
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import threading
@@ -31,6 +32,7 @@ logger = logging.getLogger(__name__)
 # Backstop limits for page targets on a shared browser (sandbox, persistent user_data_dir, real profile).
 MAX_SHARED_BROWSER_TABS = 20
 SHARED_TAB_IDLE_TIMEOUT_S = 1800.0
+CHAT_TAB_IDLE_S = 1800.0  # hermes-local: a chat keeps its page this long after its last browser step
 _TAB_CDP_TIMEOUT_S = 3.0
 
 _tab_state_lock = threading.Lock()
@@ -178,15 +180,19 @@ def _close_cloud_session(session_info: dict[str, Any]) -> None:
         logger.warning("Could not close cloud browser session: %s", e)
 
 
+def chat_connection_name(cache_key: str) -> str:
+    """hermes-local: ``BU_NAME`` of the chat behind a plain session key (``<task>[@<home>]``)."""
+    task = cache_key.rsplit("@", 1)[0] if "@" in cache_key else cache_key
+    return f"chat{hashlib.sha256(task.encode()).hexdigest()[:12]}"
+
+
 def _named_daemon_name(cache_key: str) -> Optional[str]:
     """``BU_NAME`` of a named ``browser_exec`` session key (``bu-named-<name>[@<home>][::local]``), else None."""
     bs = _bs()
     sidecar = bs.is_local_sidecar_key(cache_key)
     base = cache_key[:-len(bs.LOCAL_SUFFIX)] if sidecar else cache_key.removesuffix(bs.REAL_PROFILE_SUFFIX)
     stem = base.rsplit("@", 1)[0] if "@" in base else base
-    if not stem.startswith("bu-named-"):
-        return None
-    raw = stem[len("bu-named-"):]
+    raw = stem[len("bu-named-"):] if stem.startswith("bu-named-") else chat_connection_name(stem)
     return f"_local_{raw}"[:64] if sidecar else raw
 
 
@@ -266,6 +272,13 @@ def _remember_supervisor_target(cache_key: str, session_info: dict[str, Any]) ->
         with _tab_state_lock:  # a driven pre-existing (human) page is never ours to close
             if tid in _hermes_created_tabs.get(session_info["launcher_key"], ()):
                 _session_targets.setdefault(cache_key, set()).add(tid)
+
+
+def give_to_user(target_id: str) -> None:
+    """hermes-local: the user keeps this tab; no agent session closes it any more."""
+    with _tab_state_lock:
+        for owned in (*_session_targets.values(), *_hermes_created_tabs.values()):
+            owned.discard(target_id)
 
 
 def _live_session_targets(cache_key: str, session_info: dict[str, Any]) -> set[str]:
@@ -524,7 +537,7 @@ def release_session_backend(cache_key: str, session_info: dict[str, Any]) -> Non
     launcher_key = session_info.get("launcher_key")
     if not launcher_key:
         return
-    if _launcher_key_in_use(launcher_key, session_info) or features.get("real_profile"):
+    if _launcher_key_in_use(launcher_key, session_info) or features.get("real_profile") or features.get("space"):
         _release_shared_session_tabs(cache_key, session_info)
         return  # shared browser stays up: close this session's tabs and enforce tab cap
     _forget_shared_browser_tabs(cache_key, launcher_key)
@@ -562,11 +575,36 @@ def cleanup_browser(task_id: Optional[str] = None) -> None:
         if bs.is_local_sidecar_key(task):
             keys = [task] if task in bs._active_sessions else []
         else:
-            keys = [key for key in bs._active_sessions if key == task or bs.owner_task_id(key) == task]
+            names = f"bu-named-{chat_connection_name(task)}-"  # the chat's named sessions
+            keys = [key for key in bs._active_sessions
+                    if key == task or bs.owner_task_id(key) == task or key.startswith(names)]
     for key in keys:
         cleanup_single_session(key)
     if not keys:
         _forget_session_tracking(task)
+
+
+def rest_browser(task_id: str) -> bool:
+    """hermes-local: a chat's turn ended. In the shared agent browser the chat keeps the page it is on, so the next
+    message can go on there, and its other tabs close. The rest goes with the chat, or after ``CHAT_TAB_IDLE_S``.
+    False when this chat is not in that browser (the caller then cleans up as before)."""
+    bs = _bs()
+    with bs._cleanup_lock:
+        mine = [(k, info) for k, info in bs._active_sessions.items()
+                if k == task_id or bs.owner_task_id(k) == task_id or k.startswith(f"bu-named-{chat_connection_name(task_id)}-")]
+    if not mine or not all((info.get("features") or {}).get("space") for _, info in mine):
+        return False
+    for key, info in mine:
+        current = _daemon_current_targets(_daemons_for_session(key, info))
+        if not current or bs.human_holds_shared_browser(info):
+            continue
+        with _tab_state_lock:
+            extra = _session_targets.get(key, set()) - current
+            _session_targets[key] = set(current)
+        if extra:
+            _prune_shared_browser_tabs(str(info.get("launcher_key") or ""), str(info.get("cdp_url") or ""),
+                                       close_ids=extra, protected_ids=current)
+    return True
 
 
 def cleanup_profile_browsers(home_key: str) -> None:
@@ -723,7 +761,9 @@ def cleanup_inactive_sessions() -> None:
     now = time.time()
     with bs._cleanup_lock:
         idle = [(key, int(now - last)) for key, last in bs._session_last_activity.items()
-                if now - last > bs.BROWSER_SESSION_INACTIVITY_TIMEOUT]
+                if now - last > (max(CHAT_TAB_IDLE_S, bs.BROWSER_SESSION_INACTIVITY_TIMEOUT)
+                                 if ((bs._active_sessions.get(key) or {}).get("features") or {}).get("space")
+                                 else bs.BROWSER_SESSION_INACTIVITY_TIMEOUT)]
     for key, elapsed in idle:
         with _session_owner_scope(key):
             if _human_holds_shared_browser(key):

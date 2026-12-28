@@ -12,6 +12,7 @@
  * attaches is bounded to a few rapid retries before the error state.
  */
 
+import { WorkView } from '@/plugins/agent-center/live-monitor'
 import {
   Button,
   Codicon,
@@ -523,7 +524,7 @@ export function BotScreenPane({ bot }: { bot: RosterRow }) {
   }
 
   if (status && !status.supported) {
-    return <EmptyState description={t.screen.unsupportedBody} title={t.screen.unsupportedTitle} />
+    return <WorkView />
   }
 
   if (status && !status.installed) {

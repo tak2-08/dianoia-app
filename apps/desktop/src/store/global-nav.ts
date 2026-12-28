@@ -1,11 +1,13 @@
 import { atom, computed } from 'nanostores'
 
+import { isOwnBuild } from '@/lib/brand'
 import { Codecs, persistentAtom } from '@/lib/persisted'
 
 /** Global nav sidebar geometry (HADESK-265 / Figma 2660:22050, HADESK-326). */
-export const GLOBAL_NAV_DEFAULT_WIDTH = 200
-export const GLOBAL_NAV_MIN_WIDTH = 200
-export const GLOBAL_NAV_MAX_WIDTH = 240
+// Dianoia's column also holds the chat list, so it is wider than the original rail.
+export const GLOBAL_NAV_DEFAULT_WIDTH = isOwnBuild() ? 264 : 200
+export const GLOBAL_NAV_MIN_WIDTH = isOwnBuild() ? 232 : 200
+export const GLOBAL_NAV_MAX_WIDTH = isOwnBuild() ? 360 : 240
 /** 80px matches Electron window-chrome.ts macOS traffic-light cluster (11px + 58px + 11px) so icons centre at x=40. */
 export const GLOBAL_NAV_COLLAPSED_WIDTH = 80
 export const GLOBAL_NAV_COLLAPSE_SNAP_PX = 160
@@ -57,9 +59,9 @@ export function clampGlobalNavWidth(width: number): number {
   return Math.round(Math.min(GLOBAL_NAV_MAX_WIDTH, Math.max(GLOBAL_NAV_MIN_WIDTH, width)))
 }
 
-/** Remembered expanded width (200–240px), persisted across sessions. */
+/** Remembered expanded width (232–360px; v2: the column also holds the chat list), persisted across sessions. */
 export const $globalNavWidth = persistentAtom<number>(
-  'hermes.desktop.globalNavWidth.v1',
+  isOwnBuild() ? 'hermes.desktop.globalNavWidth.v2' : 'hermes.desktop.globalNavWidth.v1',
   GLOBAL_NAV_DEFAULT_WIDTH,
   Codecs.json<number>(value => (typeof value === 'number' ? clampGlobalNavWidth(value) : GLOBAL_NAV_DEFAULT_WIDTH))
 )

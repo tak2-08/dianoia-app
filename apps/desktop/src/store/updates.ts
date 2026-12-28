@@ -20,6 +20,7 @@ import type {
   HermesConnection
 } from '@/global'
 import { checkHermesUpdate, getActionStatus, setHermesUpdateChannel, updateHermes } from '@/hermes'
+import { isOwnBuild } from '@/lib/brand'
 import { translateNow } from '@/i18n'
 import { persistString, storedString } from '@/lib/storage'
 import {
@@ -1871,7 +1872,8 @@ function runPassiveChecks(): void {
 
 /** Wire up background polling + progress streaming. Idempotent. */
 export function startUpdatePoller(): void {
-  if (pollerStarted || typeof window === 'undefined') {
+  // An official update would replace this build with the original app.
+  if (pollerStarted || typeof window === 'undefined' || isOwnBuild()) {
     return
   }
 

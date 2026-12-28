@@ -18,6 +18,14 @@ import tools.browser_use_cli as bu_cli
 from browser import session as bs
 from browser import session_cloud as bs_cloud
 
+
+@pytest.fixture(autouse=True)
+def _no_shared_browser(monkeypatch):
+    """These tests cover the stock session paths; chats sharing the app's browser are covered by test_browser_chat_tabs.py."""
+    from browser import space_browser
+
+    monkeypatch.setattr(space_browser, "enabled", lambda: False)
+
 # sitecustomize on the harness's PYTHONPATH: the real browser_harness CLI runs, only its daemon transport is
 # faked. A png Page.captureScreenshot on a hidden target raises the harness's own IPC timeout.
 _FAKE_TRANSPORT = textwrap.dedent("""\

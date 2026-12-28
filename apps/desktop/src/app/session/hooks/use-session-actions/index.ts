@@ -117,6 +117,7 @@ import {
   type SessionTileWorkspaceScope,
   type TileDock
 } from '@/store/session-states'
+import { applyDraftSessionSettings } from '@/store/session-draft-settings'
 import { broadcastSessionsChanged } from '@/store/session-sync'
 import { restoreSessionTodosFromHistory, restoreSessionTodosFromSnapshot } from '@/store/todos'
 import { dropTranscriptTail, saveTranscriptTail } from '@/store/transcript-tail-cache'
@@ -643,6 +644,10 @@ export function useSessionActions({
         selectedStoredSessionIdRef.current = stored
         ensureSessionState(created.session_id, stored)
         const yoloArmed = $yoloActive.get()
+
+        // hermes-local: what was picked with the chat-settings button counts from the first message on. Not saved means
+        // not sent: the agent must not start with more than the user allowed.
+        await applyDraftSessionSettings(stored, capturedProfile)
 
         if (stored) {
           markSessionCreatedThisRun(stored)

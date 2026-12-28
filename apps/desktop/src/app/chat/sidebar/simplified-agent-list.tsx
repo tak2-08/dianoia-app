@@ -1,11 +1,12 @@
 import { useStore } from '@nanostores/react'
-import { lazy, type ReactNode, Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { AgentSettingsOwner } from '@/app/agent-settings/data'
 import { SETTINGS_ROUTE } from '@/app/routes'
 import { useStableNavigate } from '@/app/stable-navigate'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { FadeScroll } from '@/components/ui/fade-scroll'
 import { Tip } from '@/components/ui/tooltip'
 import type { SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
@@ -35,6 +36,8 @@ import { RevealRowContext } from './windowed-rows'
 const NewAgentDialog = lazy(() => import('@/app/agent-settings/new-agent-dialog'))
 
 interface SimplifiedAgentListProps {
+  /** The list stands in the navigation column: a lone agent's chats need no machine or agent row. */
+  plain?: boolean
   query: string
   filtering?: boolean
   hideMessaging?: boolean
@@ -292,6 +295,46 @@ export function SimplifiedAgentList(props: SimplifiedAgentListProps) {
   // so only a search needs a match to draw one.
   const rowsShown =
     emptyMachine || (query ? props.agents.agents.some(agent => agentMatches(props.agents, agent, query)) : listed > 0)
+
+  // While the server starts, the roster empties for a few seconds after the saved chats are drawn. The list keeps
+  // the agent it was showing, so the chats stay put instead of giving way to a loading note.
+  const shownAgent = useRef<null | SimplifiedAgent>(null)
+  const roster = props.agents.agents
+  const only = roster.length === 1 ? roster[0] : roster.length === 0 ? shownAgent.current : null
+
+  useEffect(() => {
+    if (roster.length > 0) {
+      shownAgent.current = roster.length === 1 ? roster[0] : null
+    }
+  }, [roster])
+
+  // One agent on one machine: its chats are the list. The machine and agent rows come back with a second one.
+  if (props.plain && roster.length === 0 && !only) {
+    return <section aria-label={t.simplifiedAgents.chats} className="portal-section" data-plain="" data-slot="agent-section" />
+  }
+
+  if (props.plain && only && offers.length <= 1 && !hidden.includes(agentKey(only))) {
+    return (
+      <section
+        aria-label={t.simplifiedAgents.chats}
+        className="portal-section"
+        data-plain=""
+        data-session-unpin-drop=""
+        data-slot="agent-section"
+      >
+        <div className="portal-section-body">
+          <RevealRowContext.Provider value={props.revealSession ?? null}>
+            <FadeScroll className="portal-section-scroll" maxHeight="none" ref={scroll}>
+              {props.renderSessions(
+                props.agents.sessionsByAgent.get(agentKey(only)) ?? (roster.length === 0 ? props.allSessions : []),
+                only
+              )}
+            </FadeScroll>
+          </RevealRowContext.Provider>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section

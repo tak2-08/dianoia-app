@@ -18,6 +18,7 @@ import { useContextBreakdown } from '@/app/shell/hooks/use-context-breakdown'
 import { rowOnOtherGateway, useFocusedSessionRow } from '@/app/shell/hooks/use-focused-session-row'
 import { usePromptCacheStatusbarItem } from '@/app/shell/prompt-cache-statusbar'
 import { useSystemResourcesStatusbarItem } from '@/app/shell/system-resources-statusbar'
+import { useWebAccessStatusbarItem } from '@/app/shell/web-access-statusbar'
 import { useWorkspaceStatusbarItem } from '@/app/shell/workspace-statusbar-item'
 import { $paneVisible } from '@/components/pane-shell/tree/store'
 import { Badge } from '@/components/ui/badge'
@@ -36,6 +37,7 @@ import {
   Hash,
   Layers3,
   Loader2,
+  Network,
   Terminal,
   Zap
 } from '@/lib/icons'
@@ -56,6 +58,7 @@ import { $cloudOwnsUpdates } from '@/store/cloud-updates'
 import { $freeTierSignInOpen, $freeTierStatus, FREE_TIER_MODEL } from '@/store/free-tier'
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 import { $gateway } from '@/store/gateway'
+import { $knowledgeAtlasAvailable } from '@/store/knowledge-atlas'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $profileRailVisible } from '@/store/profile-rail-prefs'
 import {
@@ -245,6 +248,7 @@ export function useStatusbarItems({
   // What the button paints and flips is whether the terminal is ON SCREEN —
   // the takeover store alone stays true behind a stacked sibling tab or a
   // minimized zone, which lit the button for a pane the user couldn't see.
+  const atlasAvailable = useStore($knowledgeAtlasAvailable)
   const terminalShowing = useStore($paneVisible('terminal'))
   const sessionsShowing = useStore($paneVisible('sessions'))
   const profileRailVisible = useStore($profileRailVisible)
@@ -511,6 +515,7 @@ export function useStatusbarItems({
   const approvalModeItem = useApprovalModeStatusbarItem(useFocusedApprovalOwner(), gatewayState, activeSocket)
 
   const systemResourcesItem = useSystemResourcesStatusbarItem()
+  const webAccessItem = useWebAccessStatusbarItem()
   const promptCacheItem = usePromptCacheStatusbarItem(currentUsage.cache_warm_until)
 
   const gatewayMenuContent = useMemo(
@@ -867,6 +872,18 @@ export function useStatusbarItems({
         variant: 'action'
       },
       systemResourcesItem,
+      webAccessItem,
+      {
+        // The local knowledge base in its own window. Desktop app only: a browser has no window to open.
+        hidden: !atlasAvailable,
+        icon: <Network className="size-3" />,
+        id: 'knowledge-atlas',
+        label: 'Dianoia 지식',
+        onSelect: () => void window.hermesDesktop?.openKnowledgeAtlas?.(),
+        title: 'Dianoia 지식 검색 플랫폼 열기',
+        toggleLabel: 'Dianoia 지식 검색',
+        variant: 'action'
+      },
       {
         ...approvalModeItem,
         hidden: gatewayState !== 'open',
@@ -888,6 +905,7 @@ export function useStatusbarItems({
     ],
     [
       approvalModeItem,
+      atlasAvailable,
       backendVersionItem,
       busy,
       cacheHit,
@@ -911,7 +929,8 @@ export function useStatusbarItems({
       t.modelPicker,
       terminalShowing,
       tokensPerSecond,
-      turnStartedAt
+      turnStartedAt,
+      webAccessItem
     ]
   )
 

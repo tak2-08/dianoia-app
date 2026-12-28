@@ -1,0 +1,80 @@
+/* A page in the message (visual-embed.tsx). It lies on the chat with no box of its own; its two actions come out with the
+   pointer or the keyboard, and stay in view on touch. */
+.visual-embed {
+  position: relative;
+  margin: 0.75rem 0;
+}
+
+.visual-waiting {
+  display: grid;
+  height: 12rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: var(--ui-text-tertiary);
+  font-size: 0.8125rem;
+  place-items: center;
+}
+
+.visual-actions {
+  position: absolute;
+  z-index: 1;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: flex;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ui-bg-card) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.visual-actions button {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ui-text-secondary);
+  cursor: pointer;
+  place-items: center;
+}
+
+.visual-actions button:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: var(--ui-text-primary);
+}
+
+.visual-actions svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .visual-embed:not(:hover, :focus-within) .visual-actions {
+    opacity: 0;
+  }
+}
+
+.visual-failed {
+  color: var(--ui-text-tertiary);
+  font-size: 0.8125rem;
+}
+
+.visual-failed button {
+  color: var(--ui-text-primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.visual-large {
+  width: min(68rem, 94vw);
+  max-width: none;
+}
+
+.visual-large-body {
+  max-height: 78vh;
+  overflow: auto;
+}

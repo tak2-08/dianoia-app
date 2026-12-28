@@ -3,6 +3,7 @@ import { PORTAL_SHELL_RELEASE_ENABLED } from '@hermes/shared/portal-shell-flag'
 // Inlined: the notice shows when renderer assets may not load, so the wing cannot be a second request.
 import wingUrl from '../assets/catalog-wing-retro.svg?inline'
 
+import { brandText } from './brand'
 import { isTransparentWindow } from './transparent-windows'
 const SHELL_CHOICE_KEY = 'hermes.desktop.agentShell.v1'
 
@@ -141,7 +142,7 @@ export function showBootFailure(
 
   // English is intentional: i18n lives in the app graph that failed to load.
   const heading = document.createElement('h1')
-  heading.textContent = 'Hermes couldn’t load'
+  heading.textContent = brandText('Hermes couldn’t load')
   heading.style.cssText = 'color: inherit; font-size: 1.125rem; font-weight: 600; margin: 0'
 
   const message = document.createElement('p')

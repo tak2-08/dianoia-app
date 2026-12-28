@@ -11,6 +11,8 @@
 
 import { atom, host, randomUuid } from '@hermes/plugin-sdk'
 
+import { brandText } from '@/lib/brand'
+
 import { $botMeta, $lastRoster, botRosterKey } from './data'
 import { durableGroupChatRoom } from './group-chat-record'
 import type { GatewayHosting } from './group-chat-scope'
@@ -1621,7 +1623,7 @@ export function groupSpeakerLabel(name?: null | string, group?: null | string) {
     // Exact key only: the bare `profile` key is a single-source record and
     // names whichever machine wrote it, never this connection's bot.
     const title = String(meta?.[trimmed]?.title || '').trim()
-    const label = title || (profile.toLowerCase() === 'default' ? 'Hermes' : profile)
+    const label = title || (profile.toLowerCase() === 'default' ? brandText('Hermes') : profile)
 
     // Another connection still exposes this name: keep them tellable apart.
     return rows.some(bot => bot.name === profile) ? `${label} · ${connection}` : label
@@ -1654,7 +1656,7 @@ export function groupSpeakerLabel(name?: null | string, group?: null | string) {
     return renamed
   }
 
-  return isDefault ? 'Hermes' : trimmed
+  return isDefault ? brandText('Hermes') : trimmed
 }
 
 /** Trim a room log + its watermarks to the retained window, keeping

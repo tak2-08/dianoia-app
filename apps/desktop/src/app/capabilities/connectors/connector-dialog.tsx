@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { CatalogMark } from './catalog-mark'
 import { connectorKindWord, showsCatalogMark } from './connector-kind'
 import type { ConnectorCardModel, ConnectorState, ConnectorVerb, ConnectorWayHosted, ConnectorWayLocal } from './types'
+import { TranslateLink, useTranslatedText } from '@/app/local-manage/translate'
 
 type BadgeVariant = 'default' | 'destructive' | 'muted' | 'success' | 'warn'
 
@@ -116,6 +117,7 @@ export function ConnectorDialog({
 type PartProps = Omit<ConnectorDialogProps, 'accounts' | 'onEscape' | 'onOpenChange' | 'open' | 'tools'>
 
 function Header({ card, titleRef, ...rest }: PartProps & { titleRef: RefObject<HTMLHeadingElement | null> }) {
+  const description = useTranslatedText(card.description ?? '')
   const { t } = useI18n()
   const copy = t.connectorsPage.card
   const local = card.residency === 'local'
@@ -142,9 +144,12 @@ function Header({ card, titleRef, ...rest }: PartProps & { titleRef: RefObject<H
           </Badge>
         </div>
 
-        <DialogDescription className="truncate text-[0.72rem] text-(--ui-text-secondary)">
-          {card.description ?? localTarget(card) ?? copy.state[card.stateWord]}
+        <DialogDescription
+          className={cn('text-[0.72rem] text-(--ui-text-secondary)', description.translated ? 'line-clamp-4' : 'truncate')}
+        >
+          {card.description ? description.text : (localTarget(card) ?? copy.state[card.stateWord])}
         </DialogDescription>
+        {card.description ? <TranslateLink className="justify-self-start" state={description} /> : null}
       </div>
 
       <HeaderActions card={card} {...rest} />

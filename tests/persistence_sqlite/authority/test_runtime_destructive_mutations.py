@@ -11,7 +11,7 @@ from persistence.sqlite.conversation._store.sessions import create_session, get_
 from persistence.sqlite.workers._executions import register_worker_execution
 
 
-@pytest.mark.parametrize('obligation', ['queued', 'started', 'unknown', 'worker'])
+@pytest.mark.parametrize('obligation', ['queued', 'started', 'worker'])
 def test_delete_refuses_outstanding_descendant_obligations(store, obligation):
     holder = store.holder()
     create_session(holder, 's', 'test')
@@ -24,16 +24,58 @@ def test_delete_refuses_outstanding_descendant_obligations(store, obligation):
         admit_session_input(holder, epoch=epoch, principal_id='human', session_id='child', request_id='input', payload={'text': 'keep'})
         if obligation != 'queued':
             claim_session_input(holder, epoch=epoch, session_id='child')
-        if obligation == 'unknown':
-            epoch = begin_runtime_epoch(holder, instance_id='replacement')
-            recover_session_inputs(holder, epoch=epoch)
     args = dict(epoch=epoch, principal_id='human', session_id='s', request_id='delete',
                 expected_revision=0, expected_generation=0, operation='delete', payload={})
     before = get_session(holder, 'child')
-    with pytest.raises(AuthorityRefusal, match='session_busy|unknown_execution'):
+    with pytest.raises(AuthorityRefusal, match='session_busy'):
         mutate_runtime_session(holder, **args)
     assert get_session(holder, 'child') == before
     assert get_session(holder, 's') is not None
+
+
+def _lost_turn(holder, session_id, *, follower=False):
+    """A turn the first owner never finished, recovered ``unknown`` by the next one."""
+    epoch = begin_runtime_epoch(holder, instance_id='owner')
+    admit_session_input(holder, epoch=epoch, principal_id='human', session_id=session_id, request_id='lost', payload={'text': 'x'})
+    generation = claim_session_input(holder, epoch=epoch, session_id=session_id)['generation']
+    if follower:
+        admit_session_input(holder, epoch=epoch, principal_id='human', session_id=session_id, request_id='next', payload={'text': 'y'})
+    epoch = begin_runtime_epoch(holder, instance_id='replacement')
+    recover_session_inputs(holder, epoch=epoch)
+    return epoch, generation
+
+
+def _delete_args(holder, epoch, session_id='s'):
+    row = get_session(holder, session_id)
+    return dict(epoch=epoch, principal_id='human', session_id=session_id, request_id='delete',
+                expected_revision=row['runtime_revision'], expected_generation=row['runtime_generation'],
+                operation='delete', payload={})
+
+
+@pytest.mark.parametrize('lost_in', ['s', 'child'])
+@pytest.mark.parametrize('follower', [False, True])
+def test_delete_acknowledges_a_turn_lost_in_a_restart(store, lost_in, follower):
+    holder = store.holder()
+    create_session(holder, 's', 'test')
+    create_session(holder, 'child', 'test', parent_session_id='s', model_config={'_delegate_from': 's'})
+    epoch, _ = _lost_turn(holder, lost_in, follower=follower)
+    args = _delete_args(holder, epoch)
+    receipt, _, _ = mutate_runtime_session(holder, **args)
+    assert set(receipt['deleted_ids']) == {'s', 'child'}
+    assert get_session(holder, 's') is None and get_session(holder, 'child') is None
+    assert mutate_runtime_session(holder, **args)[0] == receipt
+
+
+def test_refused_delete_leaves_the_lost_turn_as_it_was(store):
+    holder = store.holder()
+    create_session(holder, 's', 'test')
+    create_session(holder, 'child', 'test', parent_session_id='s', model_config={'_delegate_from': 's'})
+    epoch, _ = _lost_turn(holder, 's')
+    admit_session_input(holder, epoch=epoch, principal_id='human', session_id='child', request_id='run', payload={'text': 'z'})
+    claim_session_input(holder, epoch=epoch, session_id='child')
+    with pytest.raises(AuthorityRefusal, match='session_busy'):
+        mutate_runtime_session(holder, **_delete_args(holder, epoch))
+    assert {row.status for row in store.admissions.list(session_id='s')} == {'unknown'}
 
 
 def test_delete_receipt_survives_removal_and_fences_generation(store):

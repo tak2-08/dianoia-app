@@ -13,14 +13,15 @@ import {
 } from 'react'
 import { useLocation } from 'react-router'
 
-import catalogWingRetro from '@/assets/catalog-wing-retro.svg'
 import figmaRobot from '@/assets/figma-rail-robot.svg'
+import { BrandGlyph } from '@/components/brand-mark'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Tip, TipKeybindLabel } from '@/components/ui/tooltip'
 import { useContributions } from '@/contrib/react/use-contributions'
 import { useI18n } from '@/i18n'
 import { browserUiScale } from '@/lib/browser-zoom'
+import { isOwnBuild, marketName, PRODUCT_NAME } from '@/lib/brand'
 import { Search } from '@/lib/icons'
 import { lastInputModality } from '@/lib/input-modality'
 import { isEditableTarget } from '@/lib/keybinds/combo'
@@ -50,6 +51,8 @@ import { $sidebarOpen, toggleSidebarOpen } from '@/store/layout'
 import { $selectedStoredSessionId } from '@/store/session'
 import { $focusedSessionIsTile } from '@/store/session-focus'
 import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-nav'
+import { requestSimplifiedNewSession } from '@/store/simplified-new-session'
+import { $tasksWaiting } from '@/store/task-board'
 
 import { useConnectionsCopy } from '../../capabilities/connectors/redesign/connections-copy'
 import { $pageHasSidebar, togglePageSidebar } from '../../overlays/page-sidebar'
@@ -63,6 +66,7 @@ import {
   CAPABILITIES_ROUTE,
   CONNECTIONS_ROUTE,
   CRON_ROUTE,
+  INBOX_ROUTE,
   isOverlayView,
   NEW_CHAT_ROUTE,
   PROFILES_ROUTE,
@@ -82,7 +86,13 @@ import { useSimplifiedPluginPages } from './use-simplified-plugin-pages'
 interface SimplifiedGlobalNavProps {
   onNavigate: (item: SidebarNavItem) => void
   footer?: ReactNode
+  /** The chat list, when this column holds it (every width but a phone's). */
+  chats?: ReactNode
 }
+
+/** With the chat list in the column, only the pages used every day keep a row. The rest (connections,
+ *  market, library, profiles) open from Settings and from search. */
+const COLUMN_ROUTES: readonly string[] = [INBOX_ROUTE, '/agent-center', '/browser-space', CRON_ROUTE]
 
 /** Only Chats keeps a list panel beside the stage (HADESK-265 §6). */
 const PANEL_AREAS = new Set(['chat'])
@@ -221,10 +231,10 @@ function RailButton({
   )
 }
 
-/** Blue Hermes wing badge (HADESK-265 §2: 16×28 vertical badge centred on the 16px icon column).
+/** The product mark, centred on the icon column.
  *  It doubles as the rail's collapse/expand control — except in compact, where the rail is always
  *  the icon strip and the badge is decoration, not a control. */
-function GlobalNavWingBadge({
+function GlobalNavMark({
   collapsed,
   compact,
   navId,
@@ -236,16 +246,7 @@ function GlobalNavWingBadge({
   onToggle: () => void
 }) {
   const { t } = useI18n()
-  const glyph = (
-    <span
-      aria-hidden
-      className="portal-nav-wing-glyph"
-      style={{
-        WebkitMaskImage: `url(${catalogWingRetro})`,
-        maskImage: `url(${catalogWingRetro})`
-      }}
-    />
-  )
+  const glyph = <BrandGlyph className="portal-nav-mark" />
 
   if (compact) {
     return (
@@ -784,8 +785,8 @@ function useGlobalNavResize() {
 /** The redesign's global nav sidebar (HADESK-265 / Figma 2660:22050, HADESK-326): a 200px default
  *  labelled sidebar that resizes 200–240px and collapses to an 80px icon strip, one row tree at
  *  every width so the glyphs and their labels interpolate instead of swapping. */
-export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavProps) {
-  const { t } = useI18n()
+export function SimplifiedGlobalNav({ onNavigate, footer, chats }: SimplifiedGlobalNavProps) {
+  const { locale, t } = useI18n()
   const { pathname, search } = useLocation()
   const focusedSessionIsTile = useStore($focusedSessionIsTile)
   // Chats goes to the main chat's route, never a tile's: the route names the main chat, so a focused
@@ -828,6 +829,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
   const navPrefs = useContributions(SIDEBAR_NAV_PREFS_AREA)
   const inboxAvailable = useStore($inboxAvailable)
   const inboxUnreadCount = useStore($inboxUnreadCount)
+  const tasksWaiting = useStore($tasksWaiting)
   const routinesAlert = useRoutinesAlert()
   useIaNavigationMetrics(view)
   // (the session list, the profile switcher), so a nav preference never moves or hides them, just as
@@ -870,7 +872,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
     },
     {
       id: 'capabilities',
-      label: 'Hermes Market',
+      label: marketName(),
       icon: 'plug',
       area: 'capabilities',
       route: CAPABILITIES_ROUTE,
@@ -939,11 +941,21 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
           // A plugin page owns its route's subtree (`/board/settings` is still the board).
           active: !focusedSessionIsTile && (pathname === page.route || pathname.startsWith(`${page.route}/`))
         }))
-      ].filter(inboxNavShown(inboxAvailable)),
+      ].filter(inboxNavShown(inboxAvailable || Boolean(chats))),
       navPrefs
     )
   ]
 
+  // Short names in the column: the page it opens carries the full one.
+  const korean = locale.startsWith('ko')
+  const columnNames: Record<string, string> = {
+    '/agent-center': korean ? '에이전트' : 'Agent',
+    '/browser-space': korean ? '브라우저' : 'Browser',
+    [INBOX_ROUTE]: korean ? '작업' : 'Tasks'
+  }
+  const columnItems = COLUMN_ROUTES.flatMap(route => items.filter(item => item.route === route))
+  // Pages of plugins the person installed keep a row: nothing else leads to them.
+  const installedItems = items.filter(item => item.area === 'plugin' && !COLUMN_ROUTES.includes(item.route ?? ''))
   let pluginSplit = items.length
 
   while (pluginSplit > 0 && items[pluginSplit - 1].area === 'plugin') {
@@ -953,14 +965,14 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
   const primaryItems = items.slice(0, pluginSplit)
   const pluginItems = items.slice(pluginSplit)
 
-  const renderRailItem = (item: (typeof items)[number]) => (
+  const renderRailItem = (item: (typeof items)[number], name = item.label) => (
     <RailButton
       active={item.active}
       alert={item.area === 'cron' ? routinesAlert : undefined}
       area={item.area}
       collapsed={collapsed}
       key={item.id}
-      label={item.label}
+      label={name}
       metric={item.metric}
       onNavigate={() => {
         RAIL_LANDINGS[item.area]?.()
@@ -968,7 +980,8 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
       }}
       panel={panelFor(item.area, item.active)}
       spot={item.spot}
-      unreadCount={item.area === 'inbox' ? inboxUnreadCount : undefined}
+      // The column's row is the task board: its count is what waits for an answer.
+      unreadCount={item.area === 'inbox' ? (chats ? tasksWaiting : inboxUnreadCount) : undefined}
     >
       <item.icon />
     </RailButton>
@@ -989,9 +1002,9 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
       style={{ ...navProgressStyle(effectiveWidth, direction), width: `${effectiveWidth}px` }}
     >
       <div className="portal-nav-header" data-slot="global-nav-header" data-window-drag="">
-        <GlobalNavWingBadge collapsed={collapsed} compact={compact} navId={navId} onToggle={toggleNav} />
-        <span className="portal-nav-brand">Hermes Agent</span>
-        <Tip label={t.titlebar.search}>
+        <GlobalNavMark collapsed={collapsed} compact={compact} navId={navId} onToggle={toggleNav} />
+        <span className="portal-nav-brand">{PRODUCT_NAME}</span>
+        {!chats && <Tip label={t.titlebar.search}>
           <Button
             aria-hidden={progress < 1 ? true : undefined}
             aria-label={t.titlebar.search}
@@ -1004,8 +1017,69 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
           >
             <Search className="size-4" />
           </Button>
-        </Tip>
+        </Tip>}
+        {chats && !collapsed && (
+          <Tip label={t.titlebar.hideSidebar}>
+            <Button
+              aria-controls={navId}
+              aria-expanded
+              aria-label={t.titlebar.hideSidebar}
+              className="portal-nav-search-btn"
+              onClick={toggleNav}
+              size="icon-xs"
+              type="button"
+              variant="ghost"
+            >
+              <Codicon name="layout-sidebar-left" />
+            </Button>
+          </Tip>
+        )}
       </div>
+      {chats && (
+        <>
+          <div className="portal-rail-group shrink-0" data-slot="rail-core">
+            <RailButton
+              active={false}
+              area="new-chat"
+              collapsed={collapsed}
+              label={t.sidebar.nav['new-session']}
+              onNavigate={() => {
+                if (!requestSimplifiedNewSession()) {
+                  onNavigate({
+                    action: 'new-session',
+                    icon: () => null,
+                    id: 'new-session',
+                    keybindActionId: 'session.new',
+                    label: t.sidebar.nav['new-session']
+                  })
+                }
+              }}
+              panel={null}
+              spot={null}
+            >
+              <Codicon name="edit" />
+            </RailButton>
+            <RailButton
+              active={false}
+              area="search"
+              collapsed={collapsed}
+              label={t.titlebar.search}
+              onNavigate={() => openCommandPalette()}
+              panel={null}
+              spot={null}
+            >
+              <Codicon name="search" />
+            </RailButton>
+            {columnItems.map(item => renderRailItem(item, columnNames[item.route ?? '']))}
+            {installedItems.map(item => renderRailItem(item))}
+          </div>
+          {/* Mounted while folded too: the list keeps its scroll, and New chat's claim stays alive. */}
+          <div className="portal-nav-chats" data-slot="nav-chats" hidden={collapsed}>
+            {chats}
+          </div>
+        </>
+      )}
+      {!chats && (
       <div
         className={cn(
           'portal-rail-group',
@@ -1013,19 +1087,20 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
         )}
         data-slot="rail-core"
       >
-        {primaryItems.map(renderRailItem)}
+        {primaryItems.map(item => renderRailItem(item))}
       </div>
-      {pluginItems.length > 0 && (
+      )}
+      {!chats && pluginItems.length > 0 && (
         <>
           <div className="portal-rail-divider" data-slot="rail-divider" role="separator" />
           <div className="portal-rail-group portal-rail-plugins scroll-fade-y" data-slot="rail-plugins">
-            {pluginItems.map(renderRailItem)}
+            {pluginItems.map(item => renderRailItem(item))}
           </div>
         </>
       )}
       <div className="portal-rail-group portal-rail-foot">
         {footer}
-        <PortalUpdateRow />
+        {!isOwnBuild() && <PortalUpdateRow />}
         <PortalSettingsMenu active={view === 'settings'} />
       </div>
       {collapsingPreview && (

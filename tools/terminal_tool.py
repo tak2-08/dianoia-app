@@ -1642,6 +1642,10 @@ def _pre_exec_block(
     )
     if blocked:
         raise _Rejected(blocked)
+    if env_type == "local":
+        from agent.workspace_guard import blocked_command
+        if refused := blocked_command(command, workdir or cwd):
+            raise _Rejected(_error_json(refused, status="blocked"))
     if workdir:
         workdir_error = _validate_workdir(workdir)
         if workdir_error:

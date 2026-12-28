@@ -43,7 +43,7 @@ import { SETTING_IDS, settingElementId } from './settings-manifest'
 import { useSettingsPagesCopy } from './settings-pages-copy'
 import { enrichSelectedSshHost, selectSshHost } from './ssh-host-selection'
 import { useSettingDeepLink } from './use-setting-deep-link'
-import { useWebAccessAvailable } from './web-access-settings'
+import { useWebAccessAvailable } from './web-access-share'
 import { WebappGatewaySettings } from './webapp-gateway-settings'
 
 type Mode = GatewayMode

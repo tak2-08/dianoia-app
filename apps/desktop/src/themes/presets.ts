@@ -489,6 +489,86 @@ export const noirTheme: DesktopTheme = {
   `
 }
 
+/** Korean-first sans for the clean look: Mona Sans for Latin, then the best Hangul face the host has. */
+export const CLEAN_SANS =
+  '"Mona Sans", "Pretendard Variable", Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", ' +
+  `${THAI_SANS_FALLBACK}, system-ui, sans-serif, ${EMOJI_FALLBACK}`
+
+/**
+ * Clean (hermes-local): neutral grays with one system blue, plain sans everywhere, no artwork or
+ * grain. The default look of this build; app/redesign/clean-look.css carries its type and shape.
+ */
+export const cleanTheme: DesktopTheme = {
+  name: 'clean',
+  label: 'Clean',
+  description: '회색 바탕에 주황 포인트, 장식 없는 기본 모양',
+  colors: {
+    background: '#ffffff',
+    foreground: '#1d1d1f',
+    card: '#ffffff',
+    cardForeground: '#1d1d1f',
+    muted: '#f5f5f7',
+    mutedForeground: '#6e6e73',
+    popover: '#ffffff',
+    popoverForeground: '#1d1d1f',
+    primary: '#b84900',
+    primaryForeground: '#ffffff',
+    secondary: '#f0f0f3',
+    secondaryForeground: '#1d1d1f',
+    accent: '#f0f0f3',
+    accentForeground: '#1d1d1f',
+    border: '#e5e5ea',
+    input: '#d2d2d7',
+    ring: '#ff6600',
+    destructive: '#d70015',
+    destructiveForeground: '#ffffff',
+    sidebarBackground: '#f5f5f7',
+    sidebarBorder: '#e5e5ea',
+    userBubble: '#f0f0f3',
+    userBubbleBorder: '#f0f0f3'
+  },
+  darkColors: {
+    background: '#18181b',
+    foreground: '#f4f4f5',
+    card: '#202024',
+    cardForeground: '#f4f4f5',
+    muted: '#26262b',
+    mutedForeground: '#a1a1aa',
+    popover: '#232327',
+    popoverForeground: '#f4f4f5',
+    primary: '#ff6600',
+    primaryForeground: '#161616',
+    secondary: '#2a2a2f',
+    secondaryForeground: '#f4f4f5',
+    accent: '#2a2a2f',
+    accentForeground: '#f4f4f5',
+    border: '#303036',
+    input: '#3f3f46',
+    ring: '#ff6600',
+    destructive: '#ff6b6b',
+    destructiveForeground: '#18181b',
+    sidebarBackground: '#121214',
+    sidebarBorder: '#232327',
+    userBubble: '#2a2a2f',
+    userBubbleBorder: '#2a2a2f'
+  },
+  typography: {
+    fontSans: CLEAN_SANS,
+    fontMono: SYSTEM_MONO,
+    fontUrl: '',
+    lineHeight: '1.55',
+    letterSpacing: '0'
+  },
+  customCSS: `
+    :root {
+      --portal-skin-window: #f5f5f7;
+    }
+    :root.dark {
+      --portal-skin-window: #121214;
+    }
+  `
+}
+
 /** Neon green on black. Matches the CLI cyberpunk skin and dashboard theme. */
 export const cyberpunkTheme: DesktopTheme = {
   name: 'cyberpunk',
@@ -513,6 +593,7 @@ export const slateTheme: DesktopTheme = {
 }
 
 export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
+  clean: cleanTheme,
   portal: portalTheme,
   nous: nousTheme,
   github: githubTheme,
@@ -537,11 +618,14 @@ export const DEFAULT_SKIN_NAME = 'nous'
 /** The redesigned shell's out-of-the-box skin: its Figma palette. */
 export const PORTAL_SKIN_NAME = 'portal'
 
+/** hermes-local: the shell's out-of-the-box skin is the clean look, not the Figma palette. */
+export const CLEAN_SKIN_NAME = 'clean'
+
 /** The skin a window paints without an explicit pick. The default follows the
  *  shell, so flipping the redesign repaints an unchosen skin and leaves a chosen
  *  one alone; nothing is persisted by the flip itself. */
 export function defaultSkinName(portalShell: boolean): string {
-  return portalShell ? PORTAL_SKIN_NAME : DEFAULT_SKIN_NAME
+  return portalShell ? CLEAN_SKIN_NAME : DEFAULT_SKIN_NAME
 }
 
 /** Whether `name` belongs to this shell's skin set. The Portal skin is the redesign's own

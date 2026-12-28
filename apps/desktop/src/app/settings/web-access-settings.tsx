@@ -14,6 +14,7 @@ import {
   stopWebAccess,
   type WebAccessChange,
   type WebAccessMode,
+  type WebAccessSignIn,
   type WebAccessStartProgress,
   type WebAccessStatus
 } from '@/hermes'
@@ -21,15 +22,14 @@ import { useViewedInterval } from '@/hooks/use-viewed-interval'
 import { useI18n } from '@/i18n'
 import type { WebAccessTranslations } from '@/i18n/types_gateway_host'
 import { ExternalLink } from '@/lib/external-link'
-import { hostHas } from '@/lib/host-capabilities'
 import { AlertTriangle, Globe, Loader2, Network } from '@/lib/icons'
 import { notify, notifyError } from '@/store/notifications'
-import { $connection } from '@/store/session'
 import { usePortalShell } from '@/store/shell-variant'
 
 import { CONTROL_TEXT } from './constants'
 import { ListRow, Pill, SectionHeading, SettingsContent, SettingsSection, SettingsSkeleton } from './primitives'
 import { SettingsCard, SettingsGroup, SettingsOverview, SettingsPageDescription } from './settings-card'
+import { servesConfig, sharedAddress, useWebAccessAvailable, useWebShareCopy, WebAccessShare } from './web-access-share'
 
 const RESTART_POLL_MS = 1500
 const RESTART_TIMEOUT_MS = 90_000
@@ -61,22 +61,6 @@ interface Running {
 /** What a Start in flight is doing: the backend's step, `preparing` until it names one (or on a
  *  backend too old to), `restarting` once the pane waits for the restarted gateway. */
 type StartStage = WebAccessStartProgress['step']
-
-/** The gateway serves the configured web app: it applied this config, not an earlier one's port. */
-function servesConfig(status: WebAccessStatus): boolean {
-  const { state, url } = status.gateway
-
-  if (!status.enabled || state !== 'serving' || url === null) {
-    return false
-  }
-
-  try {
-    return new URL(url).port === String(status.port)
-  } catch {
-    // An address the pane cannot read is not one it can confirm.
-    return false
-  }
-}
 
 function phaseOf(status: WebAccessStatus): Phase {
   if (!status.enabled) {
@@ -126,13 +110,6 @@ async function waitForRestart(restartPid?: number): Promise<WebAccessStatus> {
   }
 
   throw new Error('timeout')
-}
-
-/** Web access serves THIS machine: the native app on its local connection only. */
-export function useWebAccessAvailable(): boolean {
-  const connection = useStore($connection)
-
-  return hostHas('webAccessHost') && connection?.mode !== 'remote'
 }
 
 export function WebAccessSettings(): ReactElement | null {
@@ -271,6 +248,14 @@ function WebAccessForm({ queryKey, readAt, status, w }: FormProps): ReactElement
   const { busy, elapsed, stage } = useStartInFlight(status, running, queryKey, readAt)
   const [mode, setMode] = useState<WebAccessMode>(draftModeOf(status))
   const [publicUrl, setPublicUrl] = useState(status.public_url)
+  const local = useSignInCopy()
+  const shareCopy = useWebShareCopy()
+  const shared = busy === null ? sharedAddress(status) : null
+  const [auth, setAuth] = useState<WebAccessSignIn['auth']>(status.password_user || !status.nous_signed_in ? 'password' : 'nous')
+  const [username, setUsername] = useState(status.password_user ?? '')
+  const [password, setPassword] = useState('')
+  // Blank keeps the saved password; anything typed replaces it and needs both fields.
+  const passwordReady = password ? password.length >= 8 && Boolean(username.trim()) : Boolean(status.password_user)
   // The choice follows the saved config when it changes underneath the pane (a CLI edit picked up
   // by a refetch); an unsaved choice survives refetches that leave the config as it was.
   const saved = `${status.mode}\n${status.public_url}`
@@ -285,7 +270,7 @@ function WebAccessForm({ queryKey, readAt, status, w }: FormProps): ReactElement
   const phase = phaseOf(status)
   const lanUrl = status.lan_address ? `http://${status.lan_address}:${status.port}` : null
   const url = phase === 'off' ? chosenAddress(status, lanUrl, mode, publicUrl) : addressOf(status, lanUrl)
-  const ready = status.nous_signed_in && (mode === 'lan' ? Boolean(lanUrl) : publicUrl.trim().startsWith('https://'))
+  const ready = (auth === 'password' ? passwordReady : status.nous_signed_in) && (mode === 'lan' ? Boolean(lanUrl) : publicUrl.trim().startsWith('https://'))
 
   const apply = (next: WebAccessStatus): void => {
     queryClient.setQueryData(queryKey, next)
@@ -315,7 +300,10 @@ function WebAccessForm({ queryKey, readAt, status, w }: FormProps): ReactElement
     }
   }
 
-  const start = () => void run('start', () => startWebAccess(mode, mode === 'public' ? publicUrl.trim() : undefined))
+  const signIn: WebAccessSignIn =
+    auth === 'password' && password ? { auth, username: username.trim(), password } : { auth }
+  const start = () =>
+    void run('start', () => startWebAccess(mode, mode === 'public' ? publicUrl.trim() : undefined, signIn))
   const stop = () => void run('stop', stopWebAccess)
   // A saved change the gateway has not applied yet: restart it, and nothing else.
   const restart = () => void run('restart', restartWebAccess)
@@ -337,6 +325,49 @@ function WebAccessForm({ queryKey, readAt, status, w }: FormProps): ReactElement
           w={w}
         />
       )}
+      {phase === 'off' && status.mode !== 'local' && (
+        <ListRow
+          action={
+            <SegmentedControl
+              disabled={busy !== null}
+              onChange={setAuth}
+              options={[
+                { id: 'password', label: local.password },
+                { id: 'nous', label: local.nous }
+              ]}
+              value={auth}
+            />
+          }
+          below={
+            auth === 'password' && (
+              <div className="mt-3 grid max-w-sm gap-2">
+                <label className="grid gap-1 text-xs text-(--ui-text-tertiary)">
+                  {local.username}
+                  <Input
+                    autoComplete="off"
+                    className={CONTROL_TEXT}
+                    onChange={event => setUsername(event.target.value)}
+                    value={username}
+                  />
+                </label>
+                <label className="grid gap-1 text-xs text-(--ui-text-tertiary)">
+                  {local.passwordLabel}
+                  <Input
+                    autoComplete="new-password"
+                    className={CONTROL_TEXT}
+                    onChange={event => setPassword(event.target.value)}
+                    placeholder={status.password_user ? local.keep : local.newPassword}
+                    type="password"
+                    value={password}
+                  />
+                </label>
+              </div>
+            )
+          }
+          description={auth === 'password' ? local.passwordDetail : status.nous_signed_in ? local.nousDetail : w.needsNous}
+          title={local.title}
+        />
+      )}
       <ListRow
         action={
           <Button
@@ -352,13 +383,19 @@ function WebAccessForm({ queryKey, readAt, status, w }: FormProps): ReactElement
         description={stage ? <StartProgress elapsed={elapsed} stage={stage} w={w} /> : describe(phase, status, w)}
         title={phase === 'serving' ? <ExternalLink href={url} native showExternalIcon>{url}</ExternalLink> : url || w.title}
       />
+      {shared && (
+        <ListRow
+          below={<WebAccessShare className="max-w-xl pt-4" lan={status.mode === 'lan'} url={shared} />}
+          title={shareCopy.title}
+        />
+      )}
       <MultiAccountNotice status={status} w={w} />
     </>
   )
 
   return (
     <SettingsContent>
-      <WebAccessSectionFrame intro={w.intro} statusPill={statusPill} title={w.title}>
+      <WebAccessSectionFrame intro={local.intro} statusPill={statusPill} title={w.title}>
         {rows}
       </WebAccessSectionFrame>
     </SettingsContent>
@@ -526,9 +563,42 @@ function pillLabel(phase: Phase, busy: Busy, w: WebAccessTranslations): string {
   return busy === 'stop' || (busy === 'restart' && phase === 'pendingOff') ? w.stopping : labels[phase]
 }
 
+const SIGN_IN_COPY = {
+  en: {
+    title: 'Sign-in',
+    password: 'Password',
+    nous: 'Nous account',
+    username: 'Username',
+    passwordLabel: 'Password',
+    newPassword: 'Password (8 characters or more)',
+    keep: 'Leave empty to keep the saved password',
+    passwordDetail: 'No account needed. The password is stored on this computer only, as a hash.',
+    nousDetail: 'Sign in with your Nous account.',
+    intro: 'Open Hermes on this computer from your phone or another computer. Whoever signs in can run commands on this computer.'
+  },
+  ko: {
+    title: '로그인 방식',
+    password: '비밀번호',
+    nous: 'Nous 계정',
+    username: '아이디',
+    passwordLabel: '비밀번호',
+    newPassword: '비밀번호 (8자 이상)',
+    keep: '바꾸지 않으려면 비워 두세요',
+    passwordDetail: '계정이 필요 없습니다. 비밀번호는 해시로만 이 컴퓨터에 저장됩니다.',
+    nousDetail: 'Nous 계정으로 로그인합니다.',
+    intro: '휴대폰이나 다른 컴퓨터에서 이 컴퓨터의 Hermes를 엽니다. 로그인한 사람은 이 컴퓨터에서 명령을 실행할 수 있습니다.'
+  }
+}
+
+function useSignInCopy() {
+  const { locale } = useI18n()
+
+  return String(locale).startsWith('ko') ? SIGN_IN_COPY.ko : SIGN_IN_COPY.en
+}
+
 function describe(phase: Phase, status: WebAccessStatus, w: WebAccessTranslations): string {
   const descriptions: Record<Phase, string> = {
-    off: status.nous_signed_in ? w.notRunningDetail : w.needsNous,
+    off: w.notRunningDetail,
     pendingOff: w.pendingOff,
     pendingOn: w.pendingOn,
     serving: status.mode === 'public' ? w.runningPublic : status.mode === 'local' ? w.runningLocal : w.runningLan,

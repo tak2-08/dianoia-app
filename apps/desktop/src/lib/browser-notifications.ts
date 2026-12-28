@@ -19,6 +19,7 @@
 
 import { LOCAL_CONNECTION_ID, randomUuid } from '@hermes/shared'
 
+import { brandText } from '@/lib/brand'
 import { sessionWindowKey } from '@/lib/browser-window'
 import { browserLaunchProfileOrDefault } from '@/lib/platform'
 import { flagTabAttention } from '@/store/browser-tab-attention'
@@ -442,7 +443,7 @@ function buildNotificationOptions(
 /** Flash the tab, then show a browser notification when the user allowed it. True when the browser
  *  took the notification; never rejects. */
 export async function showBrowserNotification(payload: BrowserNotifyPayload): Promise<boolean> {
-  const title = payload.title || 'Hermes'
+  const title = payload.title || brandText('Hermes')
 
   flagTabAttention(title)
 

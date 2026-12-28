@@ -241,13 +241,52 @@ def _register_nous_sign_in(
     }
 
 
-def plan(mode: str, public_url: Optional[str] = None) -> tuple[str, Optional[int], str, str]:
+def password_user() -> Optional[str]:
+    """The username of the local sign-in password (``dashboard.basic_auth``), or None when none is set."""
+    from hermes_cli.config import load_config
+
+    section = (load_config().get("dashboard") or {}).get("basic_auth")
+    if not isinstance(section, dict) or not (section.get("password_hash") or section.get("password")):
+        return None
+    return str(section.get("username") or "").strip() or None
+
+
+def set_password(username: Optional[str], password: Optional[str]) -> None:
+    """Save the local sign-in password as a scrypt hash, so Web Access needs no Nous account. With
+    both empty the saved one is kept."""
+    name, secret_text = (username or "").strip(), password or ""
+    if not name and not secret_text:
+        if password_user() is None:
+            raise WebappAccessError("Choose a username and password first.")
+        return
+    if not name:
+        raise WebappAccessError("Enter a username.")
+    if len(secret_text) < 8:
+        raise WebappAccessError("The password needs at least 8 characters.")
+    import base64
+    import secrets
+
+    from hermes_cli.config_store import ConfigStore
+    from plugins.dashboard_auth.basic import hash_password
+
+    ConfigStore.active().patch_keys(
+        set_keys={
+            "dashboard.basic_auth.username": name,
+            "dashboard.basic_auth.password_hash": hash_password(secret_text),
+            "dashboard.basic_auth.secret": base64.b64encode(secrets.token_bytes(32)).decode(),
+        },
+        unset_keys=["dashboard.basic_auth.password"],
+    )
+
+
+def plan(mode: str, public_url: Optional[str] = None,
+         auth: str = "nous") -> tuple[str, Optional[int], str, str]:
     """Check that *mode* can be served and signed in to; returns ``(host, port, public_url, callback)``:
     the bind host, the port to write (None to keep the config's, :func:`_port_to_serve`) and the URL to
     pin for :func:`serve`, and the sign-in callback for :func:`register`. Changes nothing but the port
     claim of a standalone profile that has none (:func:`_port_to_serve`), so Start runs it, in the
     config write scope, before any slow or lasting step. A refusal before that claim writes nothing."""
-    if not nous_signed_in():
+    if auth == "nous" and not nous_signed_in():
         raise WebappAccessError("Sign in to your Nous account under Providers first.")
     if mode == "lan":
         host = _lan_host(gateway_home())
@@ -263,7 +302,7 @@ def plan(mode: str, public_url: Optional[str] = None) -> tuple[str, Optional[int
         port = _port_to_serve(gateway_home(), host)[1]
     else:
         raise WebappAccessError(f"Unknown access mode {mode!r}.")
-    if not nous_signed_in():
+    if auth == "nous" and not nous_signed_in():
         raise WebappAccessError("Sign in to your Nous account under Providers first.")
     return host, port, pinned, f"{url}/auth/callback"
 
@@ -528,6 +567,7 @@ def access_status() -> dict:
         "lan_address": _shown_address(settings.host),
         "public_url": settings.public_url,
         "nous_signed_in": nous_signed_in(),
+        "password_user": password_user(),
     }
 
 

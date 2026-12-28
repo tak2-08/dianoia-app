@@ -181,13 +181,14 @@ export function createMinimizeToTray(options: Options) {
             height: process.platform === 'darwin' ? 18 : 24
           })
         )
-        tray.setToolTip('Hermes')
+        tray.setToolTip('Dianoia')
+        const korean = Intl.DateTimeFormat().resolvedOptions().locale.startsWith('ko')
         tray.setContextMenu(
           Menu.buildFromTemplate([
-            { label: 'Show Hermes', click: restore },
+            { label: korean ? 'Dianoia 열기' : 'Show Dianoia', click: restore },
             { type: 'separator' },
             // Do not bypass the ordinary active-work confirmation or teardown.
-            { label: 'Quit Hermes', click: () => app.quit() }
+            { label: korean ? '종료' : 'Quit Dianoia', click: () => app.quit() }
           ])
         )
 

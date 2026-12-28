@@ -28,6 +28,7 @@
 
 import { atom, computed } from 'nanostores'
 
+import { isOwnBuild } from '@/lib/brand'
 import { Codecs, persistentAtom } from '@/lib/persisted'
 import { TIP_CATALOG, type TipSide } from '@/lib/tips/catalog'
 import { mirrorDisplayToggle } from '@/store/display-toggles'
@@ -61,7 +62,7 @@ export interface ActiveTip {
 // and silently turning them back on is the one outcome worth avoiding here.
 const ENABLED_KEY = 'hermes.desktop.tips.rotation.v1'
 
-export const $tipsEnabled = persistentAtom(ENABLED_KEY, true, Codecs.bool)
+export const $tipsEnabled = persistentAtom(ENABLED_KEY, !isOwnBuild(), Codecs.bool)
 export const $retiredTips = persistentAtom<string[]>('hermes.desktop.tips.retired.v1', [], Codecs.stringArray)
 export const $lastTipId = persistentAtom<null | string>('hermes.desktop.tips.last.v1', null, Codecs.nullableText)
 export const $nextTipAt = persistentAtom<null | number>(

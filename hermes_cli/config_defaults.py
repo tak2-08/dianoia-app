@@ -807,7 +807,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # Skip tool-call-only assistant entries in the recap so it isn't dominated by `[2 tool
         # calls: ...]` lines; False shows them inline.
         "resume_skip_tool_only": True,
-        "busy_input_mode": "interrupt",  # interrupt | queue | steer
+        "busy_input_mode": "queue",  # interrupt | queue | steer (hermes-local: queue, like ChatGPT/Claude)
         # steer mode: false hides only the "Steered into current run" bubble; steering itself still
         # happens.
         "busy_steer_ack_enabled": True,
@@ -1388,6 +1388,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     # Skills — external skill directories shared across tools/agents. Paths are expanded (~, ${VAR})
     # and resolved; read-only — creation goes to ~/.hermes/skills/ unless create_dir redirects it.
+    # hermes-local: after a turn with several tool calls, keep a short note of what was needed and what was wasted.
+    "playbooks": {"enabled": True},
+
     "skills": {
         "external_dirs": [],   # e.g. ["~/.agents/skills", "/shared/team-skills"]
         "index_desc_limit": 60,  # skill-index description chars (60..1024); wider routes better, costs tokens
@@ -1638,6 +1641,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     # Permanently allowed dangerous command patterns (added via "always" approval).
     "command_allowlist": [],
+    # The agent's work area: file writes inside Hermes home, project folders and the task's own folder run freely;
+    # a write anywhere else asks first (once / session / always per folder). extra_roots = more folders to allow.
+    "workspace_guard": {"enabled": True, "extra_roots": [], "blocked_roots": []},
+    # Websites the agent may open (agent/net_policy.py). mode: all | list | none
+    "internet": {"browser": {"mode": "all", "domains": [], "plugins": False, "strict": False}},
+    # Agentic browsing: where the browser saves files. Empty = <HERMES_HOME>/hermes_agentic_browsing.
+    "agentic_browsing": {"save_dir": ""},
     # User-defined quick commands that bypass the agent loop (type: exec only).
     "quick_commands": {},
     # Per-platform system-prompt hint overrides, keyed by platform name (whatsapp, slack, telegram,

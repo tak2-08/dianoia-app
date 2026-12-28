@@ -1029,6 +1029,18 @@ def _collect_pre_llm_call_context(
                 except Exception as _spill_exc:
                     logger.warning("hook context spill failed: %s", _spill_exc)
             _ctx_parts.append(_piece)
+        # hermes-local: the note kept after a similar task (agent/playbooks.py).
+        if isinstance(original_user_message, str) and not getattr(agent, "_parent_session_id", None):
+            from agent import playbooks
+
+            if _note := playbooks.advice(original_user_message):
+                _ctx_parts.append(_note)
+        # hermes-local: how the app draws what this message asks to see (agent/pictures.py).
+        if isinstance(original_user_message, str) and getattr(agent, "platform", None) == "desktop":
+            from agent import pictures
+
+            if _picture := pictures.note(original_user_message):
+                _ctx_parts.append(_picture)
         return "\n\n".join(_ctx_parts)
     except Exception as exc:
         logger.warning("pre_llm_call hook failed: %s", exc)

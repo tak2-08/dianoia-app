@@ -110,6 +110,10 @@ router = APIRouter(dependencies=[Depends(owner_on_this_machine)])
 class StartBody(BaseModel):
     mode: str
     public_url: Optional[str] = None
+    # "password": a local username and password, no account. "nous": sign in with a Nous account.
+    auth: str = "nous"
+    username: Optional[str] = None
+    password: Optional[str] = None
 
 
 @contextmanager
@@ -206,14 +210,20 @@ async def start_webapp_access(body: StartBody, profile: Optional[str] = None):
     try:
         async with _one_change_at_a_time():
             # Writes a standalone profile's first port claim, so it takes the config lock.
+            if body.auth not in ("password", "nous"):
+                raise HTTPException(status_code=400, detail="Unknown sign-in method.")
+            if body.auth == "password":
+                await _scoped(profile, lambda _gateway: webapp_access.set_password(body.username, body.password),
+                              config_write=True)
             host, port, public_url, callback = await _scoped(
-                profile, lambda _gateway: webapp_access.plan(body.mode, body.public_url), config_write=True)
+                profile, lambda _gateway: webapp_access.plan(body.mode, body.public_url, body.auth), config_write=True)
             # The bundle before anything else lasting: a failed build registers, restarts and writes
             # nothing but that port claim.
             record["step"] = "building"
             await _in_gateway_home(gateway, webapp_access.build_bundle)
-            record["step"] = "registering"
-            await _in_gateway_home(gateway, lambda: webapp_access.register(callback))
+            if body.auth == "nous":
+                record["step"] = "registering"
+                await _in_gateway_home(gateway, lambda: webapp_access.register(callback))
             record["step"] = "restarting"
             await _scoped(profile, lambda _gateway: webapp_access.serve(host, public_url, port), config_write=True)
             replaces = await _in_gateway_home(gateway, webapp_access.gateway_instance)

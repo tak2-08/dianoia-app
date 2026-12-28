@@ -423,7 +423,9 @@ def _get_approval_mode() -> str:
             mode = room_policy.approval_mode
     except Exception:
         pass
-    own = _normalize_approval_mode(_get_approval_config().get("mode", "manual"))
+    from agent import session_settings
+    asks = session_settings.current().get("ask")  # chosen for this chat: every flagged step is asked about
+    own = "manual" if asks else _normalize_approval_mode(_get_approval_config().get("mode", "manual"))
     return own if mode is None else min(mode, own, key=_VALID_MODES.index)
 
 

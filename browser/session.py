@@ -239,6 +239,18 @@ def _create_local_session(cache_key: str, allow_real_profile: bool = True) -> di
     is signed out. The hybrid sidecar passes ``allow_real_profile=False``: the user's cookie jar must not
     reach an arbitrary internal host the model chose."""
     fallback_note = None
+    # hermes-local: the agent browses in the app's shared browser (its own profile, watched on the "브라우저" page).
+    # Not for the private-URL sidecar: the user's logins must not reach an internal host the model chose.
+    from browser import space_browser
+    if allow_real_profile and space_browser.enabled():
+        try:
+            browser = space_browser.ensure()
+            info = _session_record("sp", browser.cdp_url, {"local": True, "space": True})
+            info.update(launcher_key=space_browser._key_of("agent"), shared_profile=True)
+            logger.info("Created shared-browser session %s for %s", info["session_name"], cache_key)
+            return info
+        except OSError as exc:
+            logger.warning("shared browser unavailable for %s, using a separate one: %s", cache_key, exc)
     if allow_real_profile:
         from browser.session_real_profile import real_profile_cdp, real_profile_fallback_note, real_profile_key
         cdp_url, err = real_profile_cdp()

@@ -4,6 +4,8 @@ import { useStore } from '@nanostores/react'
 import type { CSSProperties } from 'react'
 
 import avatarSheet from '@/assets/agent-avatars-sheet.avif'
+import { BrandGlyph } from '@/components/brand-mark'
+import { isOwnBuild } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import {
   $portalAgentAvatars,
@@ -61,6 +63,22 @@ export function AgentOrb({
     },
     connectionId
   )
+
+  // The app's own agent wears the app's mark until the person picks artwork for it.
+  const ownAgent = isOwnBuild() && (profile ?? '').trim().toLowerCase() === 'default'
+  const picked = resolved.image || index !== undefined || shape || Object.keys(storedAvatars).some(key => key.endsWith('default'))
+
+  if (ownAgent && !picked) {
+    return (
+      <span
+        aria-hidden
+        className={cn('portal-agent-orb portal-agent-orb-brand', className)}
+        style={size ? { height: size, width: size } : undefined}
+      >
+        <BrandGlyph className="h-1/2" />
+      </span>
+    )
+  }
 
   const row = Math.floor(resolved.index / PORTAL_AVATAR_GRID)
   const col = resolved.index % PORTAL_AVATAR_GRID

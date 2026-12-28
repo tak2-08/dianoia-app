@@ -98,6 +98,8 @@ import { useDeepLinkHighlight } from './use-deep-link-highlight'
 import { useSettingDeepLink } from './use-setting-deep-link'
 import { VoiceDesktopRows } from './voice-desktop-rows'
 import { useVoiceKindsCopy } from './voice-kinds-copy'
+import { WorkPanelSetting } from './work-panel-setting'
+import { MemoryFiles } from '@/app/local-manage/memory-files'
 
 // One display name per engine, on every surface and in every locale (brand names stay as-is);
 // Auto and Voice Chat are words, so the picker swaps in their translated labels.
@@ -980,6 +982,8 @@ function ConfigSettingsInner({
   const mainModelFields =
     activeSectionId === 'model' ? visibleFields.filter(([key]) => !key.startsWith('delegation.')) : []
 
+  const includesWorkPanel = subpage === undefined || subpage === 'profile'
+
   const trailingFields = visibleFields.filter(field => !mainModelFields.includes(field))
 
   const renderFields = (list: [string, ConfigFieldSchema][]) =>
@@ -1019,8 +1023,10 @@ function ConfigSettingsInner({
       {/* Shared metrics are two coupled opt-ins with a consent side effect, so they
           go through their own RPC rather than the generic field autosave. */}
       {showSharedMetrics ? <SharedMetricsSettings /> : null}
+      {activeSectionId === 'memory' && <MemoryFiles profile={scopeProfile} />}
       {!(compactAgent && activeSectionId === 'memory') && memoryLayers}
       {renderFields(mainModelFields)}
+      {activeSectionId === 'browser' && !compactAgent && includesWorkPanel ? <WorkPanelSetting /> : null}
       {/* Routing picks the strategy and owns its routes; the subagent model row below is the
           Default strategy's route and goes inert while another strategy decides. */}
       <DelegationRoutingSlot

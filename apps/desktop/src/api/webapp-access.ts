@@ -21,6 +21,8 @@ export interface WebAccessStatus {
   /** Who the configured web app serves; `local` is a loopback bind, reachable from this computer only. */
   mode: 'local' | null | WebAccessMode
   nous_signed_in: boolean
+  /** Username of the local sign-in password, when one is set. Absent on older backends. */
+  password_user?: null | string
   port: number
   public_url: string
   /** The newest restart of this gateway exited without replacing it; `pid` is the `restart_pid` that
@@ -56,10 +58,20 @@ export function getWebAccessStatus(): Promise<WebAccessStatus> {
   return hermesApi<WebAccessStatus>({ ...profileScoped(), path: '/api/webapp-access/status' })
 }
 
-export function startWebAccess(mode: WebAccessMode, publicUrl?: string): Promise<WebAccessChange> {
+export interface WebAccessSignIn {
+  auth: 'nous' | 'password'
+  username?: string
+  password?: string
+}
+
+export function startWebAccess(
+  mode: WebAccessMode,
+  publicUrl?: string,
+  signIn?: WebAccessSignIn
+): Promise<WebAccessChange> {
   return hermesApi<WebAccessChange>({
     ...profileScoped(),
-    body: { mode, public_url: publicUrl },
+    body: { mode, public_url: publicUrl, ...signIn },
     method: 'POST',
     path: '/api/webapp-access/start',
     timeoutMs: START_REQUEST_TIMEOUT_MS

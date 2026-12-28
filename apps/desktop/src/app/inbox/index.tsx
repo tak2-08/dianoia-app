@@ -14,6 +14,7 @@ import { ErrorState } from '@/components/ui/error-state'
 import { RowButton } from '@/components/ui/row-button'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { MINUTE, relativeTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import {
@@ -36,6 +37,8 @@ import { openSession } from '../open-session'
 import { PageSearchShell } from '../page-search-shell'
 import { PageHeader } from '../redesign/page-header'
 import { CRON_ROUTE } from '../routes'
+
+import { TaskBoardPage } from './task-board'
 
 type InboxRun = Pick<SessionInfo, 'ended_at' | 'id' | 'last_active' | 'profile' | 'scheduler_owned' | 'source'>
 
@@ -197,8 +200,12 @@ export function InboxView(props: InboxViewProps) {
       </div>
     )
 
-  // The redesign's routed page: the same H1, description and rows as Library and Routines. Classic
+  // The redesign shows every chat's work here, with the scheduled results as its last group. Classic
   // keeps the shared search shell (and its compact top strip) exactly as it was.
+  if (portal && isOwnBuild()) {
+    return <TaskBoardPage openResult={open} />
+  }
+
   if (portal) {
     return (
       <section {...props} aria-label={copy.title} className={cn('inbox-page', props.className)} data-page-surface="">

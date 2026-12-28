@@ -37,6 +37,8 @@ vi.mock('@/store/windows', () => ({
 }))
 
 vi.mock('./routes', () => ({
+  leaveOverlayPage: vi.fn(() => false),
+  NEW_CHAT_ROUTE: '/',
   $workspaceIsPage: { get: () => workspaceIsPageGet() },
   sessionRoute: (id: string) => `/c/${encodeURIComponent(id)}`
 }))

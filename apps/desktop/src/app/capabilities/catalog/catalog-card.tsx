@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 
 import { catalogAuthor, type CatalogEntry, catalogLabel } from './catalog-data'
 import { CatalogDates, CatalogHeaderMeta, CatalogMetadata, CatalogRating } from './catalog-metadata'
+import { useListText } from '@/app/local-manage/translate'
 
 export function catalogIcon(category: string) {
   const icons: Record<string, string> = {
@@ -92,6 +93,8 @@ function CatalogCardFooter({ entry, action, hero }: { entry: CatalogEntry; actio
 }
 
 export const CatalogCard = memo(function CatalogCard({ entry, action, accentIndex, onOpen, onCategory, onTag, onSearch, variant = 'default', style }: CatalogCardProps) {
+  const description = useListText(entry.description)
+
   return (
     <article
       className={cn(
@@ -137,7 +140,7 @@ export const CatalogCard = memo(function CatalogCard({ entry, action, accentInde
             <CatalogRating entry={entry} />
           </span>}
           <span className="catalog-card-description line-clamp-4 min-h-0 text-[length:var(--conversation-caption-font-size)] leading-relaxed text-(--ui-text-secondary)">
-            {entry.description}
+            {description}
           </span>
         </div>
       </div>

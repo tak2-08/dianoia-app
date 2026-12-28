@@ -513,3 +513,11 @@ def test_a_consenting_profile_never_reuses_another_profiles_real_profile_browser
         cdp_b, err_b = real_profile_cdp()
     assert err_a is None and err_b is None
     assert cdp_a != cdp_b
+
+
+@pytest.fixture(autouse=True)
+def _no_shared_browser(monkeypatch):
+    """These tests cover the stock session paths; the app's shared browser has its own tests (test_local_center.py)."""
+    from browser import space_browser
+
+    monkeypatch.setattr(space_browser, "enabled", lambda: False)

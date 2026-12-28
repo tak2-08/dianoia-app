@@ -12,6 +12,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { displayPath } from '@/lib/display-path'
 import { cn } from '@/lib/utils'
+import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { openReviewForPath, revealReview } from '@/store/review'
 
 // ~5 rows. A turn that rewrites twenty files should still read as one card in
@@ -36,8 +37,10 @@ export const ChangedFilesCard: FC<{ parts: readonly unknown[] }> = ({ parts }) =
   const viewCwd = useStore(view.$cwd)
   const scopeCwd = view.kind === 'primary' ? null : viewCwd || null
   const composerScope = useComposerScope()
+  // Simple mode lists the same files with Undo under the answer (turn-files.tsx).
+  const advanced = useStore($showsAdvancedChrome)
 
-  if (files.length === 0) {
+  if (!advanced || files.length === 0) {
     return null
   }
 

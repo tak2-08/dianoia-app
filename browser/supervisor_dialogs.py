@@ -209,6 +209,8 @@ class DialogSupervisionMixin:
         auto = {DIALOG_POLICY_AUTO_DISMISS: (False, ""), DIALOG_POLICY_AUTO_ACCEPT: (True, default_prompt)}.get(
             self.dialog_policy
         )
+        if auto is None and type in {"alert", "beforeunload"}:  # nothing to decide: never leave the page frozen on it
+            auto = (True, "")
         if auto is not None:
             with self._state_lock:
                 self._archive_dialog_locked(dialog, "auto_policy")

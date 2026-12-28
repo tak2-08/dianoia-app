@@ -26,11 +26,13 @@ import { arraysEqual, insertUniqueId, readKey } from '@/lib/storage'
 import { modeBound, modeLayout } from '@/store/interface-mode'
 
 import { trackArea } from './desktop-metrics'
+import { setGlobalNavCollapsed, toggleGlobalNavCollapsed } from './global-nav'
 import { $paneStates, ensurePaneRegistered, setPaneOpen, setPaneWidthOverride } from './panes'
 import { $pinnedSessionIds } from './pinned-sessions'
 import { $showAllProfiles, setShowAllProfiles } from './profile'
 import type { PullRequestBucket } from './pull-requests'
 import type { SessionStatusBucket } from './session-dot-state'
+import { $singleColumnNav } from './single-column'
 
 export const SIDEBAR_DEFAULT_WIDTH = 237
 export const SIDEBAR_MAX_WIDTH = 360
@@ -581,6 +583,12 @@ export const sidebarSide = (): TreeSide => ($panesFlipped.get() ? 'right' : 'lef
 export const fileBrowserSide = (): TreeSide => ($panesFlipped.get() ? 'left' : 'right')
 
 export function setSidebarOpen(open: boolean) {
+  if ($singleColumnNav.get()) {
+    setGlobalNavCollapsed(!open)
+
+    return
+  }
+
   setPaneOpen(CHAT_SIDEBAR_PANE_ID, open)
   setTreeSideCollapsed(sidebarSide(), !open)
 
@@ -593,6 +601,13 @@ export function setSidebarOpen(open: boolean) {
 }
 
 export function toggleSidebarOpen() {
+  // One column: the sidebar is the navigation itself, folded to its icons and back.
+  if ($singleColumnNav.get()) {
+    toggleGlobalNavCollapsed()
+
+    return
+  }
+
   if (!revealNarrowPane(CHAT_SIDEBAR_PANE_ID, 'toggle')) {
     const open = restoreMinimizedTreeSide(sidebarSide()) || !$sidebarOpen.get()
     setPaneOpen(CHAT_SIDEBAR_PANE_ID, open)
@@ -609,6 +624,12 @@ export function toggleSidebarOpen() {
 // side: the outermost root-row column left of main, then fold/unfold it
 // through the tree's zone minimize (round-trips like the zone chevron).
 export function toggleLeftSide() {
+  if ($singleColumnNav.get()) {
+    toggleSidebarOpen()
+
+    return
+  }
+
   if (revealNarrowPane(CHAT_SIDEBAR_PANE_ID, 'toggle')) {
     return
   }
@@ -814,7 +835,7 @@ export function requestSessionSearchFocus() {
   setSidebarOpen(true)
 
   if (typeof window !== 'undefined') {
-    window.setTimeout(() => window.dispatchEvent(new CustomEvent(SESSION_SEARCH_FOCUS_EVENT)), 0)
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent(SESSION_SEARCH_FOCUS_EVENT)), $singleColumnNav.get() ? 60 : 0)
   }
 }
 

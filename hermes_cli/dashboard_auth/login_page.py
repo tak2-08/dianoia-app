@@ -217,7 +217,7 @@ _LOGIN_HTML_TEMPLATE = """\
     border: 1px solid var(--hairline-strong);
     border-radius: 0;
     font-family: 'Mona Sans', system-ui, sans-serif;
-    font-size: 0.95rem;
+    font-size: 1rem;
   }}
   .field-input:focus-visible {{
     outline: none;
@@ -260,7 +260,7 @@ _LOGIN_HTML_TEMPLATE = """\
 </head>
 <body>
 <main>
-  <div class="brand">Nous<span class="dot"></span>Research</div>
+  <div class="brand">Hermes<span class="dot"></span>Agent</div>
   <div class="card">
     <h1>Sign in</h1>
     <p class="subtitle">Choose a sign-in method to continue to the Hermes Agent dashboard.</p>
@@ -276,6 +276,41 @@ _LOGIN_HTML_TEMPLATE = """\
 </body>
 </html>
 """
+
+# Korean text for the sign-in page, chosen in the browser from the phone's language (the page itself is server-rendered English).
+_LOGIN_KO_SCRIPT = """\
+<script>
+(function () {
+  if (!/^ko/i.test(navigator.language || '')) { return; }
+  var D = {
+    'Sign in': '로그인',
+    'Choose a sign-in method to continue to the Hermes Agent dashboard.': 'Hermes Agent에 들어가려면 로그인하세요.',
+    'Sign in with Username & Password': '아이디와 비밀번호로 로그인',
+    'Username': '아이디',
+    'Password': '비밀번호',
+    'Public bind \u00b7 Auth required': '외부 접속 · 로그인 필요',
+    'Too many attempts. Please wait and try again.': '시도가 너무 많습니다. 잠시 후 다시 시도하세요.',
+    'Invalid username or password.': '아이디 또는 비밀번호가 올바르지 않습니다.',
+    'Sign-in failed. Please try again.': '로그인하지 못했습니다. 다시 시도하세요.',
+    'Network error. Please try again.': '네트워크 오류입니다. 다시 시도하세요.'
+  };
+  function fix(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) { list.push(n); }
+    list.forEach(function (t) {
+      var k = t.textContent.trim();
+      if (D[k]) { t.textContent = t.textContent.replace(k, D[k]); }
+    });
+  }
+  document.documentElement.lang = 'ko';
+  document.title = '로그인 — Hermes Agent';
+  document.body.style.wordBreak = 'keep-all';
+  fix(document.body);
+  new MutationObserver(function () { fix(document.body); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
+"""
+
 
 _NOTICE_HTML_TEMPLATE = """\
 <!doctype html>
@@ -536,7 +571,7 @@ def render_login_html(*, next_path: str = "", prefix: str = "") -> str:
     needs_password_script = any(getattr(p, "supports_password", False) for _, p in interactive)
     html_out = _LOGIN_HTML_TEMPLATE.format(
         provider_buttons="\n".join(buttons),
-        password_script=_PASSWORD_FORM_SCRIPT if needs_password_script else "",
+        password_script=(_PASSWORD_FORM_SCRIPT + _LOGIN_KO_SCRIPT) if needs_password_script else "",
     )
     # Inject the reverse-proxy prefix so the password-login JS can read
     # it from the <main> element's data attribute.  ``str.replace`` after ``str.format``

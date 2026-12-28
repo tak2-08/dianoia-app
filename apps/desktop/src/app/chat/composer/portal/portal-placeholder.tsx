@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useI18n } from '@/i18n'
 import { en } from '@/i18n/en'
+import { koreanLiteral } from '@/lib/literal-ko'
 import { DEFAULT_AGENT_DISPLAY_NAME } from '@/store/profile'
 import { usePortalShell } from '@/store/shell-variant'
 
@@ -184,7 +185,11 @@ interface PortalPlaceholderProps {
 }
 
 /** Visual only. The editor keeps `aria-label="Message Hermes"` and its own aria placeholder. */
-export function PortalPlaceholder({ animated, leaving, phrase }: PortalPlaceholderProps) {
+export function PortalPlaceholder({ animated, leaving: leavingSource, phrase: phraseSource }: PortalPlaceholderProps) {
+  // Split into words below, so the page-wide Korean literal pass cannot match the whole line.
+  const phrase = koreanLiteral(phraseSource)
+  const leaving = leavingSource && koreanLiteral(leavingSource)
+
   return (
     <div
       aria-hidden="true"

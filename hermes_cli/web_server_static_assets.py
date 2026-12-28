@@ -18,7 +18,7 @@ from hermes_cli._startup_fast import project_root_str
 STATIC_ASSET_PREFIXES: tuple[str, ...] = ("assets/", "ds-assets/", "fonts/", "fonts-terminal/")
 # Root files that answer without sign-in (the page icons and the Webapp's notification worker), so
 # a missing (or out-of-dist) one must be a 404, not the SPA shell served anonymously.
-STATIC_ASSET_FILES: frozenset[str] = frozenset({"apple-touch-icon.png", "favicon.ico", "notification-worker.js"})
+STATIC_ASSET_FILES: frozenset[str] = frozenset({"apple-touch-icon.png", "favicon.ico", "notification-worker.js", "manifest.webmanifest"})
 # Root files that must never sit behind a proxy/HTTP cache across updates (e.g. the notification
 # service worker, which the browser refetches on update checks without cookies).
 NO_STORE_STATIC_FILES: frozenset[str] = frozenset({"notification-worker.js"})

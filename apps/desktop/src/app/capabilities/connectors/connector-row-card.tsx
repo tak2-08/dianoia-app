@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { CatalogMark } from './catalog-mark'
 import { connectorKindWord, showsCatalogMark } from './connector-kind'
 import type { ConnectorCardModel, ConnectorFact, ConnectorState } from './types'
+import { useListText } from '@/app/local-manage/translate'
 
 const STATE_DOT = {
   available: 'bg-(--ui-text-quaternary)',
@@ -199,11 +200,13 @@ function AccountSummary({ card }: { card: ConnectorCardModel }) {
 }
 
 function SecondLine({ card, reason }: { card: ConnectorCardModel; reason?: string }) {
+  const description = useListText(card.description ?? '')
+
   if (reason) {
     return <p className={cn('truncate text-[0.72rem]', REASON_TONE[card.state])}>{reason}</p>
   }
 
   return card.description ? (
-    <p className="line-clamp-2 text-[0.72rem] leading-snug text-(--ui-text-secondary)">{card.description}</p>
+    <p className="line-clamp-2 text-[0.72rem] leading-snug text-(--ui-text-secondary)">{description}</p>
   ) : null
 }

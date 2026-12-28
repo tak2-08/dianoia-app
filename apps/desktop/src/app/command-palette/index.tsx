@@ -4,6 +4,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { marketName } from '@/lib/brand'
 import { useConnectionsCopy } from '@/app/capabilities/connectors/redesign/connections-copy'
 import { toolsRoute } from '@/app/capabilities/tools-route'
 import {
@@ -499,7 +500,7 @@ const sessionKeywords = (session: SessionEntry, ...tags: string[]): string[] =>
   [...tags, 'chat', 'session', session.preview, session.git_branch].filter((word): word is string => !!word)
 
 /** The redesign's rail name for the destination classic calls "Capabilities". */
-const REDESIGN_CAPABILITIES_LABEL = 'Hermes Market'
+const REDESIGN_CAPABILITIES_LABEL = marketName()
 
 interface ConnectionsSearchTermsOptions {
   /** The Capabilities heading the row sits under. */

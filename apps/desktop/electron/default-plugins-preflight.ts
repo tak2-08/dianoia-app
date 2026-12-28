@@ -13,6 +13,8 @@
  */
 
 import { spawn } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 
 import { mountFreeEnv } from './relaunch-target'
 import { hiddenWindowsChildOptions, windowsShellCommand } from './windows-child-options'
@@ -517,7 +519,34 @@ export async function runDefaultPluginsPreflight(
   })
 }
 
+/**
+ * True when an earlier start of this same build recorded that every default plugin of `home` is settled and
+ * its dependencies are current. Two small file reads instead of a Python child before every first start.
+ */
+export function defaultPluginsSettled(home: string, commit: null | string | undefined): boolean {
+  if (!commit) {
+    return false
+  }
+
+  try {
+    const cache = path.join(home, 'cache')
+    const record: unknown = JSON.parse(readFileSync(path.join(cache, 'default-plugins.settled'), 'utf8'))
+
+    return (
+      (record as { identity?: unknown } | null)?.identity === commit &&
+      existsSync(path.join(cache, 'default-plugins.dependencies-current'))
+    )
+  } catch {
+    return false
+  }
+}
+
+/** How long after a skipped check the full one runs, once the window has long been usable. */
+export const DEFAULT_PLUGINS_LATE_CHECK_MS = 90_000
+
 export interface PreflightGatewayRunnerDeps<TResult> {
+  /** Already settled for this build (see `defaultPluginsSettled`): start now, check in the background later. */
+  alreadySettled?: () => boolean
   hermesHome: string
   resolveCwd: () => string
   buildSpawnEnv: (env: NodeJS.ProcessEnv) => NodeJS.ProcessEnv
@@ -572,6 +601,7 @@ const SETTLED_PREFLIGHT_EXIT_CODES = new Set([0])
 export function createPreflightGatewayRunner<TResult>(deps: PreflightGatewayRunnerDeps<TResult>) {
   const preflight = deps.runPreflight ?? runDefaultPluginsPreflight
   let settled = false
+  let lateCheck = false
 
   async function prepare<TBackend extends PreflightBackend>(
     backend: TBackend,
@@ -588,6 +618,20 @@ export function createPreflightGatewayRunner<TResult>(deps: PreflightGatewayRunn
     if (!options.once || !options.once.ran) {
       if (options.once) {
         options.once.ran = true
+      }
+
+      if (!settled && !options.recheck && deps.alreadySettled?.()) {
+        settled = true
+
+        if (!lateCheck) {
+          lateCheck = true
+          deps.log(`${DEFAULT_PLUGINS_LOG_PREFIX} settled for this build; checking again later`)
+          setTimeout(() => {
+            if (!deps.getSignal().aborted) {
+              void preflight(spawnBackend, { cwd, home: deps.hermesHome, parentEnv, log: deps.log, signal: deps.getSignal() })
+            }
+          }, DEFAULT_PLUGINS_LATE_CHECK_MS).unref?.()
+        }
       }
 
       if (!settled || options.recheck) {

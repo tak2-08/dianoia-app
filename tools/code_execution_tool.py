@@ -778,6 +778,10 @@ def execute_code(
     # script before either dispatch path spawns it — in this (tool-executor) thread, which holds
     # the session context. A Docker sandbox with host bind mounts gets no container fast-path.
     # See #30882.
+    if env_type == "local":
+        from agent.workspace_guard import blocked_command
+        if _refused := blocked_command(code):
+            return tool_error(_refused)
     from approval.gate import check_execute_code_guard
     _guard = check_execute_code_guard(code, env_type, has_host_access=_docker_has_host_access(_env_config))
     if not _guard.get("approved", False):

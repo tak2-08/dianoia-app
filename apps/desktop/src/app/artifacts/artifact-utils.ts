@@ -55,7 +55,7 @@ const FILE_EXT_RE =
 const MAX_UNIX_SECONDS = 10_000_000_000
 
 const ARTIFACT_PRODUCER_TOOL_RE =
-  /(?:^|_)(?:creat(?:e|ion)|download|export|generat(?:e|ion)|render|save|speech|tts|write)(?:_|$)/i
+  /(?:^|_)(?:creat(?:e|ion)|download|export|generat(?:e|ion)|patch|render|save|speech|tts|write)(?:_|$)/i
 
 const STRONG_TOOL_ARTIFACT_KEY_RE =
   /^(?:artifact_(?:file|image|path|url)|files?_(?:created|modified|written)|generated_(?:file|image|path|url)|media_tag|output_(?:file|path|url)|result_(?:file|path|url)|saved_to|screenshot_path)$/i
@@ -70,6 +70,8 @@ const SCREENSHOT_PATH_RE = /Screenshot path:\s*([^\r\n<>]+)/gi
 // working files, not results for the user (#164214).
 const CREATION_CUE_RE =
   /\b(?:creat(?:e|ed|es|ing)|wr(?:ote|itten)|sav(?:e|ed|es|ing)|generat(?:e|ed|es|ing)|export(?:ed|s|ing)?|render(?:ed|s|ing)?|produc(?:e|ed|es|ing))\b/i
+
+const KOREAN_CREATION_CUE_RE = /(?:저장|생성|작성|내보내기|기록)(?:을|를)?\s?(?:했|하였|됐|되었|완료|해\s?(?:뒀|두었|놓았|드렸))|만들(?:었|어\s?(?:뒀|두었|놓았|드렸))/
 
 // A pushValue callback plus whether the value is an explicit delivery the
 // author asserted as an artifact (a raw `MEDIA:` tag), as opposed to a path
@@ -349,7 +351,13 @@ function collectStringValues(
 
 /** Whether the line holding `text[index]` announces a creation before that point. */
 function createdAt(text: string, index: number): boolean {
-  return CREATION_CUE_RE.test(text.slice(text.lastIndexOf('\n', index - 1) + 1, index))
+  const end = text.indexOf('\n', index)
+
+  return (
+    CREATION_CUE_RE.test(text.slice(text.lastIndexOf('\n', index - 1) + 1, index)) ||
+    // Korean says it after the path ("C:/a.md에 저장했습니다").
+    KOREAN_CREATION_CUE_RE.test(text.slice(index, end < 0 ? undefined : end))
+  )
 }
 
 /** Markdown links to a file or web page. A `#media:` link or a web URL is a delivery; a plain local

@@ -70,6 +70,8 @@ import { drawableProjectIcon, ProjectAppearancePicker } from '../projects/projec
 import { newChatOpensNewTab, newSessionSplitTarget, startSimplifiedAgentSession } from '../simplified-new-session-model'
 import type { SimplifiedAgent } from '../use-simplified-agents'
 
+import { openProjectKit, useProjectKitCopy } from '@/app/local-manage/project-kit'
+
 import { formatCollapsedRollupSpoken, PortalCollapsedRollup } from './portal-collapsed-rollup'
 import { useCollapsedLiveSummary } from './portal-live-mark'
 import { buildProjectWorktreeTags, type PortalWorktreeTags } from './portal-project-worktree-tags'
@@ -158,6 +160,7 @@ function PortalProjectMenuItems({
   const { t } = useI18n()
   const p = t.sidebar.projects
   const copy = usePortalProjectsCopy()
+  const kitCopy = useProjectKitCopy()
   const activeProjectId = useStore($activeProjectId)
 
   return (
@@ -186,6 +189,12 @@ function PortalProjectMenuItems({
         <Codicon aria-hidden name="new-folder" size="0.875rem" />
         {project.path ? copy.addFolder : copy.attachFolder}
       </kit.Item>
+      {project.path && project.backend ? (
+        <kit.Item onSelect={() => openProjectKit({ name: project.name, path: project.path as string })}>
+          <Codicon aria-hidden name="book" size="0.875rem" />
+          {kitCopy.menu}
+        </kit.Item>
+      ) : null}
       <kit.Sub>
         <kit.SubTrigger>
           <Codicon aria-hidden name="symbol-color" size="0.875rem" />

@@ -20,6 +20,8 @@ import {
   TurnWorkSummary
 } from './turn-work-fold'
 import { VoiceSpokenLines } from './voice-spoken-lines'
+import { TurnFiles } from './turn-files'
+import { WorkTrail } from './work-trail'
 
 interface GroupMessage {
   role: string
@@ -391,7 +393,9 @@ function TurnWorkSection({
             userDevice={fold.userDevice}
           />
         )}
+        <WorkTrail ids={ids} />
         {children}
+        <TurnFiles ids={ids} />
       </div>
     </TurnWorkFoldContext.Provider>
   )

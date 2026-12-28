@@ -683,6 +683,11 @@ def _launch_owned(key: str, executable: str, udd: str, *, ephemeral: bool, packa
         env = build_browser_env()
     try:
         _prepare_dir(udd, ephemeral)
+        try:
+            from browser.downloads import apply_download_prefs
+            apply_download_prefs(udd)  # files go to <HERMES_HOME>/hermes_agentic_browsing (or the folder the user chose)
+        except Exception:
+            logger.debug("could not set the download folder for %s", udd, exc_info=True)
     except OSError as exc:
         return None, f"Could not create the browser profile directory {udd}: {exc}"
     argv = build_chromium_argv(executable, udd, packaged=packaged, headed=_resolve_headed(headed, env),

@@ -3132,6 +3132,8 @@ def apply_pending_steer_to_tool_results(agent, messages: list, num_tool_msgs: in
     """
     if num_tool_msgs <= 0 or not messages:
         return
+    from browser.human_hold import deliver_notes  # health: allow PLC0415 -- words left on the agent's screen
+    deliver_notes(agent)
     steer_text = agent._drain_pending_steer()
     if not steer_text:
         return

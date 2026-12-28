@@ -4,8 +4,11 @@ import { useLocation } from 'react-router'
 
 import { $hiddenStripTabs, $hiddenTreePanes, setTreePaneHidden } from '@/components/pane-shell/tree/store'
 import { setPaneRouteCollapsed } from '@/components/pane-shell/tree/store-route-collapse'
+import { isOwnBuild } from '@/lib/brand'
+import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $focusedSessionIsTile } from '@/store/session-focus'
 import { usePortalShell } from '@/store/shell-variant'
+import { $oneChatAtATime, $singleColumnNav } from '@/store/single-column'
 import { $signInFailed } from '@/store/visitor-access'
 import { isAuxiliaryWindow } from '@/store/windows'
 
@@ -13,6 +16,7 @@ import { SimplifiedGlobalNav } from '../chat/sidebar/simplified-global-nav'
 import { $widthClass } from '../redesign/breakpoints'
 import { setChatToolsOffRoute } from '../redesign/chat-tool-panel'
 import { appViewForPath, isOverlayView } from '../routes'
+import { WiredPane } from './context'
 import { ShellSheetController } from '../shell/shell-sheet-view'
 import { useTitlebarHeight } from '../shell/use-touch-titlebar'
 
@@ -35,7 +39,11 @@ function NavigationWithChatSidebar(props: Props) {
   // The sign-in recovery screen has the stage to itself (18732:33066). Only a docked sidebar: below
   // wide it is a sheet the band's menu opens, which the screen leaves be.
   const recovering = useStore($signInFailed)
-  const wide = useStore($widthClass) === 'wide'
+  const widthClass = useStore($widthClass)
+  const wide = widthClass === 'wide'
+  // The chat list lives in the navigation column; only a phone keeps it as a sheet of its own.
+  const singleColumn = isOwnBuild() && widthClass !== 'compact'
+  const advanced = useStore($showsAdvancedChrome)
   const recoveryHoldsSidebar = recovering && wide
   const titlebarHeight = useTitlebarHeight()
   const view = appViewForPath(pathname)
@@ -63,8 +71,25 @@ function NavigationWithChatSidebar(props: Props) {
     setChatToolsOffRoute(offChat)
   }, [covering, coveredPageLayout, pageLayout, recoveryHoldsSidebar])
   useLayoutEffect(() => {
-    setTreePaneHidden('sessions', userHidden)
-  }, [userHidden, hiddenPanes])
+    setTreePaneHidden('sessions', userHidden || singleColumn)
+  }, [userHidden, hiddenPanes, singleColumn])
+  useLayoutEffect(() => {
+    $oneChatAtATime.set(isOwnBuild() && !advanced)
+
+    return () => $oneChatAtATime.set(false)
+  }, [advanced])
+  useLayoutEffect(() => {
+    if (!singleColumn) {
+      return
+    }
+
+    $singleColumnNav.set(singleColumn)
+
+    return () => {
+      $singleColumnNav.set(false)
+      setTreePaneHidden('sessions', $hiddenStripTabs.get().has('sessions'))
+    }
+  }, [singleColumn])
   useLayoutEffect(
     () => () => {
       setPaneRouteCollapsed('sessions', false)
@@ -75,7 +100,7 @@ function NavigationWithChatSidebar(props: Props) {
 
   return (
     <div className="flex shrink-0" style={{ '--titlebar-height': `${titlebarHeight}px` } as CSSProperties}>
-      <SimplifiedGlobalNav {...props} />
+      <SimplifiedGlobalNav {...props} chats={singleColumn ? <WiredPane part="sidebar" /> : undefined} />
       <ShellSheetController />
     </div>
   )

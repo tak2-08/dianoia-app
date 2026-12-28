@@ -34,12 +34,13 @@ const CODE_MIN_CHARS = 3000
 const HTML_LANGUAGES = new Set(['html', 'htm', 'xhtml'])
 
 // Languages whose fences are never artifacts: prose-ish, terminal output, and
-// the fences already owned by richer renderers (mermaid diagrams, small svg,
+// the fences already owned by richer renderers (charts, visuals, mermaid diagrams, small svg,
 // listing cards). Artifact detection runs BEFORE the rich-fence registry, so a
 // language that has its own renderer must opt out here or a long enough fence
 // gets promoted to a code card and never reaches it.
 const NON_ARTIFACT_LANGUAGES = new Set([
   '',
+  'chart',
   'console',
   'diff',
   'listing',
@@ -55,7 +56,8 @@ const NON_ARTIFACT_LANGUAGES = new Set([
   'shell-session',
   'stdout',
   'text',
-  'txt'
+  'txt',
+  'visual'
 ])
 
 function countLines(text: string): number {

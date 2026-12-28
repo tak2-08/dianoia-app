@@ -3,6 +3,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { WindowControls } from '@/app/shell/window-controls'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/error-state'
+import { isOwnBuild } from '@/lib/brand'
 import { useI18n } from '@/i18n'
 import { isTransparentWindow } from '@/lib/transparent-windows'
 import { requestSendDiagnostics } from '@/store/send-diagnostics'
@@ -229,9 +230,11 @@ function RootErrorFallback({ error, reset }: ErrorBoundaryFallbackProps) {
         <Button onClick={() => void window.hermesDesktop?.revealLogs()?.catch(() => undefined)} variant="text">
           {t.errors.openLogs}
         </Button>
-        <Button onClick={() => requestSendDiagnostics(error.stack || error.message)} variant="text">
-          {t.errors.sendDiagnostics}
-        </Button>
+        {!isOwnBuild() && (
+          <Button onClick={() => requestSendDiagnostics(error.stack || error.message)} variant="text">
+            {t.errors.sendDiagnostics}
+          </Button>
+        )}
       </ErrorState>
     </div>
   )

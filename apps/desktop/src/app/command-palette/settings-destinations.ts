@@ -1,4 +1,5 @@
 import { codiconIcon } from '@/components/ui/codicon'
+import { isOwnBuild } from '@/lib/brand'
 import type { Translations } from '@/i18n'
 import {
   Activity,
@@ -165,7 +166,9 @@ export function settingsDestinationItems({
         tab
       }
     }),
-    ...DESTINATIONS.filter(entry => portal || !entry.portalOnly).map(entry => {
+    ...DESTINATIONS.filter(
+      entry => (portal || !entry.portalOnly) && !(isOwnBuild() && entry.key === 'billing')
+    ).map(entry => {
       const classic = t.settings.nav[entry.key]
       const redesign = REDESIGN_SECTIONS[entry.key]
 

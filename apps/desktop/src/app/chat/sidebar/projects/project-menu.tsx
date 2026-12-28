@@ -25,14 +25,18 @@ import { confirm } from '@/store/confirm'
 import { $panesFlipped, dismissAutoProject, restoreAutoProject } from '@/store/layout'
 import { notify } from '@/store/notifications'
 import {
+  $projects,
   copyPath,
   deleteProject,
   openProjectAddFolder,
   openProjectRename,
+  refreshProjects,
   revealPath,
   setActiveProject,
   setProjectAppearance
 } from '@/store/projects'
+
+import { openProjectKit, useProjectKitCopy } from '@/app/local-manage/project-kit'
 
 import { SIDEBAR_FOCUS_VISIBLE } from '../chrome'
 
@@ -58,7 +62,29 @@ function useProjectActions({
 }) {
   const { t } = useI18n()
   const p = t.sidebar.projects
+  const kitCopy = useProjectKitCopy()
   const target = { id: project.id, name: project.label }
+
+  const openKit = async (id: string, name: string, known: null | string) => {
+    const pick = () => {
+      const row = $projects.get().find(item => item.id === id)
+
+      return known || row?.primary_path || row?.folders[0]?.path || null
+    }
+
+    let path = pick()
+
+    if (!path) {
+      await refreshProjects().catch(() => undefined)
+      path = pick()
+    }
+
+    if (path) {
+      openProjectKit({ name, path })
+    } else {
+      notify({ kind: 'warning', message: kitCopy.noFolder })
+    }
+  }
 
   const removeAuto = () => {
     // Capture the id now: the row unmounts (and, when scoped, the scope exits)
@@ -102,6 +128,14 @@ function useProjectActions({
           label: p.menuAddFolder,
           onSelect: () => openProjectAddFolder(target)
         },
+        ...[
+              {
+                icon: 'book',
+                key: 'kit',
+                label: kitCopy.menu,
+                onSelect: () => void openKit(project.id, project.label, project.path)
+              }
+            ],
         isActive
           ? {
               icon: 'circle-slash',

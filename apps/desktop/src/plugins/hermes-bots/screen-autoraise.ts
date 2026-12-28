@@ -149,6 +149,11 @@ export function startScreenAutoRaise(): () => void {
   }
 
   return host.onEvent('tool.start', (event: RpcEvent) => {
+    // hermes-local: a Windows machine has no bot screen to raise; its work shows in the agent's own side tab.
+    if (navigator.userAgent.includes('Windows') && (!event.connectionId || event.connectionId === 'local')) {
+      return
+    }
+
     handleScreenToolStart(event)
   })
 }

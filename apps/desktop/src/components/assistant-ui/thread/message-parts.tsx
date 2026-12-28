@@ -368,7 +368,8 @@ const ThinkingDisclosure: FC<{
         }
       >
         <span className={cn(SCAFFOLD_LABEL_CLASS, 'shrink-0', pending && 'shimmer')}>{thoughtLabel}</span>
-        {snippet && !open && <ThinkingSnippet live={pending} snippet={snippet} />}
+        {/* hermes-local: like ChatGPT/Claude, a finished thought collapses to its label; the text stays one click away. */}
+        {snippet && !open && pending && <ThinkingSnippet live={pending} snippet={snippet} />}
       </ScaffoldRow>
       {open && (
         <div

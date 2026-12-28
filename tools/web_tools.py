@@ -527,7 +527,7 @@ from tools.registry import registry, tool_error
 
 WEB_SEARCH_SCHEMA = {
     "name": "web_search",
-    "description": "Search the web: returns titles, URLs and snippets. Read pages with web_extract. The query is passed through to the configured backend, so operators such as site:domain, filetype:pdf, intitle:word, -term, and \"exact phrase\" may work when the backend supports them.",
+    "description": "Search the web: returns titles, URLs and snippets. Read pages with web_extract. When the user asks you to browse (agentic browsing, 'use the browser'), or the answer needs a site's own menus, filters or sign-in, use browser_act instead. A repeated or thin search is run in your real browser by itself and comes back with page text. The query is passed through to the configured backend, so operators such as site:domain, filetype:pdf, intitle:word, -term, and \"exact phrase\" may work when the backend supports them.",
     "parameters": {
         "type": "object",
         "properties": {
@@ -569,9 +569,15 @@ WEB_EXTRACT_SCHEMA = {
     }
 }
 
+def _escalating_search(query: str, limit: int, task_id: str) -> str:
+    from tools import web_escalation  # hermes-local: a repeated or thin search moves to the real browser
+
+    return web_escalation.search(query, limit, task_id)
+
+
 registry.register(
     name="web_search", toolset="web", schema=WEB_SEARCH_SCHEMA,
-    handler=lambda args, **kw: web_search_tool(args.get("query", ""), limit=args.get("limit", 5)),
+    handler=lambda args, **kw: _escalating_search(args.get("query", ""), args.get("limit", 5), kw.get("task_id") or ""),
     check_fn=check_web_api_key, requires_env=_web_requires_env(), emoji="🔍",
     max_result_size_chars=100_000,
 )

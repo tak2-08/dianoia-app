@@ -2,6 +2,7 @@ import { useStore } from '@nanostores/react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { MemoryFiles } from '@/app/local-manage/memory-files'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import {
@@ -823,6 +824,7 @@ export function PluginsCollection({ owner }: { owner: AgentRouteOwner }) {
 
 export function MemoryCollection({ owner }: { owner: AgentRouteOwner }) {
   const copy = useAgentOverviewCopy()
+  const { locale } = useI18n()
   const navigate = useNavigate()
   const { config, saveFields, get } = useConfigFieldSave(owner)
   const [pending, setPending] = useState<null | string>(null)
@@ -838,7 +840,7 @@ export function MemoryCollection({ owner }: { owner: AgentRouteOwner }) {
     {
       description: '',
       id: 'memory.user_profile_enabled',
-      name: 'USER.md'
+      name: String(locale).startsWith('ko') ? '나에 대한 정보 (USER.md)' : 'About you (USER.md)'
     }
   ]
 
@@ -886,6 +888,7 @@ export function MemoryCollection({ owner }: { owner: AgentRouteOwner }) {
           ))}
         </PageCard>
       </PageSection>
+      <MemoryFiles profile={owner} />
       <button className="agent-sheet-more" onClick={() => navigate(agentSettingsFullHref(owner, 'memory'))} type="button">
         {copy.moreSettings}
         <Codicon aria-hidden name="chevron-right" />

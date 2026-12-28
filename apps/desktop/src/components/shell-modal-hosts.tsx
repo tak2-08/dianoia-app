@@ -2,6 +2,8 @@ import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
 
 import { ConfirmHost } from '@/components/confirm-host'
+import { ProjectKitHost } from '@/app/local-manage/project-kit'
+import { LiveMonitor } from '@/plugins/agent-center/live-monitor'
 import { FirstRunRemoteSetup } from '@/components/remote-setup/first-run'
 
 /**
@@ -29,6 +31,8 @@ export function ShellModalHosts() {
   return (
     <>
       <ConfirmHost />
+      <ProjectKitHost />
+      <LiveMonitor />
       <FirstRunRemoteSetupHost />
     </>
   )

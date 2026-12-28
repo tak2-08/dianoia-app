@@ -12,6 +12,8 @@ import type { TodoStatus } from '@/lib/todos'
 import { cn } from '@/lib/utils'
 import type { ComposerStatusItem } from '@/store/composer-status'
 
+import { TodoRow } from './todo-row'
+
 const toolLabel = (name: string) => name.split('_').filter(Boolean).map(capitalize).join(' ') || name
 
 // Todo rows speak checkbox, not spinner-and-dot: a dashed ring while the item
@@ -81,6 +83,8 @@ interface StatusItemRowProps {
   onOpen?: () => void
   /** Cancel a running background task. */
   onStop?: (id: string) => void
+  /** The chat whose answer is running: its open steps can be skipped or reworded. */
+  steerSessionId?: null | string
 }
 
 interface RowAffordances {
@@ -130,13 +134,19 @@ export const StatusItemRow = memo(function StatusItemRow({
   item,
   onDismiss,
   onOpen,
-  onStop
+  onStop,
+  steerSessionId
 }: StatusItemRowProps) {
   const { t } = useI18n()
   const s = t.statusStack
   const failed = item.state === 'failed'
+  const open = item.todoStatus === 'pending' || item.todoStatus === 'in_progress'
   const { action, canOpen, onActivate } = rowAffordances(item, s, { onDismiss, onOpen, onStop }, interactive)
   const label = item.title || (item.type === 'background' ? s.backgroundTask : s.subagent)
+
+  if (open && steerSessionId && interactive && !historical) {
+    return <TodoRow item={item} leading={leadingGlyph(item, s)} sessionId={steerSessionId} />
+  }
 
   return (
     <Fragment>

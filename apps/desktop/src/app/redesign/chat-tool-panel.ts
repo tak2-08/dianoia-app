@@ -4,6 +4,7 @@ import { allPaneIds, type LayoutNode } from '@/components/pane-shell/tree/model'
 import { $hiddenTreePanes, $layoutTree, $narrowViewport } from '@/components/pane-shell/tree/store'
 import { $routeCollapsedPanes, setPaneRouteCollapsed } from '@/components/pane-shell/tree/store-route-collapse'
 import { persistentAtom } from '@/lib/persisted'
+import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $fileBrowserOpen } from '@/store/layout'
 import { $overviewOpen } from '@/store/overview-pane'
 import { currentSessionId } from '@/store/preview-ownership'
@@ -213,7 +214,9 @@ export function bindChatToolPanels(): () => void {
       shown = chat
       draftTools = null
 
-      if (chat === null) {
+      if (chat === null && !$showsAdvancedChrome.get()) {
+        apply([])
+      } else if (chat === null) {
         lastTools = openTools()
       } else {
         record()
@@ -242,7 +245,8 @@ export function bindChatToolPanels(): () => void {
     }
 
     const saved = chat === null ? draftTools : $chatToolPanels.get()[chat]
-    const tools = saved ?? lastTools
+    // Simple mode opens a chat it has no layout for as just the chat; the panel comes on request.
+    const tools = saved ?? ($showsAdvancedChrome.get() ? lastTools : [])
     apply(tools)
 
     // A chat that borrowed the last layout keeps it from here on, whatever is shown elsewhere next. A

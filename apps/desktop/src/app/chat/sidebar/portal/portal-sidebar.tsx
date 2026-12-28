@@ -15,6 +15,7 @@ import {
 import { $sessionTileDragging } from '@/components/pane-shell/tree/store'
 import { Sidebar, SidebarContent } from '@/components/ui/sidebar'
 import type { SessionInfo } from '@/hermes'
+import { isOwnBuild } from '@/lib/brand'
 import { useI18n } from '@/i18n'
 import { forkParentId } from '@/lib/session-branch-tree'
 import { useStoreSelector } from '@/lib/use-session-slice'
@@ -53,6 +54,7 @@ import { refreshProjectTree, scanAndRecordRepos } from '@/store/projects'
 import { $gatewayState, $selectedStoredSessionId, knownSessionOwner, sessionPinId } from '@/store/session'
 import { $removedSessionIds } from '@/store/session-removal'
 import { $archivedSessions } from '@/store/sidebar-archive'
+import { $singleColumnNav } from '@/store/single-column'
 import { $sidebarSnapshotRefreshing } from '@/store/sidebar-snapshot'
 
 import { FocusedSessionList } from '../focused-session-list'
@@ -458,6 +460,9 @@ function buildAgentChatLimits(
   })
 }
 
+/** Chats listed before Show more when they have the whole column to themselves. */
+const PLAIN_LIST_CHATS = 40
+
 export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
   const gatewayState = useStore($gatewayState)
   const snapshotRefreshing = useStore($sidebarSnapshotRefreshing)
@@ -507,6 +512,8 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
   useSidebarMessagingViewMetric()
 
   const searchBox = usePortalSidebarSearch(setQuery)
+  // The navigation column has its own title, New chat and search rows.
+  const inColumn = useStore($singleColumnNav)
   const [sectionsEl, setSectionsEl] = useState<HTMLDivElement | null>(null)
   const [layoutMetrics, setLayoutMetrics] = useState({ agentsViewportHeight: 0, screenChromePx: 0, sectionsHeight: 0 })
   const chatOrder = useStore($portalAgentChatOrder)
@@ -760,6 +767,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
           <SimplifiedAgentList
             agents={agents}
             allSessions={all}
+            plain={inColumn}
             expanded={expanded}
             filtering={statusOrArchivedFiltering}
             hasMore={agentHasMore}
@@ -774,14 +782,19 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
               const owner = agentOwner(agent)
               const key = agentSidebarKey(owner)
               const extraChats = extraChatsByAgent[key] ?? 0
-              const baseLimit = dynamicLimits[key] ?? AGENT_CHAT_CAP
+              const plainList = inColumn && agents.agents.length === 1
+              const baseLimit = plainList ? PLAIN_LIST_CHATS : (dynamicLimits[key] ?? AGENT_CHAT_CAP)
               const agentProjects = agentPortalProjectsFor(allProjects, owner)
               // A resting agent list leaves pinned chats to the Pinned section above it, so its
               // rows and its cap count unpinned chats only; a search still lists every match.
               const listedSessions = searching
                 ? sessions
                 : sessions.filter(row => !shared.pinnedIds.has(sessionRowKey(row)))
-              const ordered = sortPortalSessions(listedSessions, ordering, dotStates, chatOrder[key], turnActivity)
+              // Under date headings the newest chat is always first: an arrangement made by hand would put
+              // "Last week" above "Today". It still applies when the list is set to manual order.
+              const dated = plainList && !searching && ordering === 'updated'
+              const arrangement = dated ? undefined : chatOrder[key]
+              const ordered = sortPortalSessions(listedSessions, ordering, dotStates, arrangement, turnActivity)
               const backendSupportsProjectId = ownerSupportsProjectMembership(owner, sessions, backendSupport)
               const resolvedMap = resolvedProjectsByAgent.get(agentKey(agent))
               const backendOwnerMap = backendOwnersByAgent.get(agentKey(agent))
@@ -920,10 +933,11 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
                         )
                     }}
                     onReorder={
-                      ordering === 'updated' || ordering === 'manual'
+                      !dated && (ordering === 'updated' || ordering === 'manual')
                         ? rows => setAgentChatOrder(owner, arrangeAgentChats(rows))
                         : undefined
                     }
+                    dated={dated}
                     sessions={looseSessions}
                   />
                 </div>
@@ -937,9 +951,9 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
   }
 
   return (
-    <Sidebar className="portal-sidebar" collapsible="none" data-tour="sessions-sidebar">
+    <Sidebar className="portal-sidebar" data-in-column={inColumn || undefined} collapsible="none" data-tour="sessions-sidebar">
       <SidebarContent className="portal-sidebar-content">
-        <PortalSidebarHead search={searchBox} />
+        {!inColumn && <PortalSidebarHead search={searchBox} />}
         {/* One slot under the header: New chat's row, or the search field in its place while it is
             out — never both, so the sections below keep their place when search opens (HADESK-53).
             SimplifiedNewSession stays mounted (`hidden`) so its `session.new` agent claim survives
@@ -948,7 +962,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
           <PortalSidebarSearchField onChange={setQuery} pending={search.pending} query={query} search={searchBox} />
         )}
         <SimplifiedNewSession
-          hidden={searchBox.open}
+          hidden={inColumn || searchBox.open}
           onFallback={() => {
             $newChatProfile.set(null)
             props.onNavigate({
@@ -984,8 +998,8 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
       {botModeLoaded && <PortalBotAgentDialogs />}
       {/* One mount for the whole app. The header of WorktreeDialog tells why. */}
       <WorktreeDialog />
-      <CreateAccountCard />
-      <UsageStatsCard />
+      {!isOwnBuild() && <CreateAccountCard />}
+      {!isOwnBuild() && <UsageStatsCard />}
       <PortalSidebarLiveRegion sessions={all} />
       <PortalSubagentPopoverHost />
     </Sidebar>

@@ -45,7 +45,8 @@ PREVIEW_SCHEMA = {
     "description": (
         "Open, close, or read the preview pane beside the chat. open: show "
         "a web URL (bare domains fine), a localhost dev server, or a file path "
-        "(HTML renders live) — opens for the current window only. close: dismiss "
+        "(HTML renders live) — opens for the current window only; a chart or small explainer needs no "
+        "file, it is a ```chart or ```visual block in your answer. close: dismiss "
         "the whole pane, or one tab via url. read: what the pane currently shows "
         "— returns {kind, url, title, text, start, end, total_chars}; a Browser "
         "tab's text is the rendered page's visible text, paged with start/count "

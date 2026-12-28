@@ -438,6 +438,47 @@ def _check_approval_required_write(paths: list[str], task_id: str = "default") -
     return None
 
 
+def _check_outside_workspace_write(paths: list[str], task_id: str = "default") -> str | None:
+    """Writes outside the agent's work area (Hermes home, project folders, the task's own folder, folders the
+    user added) ask first. Once / session / always, always per folder; fail-closed without a person to ask."""
+    try:
+        from agent import workspace_guard
+    except Exception:
+        return None
+    if not _writes_host_filesystem(task_id):
+        return None
+    for path in paths:  # blocked folders come first: no approval opens them
+        if refused := workspace_guard.blocked_error(_resolved_or_raw(path, task_id)):
+            return f"BLOCKED: {refused}"
+    enabled, _ = workspace_guard.settings()
+    if not enabled:
+        return None
+    cwd = _resolved_or_raw(".", task_id)
+    folders = workspace_guard.outside_dirs([_resolved_or_raw(p, task_id) for p in paths], cwd)
+    if not folders:
+        return None
+    try:
+        import approval.gate as _approval
+    except Exception:
+        return f"BLOCKED: write outside the work area ({', '.join(folders)}). {_APPROVAL_UNAVAILABLE}"
+    for folder in folders:
+        blocked = (f"BLOCKED: write outside the agent's work area ({folder}) {{why}} Do NOT retry it through another "
+                   "path (terminal, execute_code); ask the user to allow this folder, or save inside the work area.")
+        result = _approval._run_approval_gate(
+            pattern_key=workspace_guard.approval_key(folder),
+            description=f"The agent wants to write outside its work area (작업 영역 밖에 쓰기): {folder}",
+            display_target=f"<write outside work area: {folder}>",
+            cron_deny_message=blocked.format(why="needs approval but this scheduled run cannot ask."),
+            single_query_deny_message=blocked.format(why="needs approval but no one is present to answer."),
+            unattended_deny_message=blocked.format(why=f"needs approval but {_approval._unattended_clause()}."),
+            autoapprove_log_prefix="outside_workspace",
+            fail_closed_when_no_human=True,
+            no_human_block_message=blocked.format(why=_NO_HUMAN))
+        if not result.get("approved"):
+            return result.get("message") or blocked.format(why="was denied.")
+    return None
+
+
 def _get_container_mirror_prefix_for_task(task_id: str = "default") -> str | None:
     """Return the container-side Hermes mirror prefix for persistent Docker file tools."""
     try:

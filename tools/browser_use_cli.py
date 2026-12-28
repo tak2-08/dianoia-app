@@ -6,6 +6,7 @@ The harness speaks CDP to whatever ``browser.session`` resolved for the call: an
 (real profile, Lightpanda, or the packaged Chromium started by ``browser.launcher``).
 """
 
+import ast
 import contextlib
 import contextvars
 import functools
@@ -34,7 +35,7 @@ from browser.lightpanda import merge_sane_path
 from browser import session_lifecycle
 from browser.session import REAL_PROFILE_SUFFIX, register_real_profile_session
 from browser.session_lifecycle import record_session_created_targets
-from tools.browser_use_shot import ACTIVATE_NEVER, CREATED_TARGETS_ENV, harness_command
+from tools.browser_use_shot import ACTIVATE_NEVER, CREATED_TARGETS_ENV, OWN_TABS_ENV, harness_command
 from utils import is_truthy_value
 
 logger = logging.getLogger(__name__)
@@ -523,19 +524,23 @@ def _resolve_real_profile_cdp(env: dict, force_local: bool, cache_key: str = "")
     return err or None
 
 
-def _attach_vault_supervisor(env: dict, task_id: Optional[str]) -> None:
+def _attach_vault_supervisor(env: dict, task_id: Optional[str], own_tab: bool = False) -> None:
     """Attach the per-task CDP supervisor to the browser this exec drives so ``browser_vault`` fill has
     a secret-capable WebSocket (never argv) into the SAME browser. Only CDP-routed backends expose an
     endpoint; BU direct-cloud (BU_AUTOSPAWN) does not, and the vault tools report ``supervisor_required``."""
     cdp = env.get("BU_CDP_WS") or env.get("BU_CDP_URL")
     if not cdp:
         return
+    target = harness_current_target(env) if own_tab else None
+    if own_tab and not target:
+        return  # hermes-local: no tab yet, and the first page of the browser may be another chat's
     try:
         from browser.session_cdp import get_dialog_policy_config, resolve_cdp_override
         from browser.supervisor import SUPERVISOR_REGISTRY
         policy, timeout_s = get_dialog_policy_config()
         SUPERVISOR_REGISTRY.get_or_start(task_id=task_id or "default", cdp_url=resolve_cdp_override(cdp),
-                                         dialog_policy=policy, dialog_timeout_s=timeout_s)
+                                         dialog_policy=policy, dialog_timeout_s=timeout_s,
+                                         **({"own_target_id": target, "start_timeout": 5.0} if target else {}))
     except Exception as exc:
         logger.debug("browser_exec: CDP supervisor attach failed (non-fatal): %s", exc)
 
@@ -572,6 +577,22 @@ def _consume_created_targets(log_path: Optional[str]) -> list[str]:
     return list(dict.fromkeys(line.strip() for line in raw.splitlines() if line.strip()))
 
 
+_INVITED_SENTINEL = "HERMES_BU_INVITED_TAB"
+
+
+def _chat_connection(task_id: Optional[str]) -> str:
+    """hermes-local: the name of this chat's own connection to the agent's browser, which all chats share; "" when the
+    call does not go there. One connection has one current tab, so a shared one showed a chat another chat's page. A
+    connection with a name gets a tab of its own from the harness."""
+    from browser import space_browser
+    from browser.session_cdp import get_cdp_override_raw
+    from browser.session_cloud import get_cloud_provider
+    if (not space_browser.enabled() or _quiet(get_cdp_override_raw, "") or _quiet(get_cloud_provider, None) is not None
+            or is_legacy_browser_use_cloud_config(_read_browser_cfg())):
+        return ""
+    return session_lifecycle.chat_connection_name(_backend_cache_key(task_id))
+
+
 def _route_backend(env: dict, session: str, task_id: Optional[str], local: bool,
                    force_local_sidecar: bool = False, real_profile: bool = True) -> Optional[str]:
     """Resolve where the harness connects; returns an error string or None. Real-profile consent runs
@@ -581,6 +602,23 @@ def _route_backend(env: dict, session: str, task_id: Optional[str], local: bool,
 
     ``force_local_sidecar`` (a call carrying a private URL) declines the cloud provider for the hybrid local
     sidecar; unlike ``local`` (the consent-gated real-profile browser) it never touches the user's profile."""
+    # hermes-local: the agent has a browser of its own. It reaches the user's only while invited (``browser.invite``),
+    # and a copy of the user's Chrome profile is not loaded for it: sign-ins cross over only when the user shares them.
+    from browser import space_browser
+    if space_browser.enabled() and not force_local_sidecar and not _has_cdp_env(env):
+        from browser import invite, presence
+        if held := invite.for_turn(presence.turn_key()):
+            try:
+                browser = space_browser.ensure("user")
+            except OSError as exc:
+                return f"The user's browser could not be reached: {exc}"
+            env["BU_NAME"] = held["daemon"]  # its own connection, never the one to the agent's browser
+            env[_INVITED_SENTINEL] = held["target"]
+            _set_cdp_env(env, browser.http_url)
+            return None
+        real_profile = False
+        if local:
+            return _resolve_backend_cdp(env, task_id, session_name=session)
     # ``real_profile=False``: this route already fell back, so it stays on its fresh browser instead
     # of swapping browsers mid-task once the profile frees up.
     rp_err = (_resolve_real_profile_cdp(env, force_local=local, cache_key=_backend_cache_key(task_id, session))
@@ -848,6 +886,48 @@ def _no_code_error(code: str) -> Optional[str]:
     return None
 
 
+_SILENT_CALLS = {"print", "snapshot", "new_tab", "goto_url", "click", "fill", "wait_for", "wait_for_load"}
+
+
+def _show_last_value(code: str) -> str:
+    """Print the value of a closing bare expression, as a notebook does: models often end with ``page_info()`` or
+    ``js(...)`` and forget print, then see an empty result and start over."""
+    try:
+        last = ast.parse(code).body[-1]
+    except (SyntaxError, ValueError, IndexError):
+        return code
+    if not isinstance(last, ast.Expr) or (isinstance(last.value, ast.Call) and isinstance(last.value.func, ast.Name)
+                                          and last.value.func.id in _SILENT_CALLS):
+        return code
+    lines = code.encode().split(b"\n")  # ast columns count utf-8 bytes
+    first, end = last.value.lineno - 1, last.value.end_lineno - 1
+    if last.value.lineno != last.lineno or last.value.col_offset != last.col_offset:  # in brackets: leave it alone
+        return code
+    before = b"\n".join([*lines[:first], lines[first][:last.value.col_offset]])
+    value = lines[first:end + 1]
+    value[-1] = value[-1][:last.value.end_col_offset]
+    value[0] = value[0][last.value.col_offset:]
+    return (before + b"_hermes_value = (" + b"\n".join(value) + b")\nif _hermes_value is not None: print(_hermes_value)\n").decode()
+
+
+_STEP_CALLS = (("fill", "type"), ("click", "click"), ("press_key", "type"), ("type_text", "type"), ("scroll", "scroll"),
+               ("capture_screenshot", "look"), ("snapshot", "read"), ("read(", "read"), ("page_info", "read"), ("js(", "read"))
+
+
+def _step_label(code: str) -> str:
+    """What this step does, for the app's control pill: the comment the model starts with, else ``open:<host>`` or
+    one of click / type / scroll / look / read (the app words these in the user's language)."""
+    for line in code.splitlines():
+        text = line.strip()
+        if text.startswith("#") and "hermes:" not in text:
+            return text.lstrip("# ").strip()
+        if text and not text.startswith(("import ", "from ")):
+            break
+    if opened := re.search(r"(?:new_tab|goto_url)\(\s*[rf]?[\"']https?://([^/\"'?#]+)", code):
+        return f"open:{opened.group(1)}"
+    return next((label for call, label in _STEP_CALLS if call in code), "")
+
+
 def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT_S,
                  task_id: Optional[str] = None, local: bool = False):
     """Run Python code through the browser-use CLI, and return its output"""
@@ -865,6 +945,11 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
         return tool_error(verdict.blocked)
     # One endpoint per call: any private URL sends the whole call to the local sidecar. A call with no URL
     # literal stays on the route the previous call took.
+    asked_session, chat = session, _chat_connection(task_id)
+    if chat and session:
+        if not _SESSION_RE.match(session):
+            return tool_error(f"Invalid session name {session!r}: use 1-64 letters, digits, dashes, or underscores (e.g. 'r7k2').")
+        session = f"{chat}-{session}"[:64]  # two chats may pick the same name
     route_key = _backend_cache_key(task_id, session)
     local_sidecar = verdict.local_sidecar if _URL_RE.search(code) else _exec_route_is_sidecar.get(route_key, False)
 
@@ -879,12 +964,14 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
             return tool_error(f"Invalid session name {session!r}: use 1-64 letters, digits, "
                               "dashes, or underscores (e.g. 'r7k2').")
         env["BU_NAME"] = session
+    elif chat:
+        env["BU_NAME"] = chat
     env, route_err, local_sidecar, generation = _route_exec_current(
         env, session, task_id, bool(local), local_sidecar, route_key)
     if route_err:
         return tool_error(route_err)
     if local_sidecar:
-        env["BU_NAME"] = _sidecar_daemon_name(session)
+        env["BU_NAME"] = _sidecar_daemon_name(session or chat)
     _exec_route_is_sidecar[route_key] = local_sidecar
     local_engine = env.pop(_BOT_DESKTOP_BROWSER_SENTINEL, None)
     bot_desktop_browser = bool(local_engine)
@@ -893,8 +980,16 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
     # SHARED browser (/browser connect CDP override): pin each named session to its own tab (see
     # _OWN_TAB_PREAMBLE). Private per-name browsers skip this — nothing to collide with.
     private_browser = env.pop(_PRIVATE_BROWSER_SENTINEL, None)  # always pop: never exported to the CLI
-    if session and not private_browser:
+    invited = env.pop(_INVITED_SENTINEL, None)
+    if invited:
+        code = f"switch_tab({invited!r})\n" + code
+        from browser import invite
+        invite.used(env)
+    elif session and not chat and not private_browser:  # a chat's connection already opened its own tab
         code = _OWN_TAB_PREAMBLE + code
+    from browser.page_helpers import PREAMBLE as _PAGE_HELPERS
+    step_source = code
+    code = _PAGE_HELPERS + _show_last_value(code)
     # Every backend: capture_screenshot() falls back to jpeg instead of hanging on a png a hidden tab never
     # renders; only on a cloud browser does it (and new_tab) bring the tab to the front (tools/browser_use_shot.py).
     cmd = harness_command(cmd, activate=env.pop(_CLOUD_BROWSER_SENTINEL, None) or ACTIVATE_NEVER)
@@ -904,6 +999,8 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
     workspace = _workspace_dir(task_id)
     if workspace:
         env["BH_AGENT_WORKSPACE"] = workspace
+        if chat and not invited:
+            env[OWN_TABS_ENV] = os.path.join(workspace, ".hermes_tabs.json")
 
     # BU_AUTOSPAWN makes the CLI start a Browser Use cloud browser when no local
     # Chrome/CDP endpoint is reachable (their API key authenticates it)
@@ -914,7 +1011,8 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
     started = time.time()
 
     def dispatch() -> dict[str, Any]:
-        _attach_vault_supervisor(env, task_id)
+        if not invited:  # the vault fills the agent's browser only
+            _attach_vault_supervisor(env, task_id, **({"own_tab": True} if chat else {}))
         with _driven_daemons_lock:
             daemon = daemon_identity(env)
             _driven_daemons[daemon] = hermes_home_key()
@@ -926,7 +1024,15 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
         from agent.periodic_scheduler import schedule
         owning = schedule(lambda: _own_harness_daemon_until_owned(env), _OWN_DURING_CALL_S)
         try:
-            return {"proc": _run_cli_killing_process_group(cmd, code, env, timeout)}
+            proc = _run_cli_killing_process_group(cmd, code, env, timeout)
+            for _ in range(2):
+                # Windows refuses to replace the daemon's port file while another process reads or scans it. That happens
+                # before the code runs, so running it again is safe.
+                if not (proc.returncode and not proc.stdout and "PermissionError" in proc.stderr and ".port" in proc.stderr):
+                    break
+                time.sleep(0.6)
+                proc = _run_cli_killing_process_group(cmd, code, env, timeout)
+            return {"proc": proc}
         except subprocess.TimeoutExpired:
             return {"error_result": tool_error(
                 f"browser-use exec timed out after {timeout}s. The daemon may still be working; retry "
@@ -943,13 +1049,29 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
                     session_cache_key, created,
                     cdp_url=env.get("BU_CDP_WS") or env.get("BU_CDP_URL") or "",
                 )
-            _record_driven_tab(env, task_id)  # only a call that ran: the supervisor is this call's browser's
+            if not invited:
+                if chat:
+                    if tab := harness_current_target(env):  # the tab its connection opened by itself is this chat's too
+                        record_session_created_targets(session_cache_key, [tab])
+                    _attach_vault_supervisor(env, task_id, own_tab=True)
+                _record_driven_tab(env, task_id)  # only a call that ran: the supervisor is this call's browser's
 
-    if bot_desktop_browser:
-        from browser.session import run_fenced
-        dispatched = run_fenced({"features": {"local": True}}, dispatch)
-    else:
-        dispatched = dispatch()
+    from browser import human_hold as _human_hold
+    if waited := _human_hold.wait_turn("browser", _step_label(step_source), task_id or ""):
+        return tool_error(waited)
+    from browser import presence as _presence
+    from tools import work_trail as _work_trail
+    with _presence.using("browser", _step_label(step_source), task_id or ""), _work_trail.presses(env):
+        if bot_desktop_browser:
+            from browser.session import run_fenced
+            dispatched = run_fenced({"features": {"local": True}}, dispatch)
+        else:
+            dispatched = dispatch()
+    if "proc" in dispatched:
+        from tools import work_trail
+
+        work_trail.record("browser", step=_step_label(step_source), ok=dispatched["proc"].returncode == 0,
+                          picture=work_trail.browser_picture(harness_current_target(env) or ""))
     _reload_if_republished(env, generation)
     _own_harness_daemon(env)
     if "proc" not in dispatched:
@@ -957,6 +1079,14 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
             return dispatched["error_result"]
         return tool_result(dispatched)
     proc = dispatched["proc"]
+    if chat and not invited:
+        from browser import site_guard
+        try:
+            refused = site_guard.step_refused(harness_current_target(env) or "")
+        except OSError as exc:
+            refused = f"The page could not be checked against the websites allowed for this chat ({exc})."
+        if refused:
+            return tool_error(refused)
 
     # browser_vault fill registers injected values with this forced model-egress
     # boundary. Preserve raw stdout only for screenshot-path detection below.
@@ -968,7 +1098,9 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
     if workspace:
         result["workspace"] = workspace
     if session:
-        result["session"] = session
+        result["session"] = asked_session
+    if proc.returncode == 0 and not (proc.stdout or "").strip():
+        result["note"] = "It ran, but nothing was printed. To see the page call snapshot() or print(read())."
     result.update(_take_real_profile_note(route_key))
     stderr = redact_sensitive_text((proc.stderr or "").strip(), force=True)
     if len(stderr) > _STDERR_CAP_CHARS:
@@ -1034,6 +1166,11 @@ _HEADER_LIGHTPANDA = (
 # ``browser-use skill`` fetch (uncontrolled third-party text in every schema: version
 # drift, supply-chain exposure, byte-unstable prompt). A/B benchmarked ~equal.
 _HELPERS_DIGEST = (
+    "\n\nFor signing in, forms, buttons and popups use browser_act instead (one step with a real mouse and keyboard, and it "
+    "tells you what the screen shows); do not submit forms with js()."
+    "\n\nFASTEST LOOP (batch it in one call): new_tab(url); wait_for_load(); snapshot() prints the page as "
+    "'[e12] button \"Search\"' lines; then click('e12'), fill('e7', 'text', submit=True), wait_for(text='Results'), "
+    "read() for page text, snapshot() again to verify. Refs expire when the page changes."
     "\n\nHELPERS (pre-imported): new_tab(url) opens/navigates (use for the FIRST navigation), goto_url(url) "
     "navigates the current tab, wait_for_load() after navigation, page_info() summarizes the current page "
     "state, js(expr) evaluates a JS expression and returns its value (js('document.title'); wrap function "
@@ -1043,7 +1180,8 @@ _HELPERS_DIGEST = (
     "cdp('Accessibility.getFullAXTree')['nodes'] lists every element's role/name/backendDOMNodeId (filter "
     "in Python before printing; it is thousands of nodes), then cdp('DOM.getBoxModel', backendNodeId=n) "
     "gives click coordinates. ensure_real_tab() recovers from a stale/internal tab. Login walls: never guess "
-    "credentials; see the vault note below if present, otherwise stop and ask the user."
+    "credentials; use browser_act with an ID and password the user gave in this conversation, see the vault note below if "
+    "present, otherwise call browser_handoff so the user signs in on the page."
 )
 
 
@@ -1130,4 +1268,5 @@ registry.register(
     dynamic_schema_overrides=_dynamic_schema_overrides,
     emoji="🌐",
     compat_args=("local",),  # advertised only when a local browser is on offer
+    execution_timeout=_MAX_TIMEOUT_S + 1860,  # the call bounds itself; the rest is time the user may be driving
 )

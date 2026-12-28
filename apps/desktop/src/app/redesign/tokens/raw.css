@@ -24,8 +24,11 @@
   --portal-raw-red: #c40d0d;
   --portal-raw-red-ink-light: #b00c0c;
   --portal-raw-red-ink-dark: #ff8080;
-  --portal-raw-orange-deep: #a33f00;
-  --portal-raw-orange-ink-dark: #ff9a52;
+  --portal-raw-orange-deep: #b84900;
+  --portal-raw-orange-ink-dark: #ff8533;
+  /* Dianoia orange, exactly as in the logo. White on it is 2.9:1, so its ink is near-black (6.2:1). */
+  --portal-raw-dianoia: #ff6600;
+  --portal-raw-dianoia-ink: #161616;
   --portal-raw-yellow: #f2f200;
   --portal-raw-yellow-ink-light: #666000;
   --portal-raw-orb-yellow-light: #9e7400;
@@ -195,8 +198,8 @@
 }
 
 :root[data-shell='portal'][data-portal-accent='orange'] {
-  --portal-raw-accent: var(--portal-raw-orange-deep);
-  --portal-raw-accent-on: var(--portal-raw-white);
+  --portal-raw-accent: var(--portal-raw-dianoia);
+  --portal-raw-accent-on: var(--portal-raw-dianoia-ink);
   --portal-raw-accent-ink-light: var(--portal-raw-orange-deep);
   --portal-raw-accent-ink-dark: var(--portal-raw-orange-ink-dark);
 }

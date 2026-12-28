@@ -875,6 +875,14 @@ app.include_router(_profiles_routes.router)
 app.include_router(_skills_routes.router)
 app.include_router(_tools_routes.router)
 app.include_router(_analytics_routes.router)
+from hermes_cli.web_routers import local_manage as _local_manage_routes
+app.include_router(_local_manage_routes.router)
+from hermes_cli.web_routers import local_center as _local_center_routes
+app.include_router(_local_center_routes.router)
+from hermes_cli.web_routers import local_browser_help as _local_browser_help_routes
+app.include_router(_local_browser_help_routes.router)
+from hermes_cli.web_routers import local_teach as _local_teach_routes
+app.include_router(_local_teach_routes.router)
 app.include_router(_chat_ws_routes.router)
 app.include_router(_chat_workspaces_routes.router)
 app.include_router(_dashboard_ui_routes.router)

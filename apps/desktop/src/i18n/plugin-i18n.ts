@@ -22,6 +22,7 @@ import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
 import { useCallback } from 'react'
 
+import { brandText } from '@/lib/brand'
 import { usePortalPresentation } from '@/store/shell-presentation'
 
 import { useI18n } from './context'
@@ -173,7 +174,7 @@ export function translatePlugin(
   args: unknown[],
   shell: ShellWording = currentShellWording()
 ): string {
-  return translateFrom(l => shellMessages(pluginId, l, shell), locale, key, args)
+  return brandText(translateFrom(l => shellMessages(pluginId, l, shell), locale, key, args))
 }
 
 /** Build the `ctx.i18n` door for a plugin. `track` records the disposer so the

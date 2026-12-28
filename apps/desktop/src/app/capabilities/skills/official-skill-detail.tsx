@@ -13,6 +13,7 @@ import { asText, prettyName } from '../../settings/helpers'
 import { DetailHeader } from '../primitives'
 
 import { parseFrontmatter } from './frontmatter'
+import { TranslateLink, TranslateSettings, useTranslatedMarkdown, useTranslatedText } from '@/app/local-manage/translate'
 
 // Detail pane for a not-yet-installed catalog skill.
 export function OfficialSkillDetail({
@@ -40,10 +41,13 @@ export function OfficialSkillDetail({
     [previewQuery.data]
   )
 
+  const description = useTranslatedText(asText(skill.description))
+  const body = useTranslatedMarkdown(parsed?.body.trim() ?? '')
+
   return (
     <>
       <DetailHeader
-        description={asText(skill.description) || t.skills.noDescription}
+        description={description.text || t.skills.noDescription}
         pills={
           <>
             <PanelPill>{prettyName(skill.category)}</PanelPill>
@@ -57,6 +61,19 @@ export function OfficialSkillDetail({
           {installing && <Loader2 className="size-3 animate-spin" />}
           {installing ? t.skills.hub.installing : t.skills.hub.install}
         </Button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TranslateLink
+          state={{
+            ...body,
+            pending: body.pending || description.pending,
+            toggle: () => {
+              body.toggle()
+              description.toggle()
+            }
+          }}
+        />
+        <TranslateSettings />
       </div>
       {parsed && parsed.meta.length > 0 && (
         <div className="grid gap-1 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) p-3">
@@ -75,7 +92,7 @@ export function OfficialSkillDetail({
           className="overflow-auto whitespace-pre-wrap wrap-break-word rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) p-3 font-mono text-[0.68rem] leading-relaxed"
           data-selectable-text="true"
         >
-          {parsed.body.trim() || t.skills.noDescription}
+          {body.text || t.skills.noDescription}
         </pre>
       ) : null}
     </>

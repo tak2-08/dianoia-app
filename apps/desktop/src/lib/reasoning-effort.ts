@@ -1,5 +1,6 @@
 import { DEFAULT_REASONING_EFFORT, isReasoningEffort, type ReasoningEffort } from '@hermes/shared'
 
+import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { normalize } from '@/lib/text'
 
 /** An effort list without `persistent` unless the route offers it (GPT-6.3 Astra Persistent mode).
@@ -10,7 +11,19 @@ export function offeredEfforts<T extends string>(values: readonly T[], persisten
 
 /** Compact labels for chrome where space is tight (pill, picker rows). Menus
  *  and settings use the translated `shell.modelOptions` strings instead. */
-const SHORT_LABELS: Record<string, string> = {
+const KOREAN_LABELS: Record<string, string> = {
+  none: '생각 안 함',
+  minimal: '최소',
+  low: '낮음',
+  medium: '보통',
+  high: '높음',
+  xhigh: '매우 높음',
+  max: '최대',
+  ultra: '울트라',
+  persistent: '지속'
+}
+
+const ENGLISH_LABELS: Record<string, string> = {
   none: 'Off',
   minimal: 'Min',
   low: 'Low',
@@ -21,6 +34,9 @@ const SHORT_LABELS: Record<string, string> = {
   ultra: 'Ultra',
   persistent: 'Persistent'
 }
+
+const shortLabel = (effort: string): string | undefined =>
+  (getRuntimeI18nLocale().startsWith('ko') ? KOREAN_LABELS : ENGLISH_LABELS)[effort]
 
 /**
  * A pick the route does not send verbatim: `ultra` is a Hermes-internal step
@@ -52,10 +68,10 @@ export function reasoningEffortLabel(effort: string, wire?: string): string {
   const clamp = reasoningEffortClamp(effort, wire)
 
   if (clamp) {
-    return `${SHORT_LABELS[clamp.effort]}→${SHORT_LABELS[clamp.wire]}`
+    return `${shortLabel(clamp.effort)}→${shortLabel(clamp.wire)}`
   }
 
-  return key ? (SHORT_LABELS[key] ?? effort) : ''
+  return key ? (shortLabel(key) ?? effort) : ''
 }
 
 /** Thinking is on unless a level explicitly says otherwise; an empty value

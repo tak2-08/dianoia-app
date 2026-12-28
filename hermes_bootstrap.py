@@ -259,6 +259,16 @@ def apply_windows_utf8_bootstrap() -> bool:
 _ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004
 
 
+def limit_idle_blas_threads(argv: list[str] | None = None) -> None:
+    """Two OpenBLAS threads for the gateway, which never does matrix work of its own.
+
+    numpy's OpenBLAS reserves its buffers per CPU thread at import: 377 MB on a 12-thread PC, 40 MB with two.
+    ``putenv`` instead of ``os.environ``: the library reads the process environment, while commands the agent
+    runs get a copy of ``os.environ`` and keep every thread. A value the user set wins."""
+    if "gateway" in (sys.argv if argv is None else argv) and "OPENBLAS_NUM_THREADS" not in os.environ:
+        os.putenv("OPENBLAS_NUM_THREADS", "2")
+
+
 def enable_windows_vt(streams=None) -> bool:
     """Opt the console behind stdout/stderr in to ANSI escape processing.
 
@@ -587,6 +597,7 @@ def export_scratch_tmp_env() -> None:
 # the very top of their module, before importing anything else.  The
 # import side effect does the right thing.
 apply_windows_utf8_bootstrap()
+limit_idle_blas_threads()
 enable_windows_vt()
 
 disable_cwd_executable_search()

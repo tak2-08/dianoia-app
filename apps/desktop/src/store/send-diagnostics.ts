@@ -14,6 +14,7 @@
 // halves in one bundle.
 import { atom } from 'nanostores'
 
+import { isOwnBuild } from '@/lib/brand'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { $gateway } from '@/store/gateway'
 
@@ -55,6 +56,10 @@ let generation = 0
 
 /** Open the consent modal. No network I/O happens until the user confirms. */
 export function requestSendDiagnostics(errorContext?: string, options: SendDiagnosticsOptions = {}): void {
+  if (isOwnBuild()) {
+    return
+  }
+
   generation += 1
   $sendDiagnostics.set({ errorContext, phase: 'consent', ...options })
 }

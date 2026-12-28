@@ -353,12 +353,18 @@ def _execute_tool(function_name: str, function_args: dict[str, Any], original_ar
         return device_dispatch(function_name, next_args, dispatch_kwargs, ids.tool_call_id,
                                lambda args, kwargs: registry.dispatch(function_name, args, **kwargs))
 
-    with _approval_observability(ids):
+    from tools import file_undo, work_trail  # health: allow PLC0415 -- the chat's record of what a step used
+    with (_approval_observability(ids), work_trail.bound(ids.tool_call_id),
+          file_undo.around(function_name, function_args, ids.tool_call_id, ids.task_id,
+                           f"{ids.conversation_id or ids.session_id or ''}/{ids.turn_id or ''}")):
         if skip_tool_execution_middleware:
-            return _dispatch(function_args)
-        from hermes_cli.middleware import run_tool_execution_middleware
-        return run_tool_execution_middleware(function_name, function_args, _dispatch, original_args=original_args,
-                                             **ids.hook_kwargs())
+            result = _dispatch(function_args)
+        else:
+            from hermes_cli.middleware import run_tool_execution_middleware
+            result = run_tool_execution_middleware(function_name, function_args, _dispatch, original_args=original_args,
+                                                   **ids.hook_kwargs())
+        work_trail.record_tool(function_name, function_args, result)
+        return result
 
 
 def _apply_transform_tool_result_hook(function_name: str, function_args: dict[str, Any], result: Any, duration_ms: int,

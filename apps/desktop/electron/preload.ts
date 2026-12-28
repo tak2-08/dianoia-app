@@ -99,6 +99,27 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
     toggleMaximize: () => ipcRenderer.send('hermes:window-control', 'toggle-maximize'),
     close: () => ipcRenderer.send('hermes:window-control', 'close')
   },
+  workPanel: {
+    report: value => ipcRenderer.send('hermes:work-panel:report', value),
+    isDetached: () => ipcRenderer.invoke('hermes:work-panel:detached'),
+    setVisible: visible => ipcRenderer.send('hermes:work-panel:visible', visible),
+    close: () => ipcRenderer.send('hermes:work-panel:close'),
+    popOut: value => ipcRenderer.send('hermes:work-panel:pop-out', value),
+    onClosed: callback => {
+      const listener = () => callback()
+      ipcRenderer.on('hermes:work-panel:closed', listener)
+
+      return () => ipcRenderer.removeListener('hermes:work-panel:closed', listener)
+    },
+    shape: value => ipcRenderer.send('hermes:work-panel:shape', value),
+    openMain: route => ipcRenderer.send('hermes:work-panel:open-main', route),
+    onNavigate: callback => {
+      const listener = (_event, route) => callback(route)
+      ipcRenderer.on('hermes:work-panel:navigate', listener)
+
+      return () => ipcRenderer.removeListener('hermes:work-panel:navigate', listener)
+    }
+  },
   wakeIndicator: {
     getState: () => ipcRenderer.invoke('hermes:wake-indicator:get'),
     setState: state => ipcRenderer.send('hermes:wake-indicator:set', state),
@@ -399,6 +420,7 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
   selectSavePath: options => ipcRenderer.invoke('hermes:selectSavePath', options),
   saveTextFileAs: request => ipcRenderer.invoke('hermes:saveTextFileAs', request),
   writeClipboard: text => ipcRenderer.invoke('hermes:writeClipboard', text),
+  writeClipboardImage: dataUrl => ipcRenderer.invoke('hermes:writeClipboardImage', dataUrl),
   readClipboard: () => ipcRenderer.invoke('hermes:readClipboard'),
   saveGatewayFile: payload => ipcRenderer.invoke('hermes:saveGatewayFile', payload),
   saveImageFromUrl: url => ipcRenderer.invoke('hermes:saveImageFromUrl', url),
@@ -494,6 +516,8 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
   dropPreviewSigninsForProfile: (request: { profile: string }) =>
     ipcRenderer.invoke('hermes:preview-signins:profile-deleted', request),
   openExternal: url => ipcRenderer.invoke('hermes:openExternal', url),
+  knowledgeAtlasAvailable: () => ipcRenderer.invoke('hermes:knowledgeAtlasAvailable'),
+  openKnowledgeAtlas: () => ipcRenderer.invoke('hermes:openKnowledgeAtlas'),
   freeTierChallenge: {
     // Load the account service's challenge page in a hidden window (revealed
     // only if the page asks for the human). Resolves with how it ended.

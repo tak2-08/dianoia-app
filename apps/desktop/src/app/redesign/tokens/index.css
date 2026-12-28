@@ -11,3 +11,5 @@
 @import './layers.css';
 @import './bridge.css';
 @import './sidebar.css';
+/* hermes-local: the Clean skin's overrides, last so they win ties. */
+@import '../clean-look.css';

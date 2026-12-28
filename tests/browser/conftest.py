@@ -13,3 +13,13 @@ from tests.tools.conftest import (
     _no_host_browser_use_cli,
     _no_shared_temp_socket_dirs,
 )
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _no_shared_browser(monkeypatch):
+    """These tests cover the stock session paths; the app's shared browser has its own tests (test_local_center.py)."""
+    from browser import space_browser
+
+    monkeypatch.setattr(space_browser, "enabled", lambda: False)

@@ -11,6 +11,7 @@ import {
   useState
 } from 'react'
 
+import { isOwnBuild } from '@/lib/brand'
 import { getHermesConfigRecord, type HermesConfigRecord, retainConfigReadOrigin, saveHermesConfig } from '@/hermes'
 import { usePortalPresentation } from '@/store/shell-presentation'
 
@@ -244,7 +245,8 @@ export function I18nProvider({
           }
 
           setConfigLoadError(toError(error))
-          setLocaleState(DEFAULT_LOCALE)
+          // Dianoia keeps the language on screen: at start the one restored from the last launch.
+          setLocaleState(isOwnBuild() ? localeRef.current : DEFAULT_LOCALE)
 
           if (retryCount < MAX_LOCALE_RETRIES) {
             retryCount += 1

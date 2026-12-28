@@ -5,6 +5,7 @@ import type * as React from 'react'
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
+import { marketName } from '@/lib/brand'
 import { PageLoader } from '@/components/page-loader'
 import { Button } from '@/components/ui/button'
 import type { ProfileScope } from '@/hermes'
@@ -623,7 +624,7 @@ function capabilitiesShellMeta({
     // category page; the shell hides its header and tabs while it is open.
     hideHeader: catalogDrilldown,
     pageDescription: presentation.pageTitle && !catalogDrilldown ? description : undefined,
-    pageTitle: presentation.pageTitle && !catalogDrilldown ? 'Hermes Market' : undefined,
+    pageTitle: presentation.pageTitle && !catalogDrilldown ? marketName() : undefined,
     tabs
   }
 }

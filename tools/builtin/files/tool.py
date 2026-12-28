@@ -39,7 +39,7 @@ from terminal_backends.workspace_paths import (
     _expand_tilde, _hosted_tilde, _path_resolution_warning, _resolve_base_dir, _resolve_entry_for_task,
     _resolve_path_for_task)
 from tools.builtin.files.guards import (
-    _READ_DEDUP_STATUS_MESSAGE, _check_approval_required_write, _check_binary_document_write,
+    _READ_DEDUP_STATUS_MESSAGE, _check_approval_required_write, _check_outside_workspace_write, _check_binary_document_write,
     _check_cross_profile_path, _check_protected_instruction_write, _check_sensitive_path,
     _is_internal_file_tool_content, _stale_overwrite_blocker, _stale_write_refusal)
 from tools.builtin.files.tracking import (
@@ -860,7 +860,8 @@ def _write_precheck_error(paths: list[str], content_paths: list[str], task_id: s
         if err:
             return err
     return (_check_protected_instruction_write(paths, task_id)
-            or _check_approval_required_write(paths, task_id))
+            or _check_approval_required_write(paths, task_id)
+            or _check_outside_workspace_write(paths, task_id))
 
 
 def _edit_warnings(
@@ -1013,6 +1014,7 @@ def write_file_tool(path: str, content: str, task_id: str = "default",
            or _check_binary_document_write(path, task_id)
            or _check_protected_instruction_write([path], task_id)
            or _check_approval_required_write([path], task_id)
+           or _check_outside_workspace_write([path], task_id)
            or (None if cross_profile else _check_cross_profile_path(path, task_id)))
     if not err and _is_internal_file_tool_content(content):
         err = ("Refusing to write internal read_file display text as file content. "

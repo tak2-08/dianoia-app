@@ -131,6 +131,27 @@ const profilePref = <T extends string>(record: string, legacy: string, normalize
   }
 }
 
+// hermes-local: move a stored Figma-palette pick ('portal') onto the clean look once. A later pick
+// of Portal in Appearance is kept, because the flag is set after this first pass.
+const CLEAN_LOOK_FLAG = 'hermes-local-clean-look-v1'
+
+if (typeof window !== 'undefined' && storedString(CLEAN_LOOK_FLAG) == null) {
+  if (storedString(SKIN_KEY) === PORTAL_SKIN_NAME) {
+    persistString(SKIN_KEY, 'clean')
+  }
+
+  const record = storedStringRecord(PROFILE_SKINS_KEY)
+
+  if (Object.values(record).includes(PORTAL_SKIN_NAME)) {
+    persistStringRecord(
+      PROFILE_SKINS_KEY,
+      Object.fromEntries(Object.entries(record).map(([key, value]) => [key, value === PORTAL_SKIN_NAME ? 'clean' : value]))
+    )
+  }
+
+  persistString(CLEAN_LOOK_FLAG, '1')
+}
+
 export const skinPref = profilePref(PROFILE_SKINS_KEY, SKIN_KEY, normalizeSkin)
 export const modePref = profilePref(PROFILE_MODES_KEY, MODE_KEY, normalizeMode)
 

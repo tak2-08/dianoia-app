@@ -1,0 +1,416 @@
+/* hermes-local "Clean" look (themes/presets.ts cleanTheme): the Figma shell's tokens re-set for a plain,
+   modern UI. One sans face for every role (no condensed display face, no mono "signal" text), lighter
+   weights for Hangul, softer corners, no artwork. Gated on the skin so Appearance can still pick any
+   other theme unchanged. */
+:root[data-shell='portal'][data-hermes-theme='clean'] {
+  --portal-font-display: var(--dt-font-chosen, var(--dt-font-sans));
+  --portal-font-body: var(--dt-font-chosen, var(--dt-font-sans));
+  --portal-font-signal: var(--dt-font-chosen, var(--dt-font-sans));
+
+  --portal-weight-display: 650;
+  --portal-weight-light: 400;
+  --portal-weight-regular: 400;
+  --portal-weight-medium: 500;
+  --portal-weight-semibold: 600;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+
+  --portal-tracking-title: -0.025em;
+  --portal-tracking-overview: -0.025em;
+  --portal-tracking-display: -0.025em;
+  --portal-tracking-loading-headline: -0.025em;
+  --portal-tracking-ui: 0;
+  --portal-tracking-chip: 0;
+  --portal-tracking-caption: 0;
+
+  --portal-type-display-xl-size: 1.75rem;
+  --portal-type-display-lg-size: 1.375rem;
+  --portal-type-display-md-size: 1.5rem;
+  --portal-type-display-sm-size: 1rem;
+
+  --radius-scalar: 0.7;
+  --portal-radius-chip: 6px;
+  --portal-radius-control: 8px;
+  --portal-radius-card: 12px;
+  --portal-radius-tile: 14px;
+  --portal-radius-surface: 10px;
+  --portal-radius-floating: 14px;
+  --portal-radius-panel: 12px;
+  --portal-radius-composer: 1rem;
+  --portal-radius-composer-control: 0.75rem;
+  --portal-radius-frame: 14px;
+  --portal-radius-settings-link: 10px;
+  --portal-radius-settings-nav-row: 8px;
+
+  --portal-shadow-workspace: 0 0 0 1px color-mix(in srgb, currentColor 6%, transparent);
+  --portal-shadow-workspace-highlight: none;
+  --portal-shadow-floating: 0 12px 32px rgb(0 0 0 / 0.18), 0 0 0 1px color-mix(in srgb, currentColor 8%, transparent);
+}
+
+:root.dark[data-shell='portal'][data-hermes-theme='clean'] {
+  --portal-shadow-floating: 0 16px 40px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+/* Small caps-lock labels read as old dashboards; sentence case reads calmer. */
+:root[data-shell='portal'][data-hermes-theme='clean'] :is([class*='uppercase'], .uppercase) {
+  text-transform: none;
+}
+
+/* Hangul has no italics and reads heavy in bold-at-small-sizes; keep body text steady. */
+:root[data-shell='portal'][data-hermes-theme='clean'] body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* Wordmark: the plain face is wider than the condensed one it replaces; keep "Hermes Agent" whole. */
+:root[data-shell='portal'][data-hermes-theme='clean'] .portal-nav-brand {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Controls: readable 13px labels, rounded corners, a steady minimum height. Padding stays the
+   primitive's, so call sites that size a button themselves keep their layout. */
+:root[data-shell='portal'][data-hermes-theme='clean']
+  [data-slot='button']:not([data-variant='text'], [data-variant='link'], [data-variant='textStrong'], [data-variant='grip'], [data-size='inline'], [data-size='micro'], [data-size='grip']) {
+  border-radius: 8px;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean'] [data-slot='button']:is([data-size='default'], [data-size='sm']) {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean'] [data-slot='button'][data-size='default']:not([class*='h-'], [class*='size-']) {
+  min-height: 2rem;
+  padding-inline: 0.875rem;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean'] [data-slot='button'][data-size='xs'] {
+  font-size: 0.75rem;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean'] [data-slot='segmented-control'] {
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean'] [data-slot='segmented-control'] > button {
+  min-height: 1.75rem;
+  border-radius: 7px;
+  padding-inline: 0.875rem;
+  font-size: 0.8125rem;
+}
+
+/* Text fields and selects: the same 8px corner and a calm height. */
+:root[data-shell='portal'][data-hermes-theme='clean'] :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):not([class*='sr-only']) {
+  border-radius: 8px;
+}
+
+/* Chat reads like ChatGPT/Claude: 15px messages on a roomy line, 13px tool and thinking rows (the stock
+   13/11px is a code-editor density). The chat text-size setting still scales all of it. */
+:root[data-shell='portal'][data-hermes-theme='clean'] :is([data-slot='aui_thread-content'], [data-slot='composer-rich-input']) {
+  --conversation-text-base-size: 0.9375rem;
+  --conversation-tool-base-size: 0.8125rem;
+  --conversation-caption-base-size: 0.8125rem;
+  --conversation-base-line-height: 1.6rem;
+}
+
+/* ── The empty chat and the message box ─────────────────────────────────────────────────────── */
+:root[data-shell='portal'][data-hermes-theme='clean'] .discovery-landing-greeting {
+  align-items: center;
+  margin-block-end: 1.75rem;
+  text-align: center;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean'] .discovery-landing-greeting .discovery-landing-subtitle {
+  display: none;
+}
+
+/* The box itself shows focus: a thin accent rim, no coloured line under it. */
+:root[data-shell='portal'][data-hermes-theme='clean'] .portal-composer-edge {
+  display: none;
+}
+
+/* ── One-column sidebar ───────────────────────────────────────────────────────────────────────
+   Mark and name, a few rows, then the chats. The column is glass over the window; nothing in it has
+   a box of its own except the row under the pointer and the open chat. */
+.brand-glyph-body {
+  fill: #201d4c;
+}
+
+.brand-glyph-bar {
+  fill: #ff6600;
+}
+
+:root.dark .brand-glyph-body {
+  fill: #ffffff;
+}
+
+:root[data-shell='portal'][data-hermes-theme] .portal-nav-wing-badge,
+:root[data-shell='portal'][data-hermes-theme] button.portal-nav-wing-badge:is(:hover, :active) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  background-color: transparent;
+}
+
+:root[data-shell='portal'] .portal-nav-mark {
+  height: 1.125rem;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean'] [data-slot='global-nav'][data-expanded='true'].portal-rail {
+  padding: max(0.75rem, var(--window-native-top, 0px)) 0.625rem 0.625rem;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean'] [data-slot='global-nav'] .portal-nav-row {
+  font-size: 0.875rem;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean'] [data-slot='global-nav'][data-expanded='true'] .portal-rail-group {
+  gap: 0.0625rem;
+}
+
+:root[data-shell='portal'] .portal-nav-chats {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  margin-inline: -0.625rem;
+}
+
+:root[data-shell='portal'] .portal-nav-chats[hidden] {
+  display: none;
+}
+
+/* Folded, the foot still belongs at the bottom. */
+:root[data-shell='portal'] [data-slot='global-nav'][data-collapsed='true'] .portal-rail-foot {
+  margin-block-start: auto;
+}
+
+.portal-sidebar[data-in-column] {
+  --portal-sidebar-inset: 1.125rem;
+  --portal-sidebar-bleed: 0.5rem;
+  --portal-sidebar-chat-row: 2rem;
+  --portal-sidebar-chat-fill-gap: 0.0625rem;
+  width: 100%;
+  background: transparent;
+}
+
+.portal-sidebar[data-in-column] .portal-sidebar-content {
+  padding-block-start: 0.5rem;
+}
+
+.portal-sidebar[data-in-column] .portal-date-heading {
+  margin: 0;
+  padding: 0.875rem var(--portal-sidebar-bleed) 0.25rem;
+  color: var(--ui-text-tertiary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+
+/* The title gets the row's whole width; the age comes out with the pointer or the keyboard. */
+.portal-sidebar[data-in-column] .portal-session-meta time {
+  display: none;
+}
+
+.portal-sidebar[data-in-column] .portal-session-item:is(:hover, :focus-within) .portal-session-meta time {
+  display: inline;
+}
+
+.portal-sidebar[data-in-column] .portal-session-row {
+  font-size: 0.875rem;
+}
+
+/* The app's own agent: the mark on a plain disc. */
+.portal-agent-orb.portal-agent-orb-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.portal-agent-orb-brand::before,
+.portal-agent-orb-brand::after {
+  display: none;
+}
+
+/* ── The files an answer left (thread/turn-files.tsx) ─────────────────────────────────────────── */
+.turn-files {
+  overflow: hidden;
+  max-width: 30rem;
+  margin-block-start: 0.25rem;
+  padding: 0.375rem;
+  border-radius: 14px;
+  background: var(--ui-bg-card);
+  font-size: 0.8125rem;
+}
+
+.turn-files-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.5rem 0.125rem;
+  color: var(--ui-text-secondary);
+}
+
+.turn-files-row {
+  display: flex;
+  width: 100%;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 0.5rem;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ui-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.turn-files-line {
+  display: flex;
+  align-items: center;
+}
+
+.turn-files-line .turn-files-row {
+  min-width: 0;
+  flex: 1;
+}
+
+.turn-files-get {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  margin-inline-end: 0.25rem;
+  border-radius: 8px;
+  color: var(--ui-text-tertiary);
+  cursor: pointer;
+  place-items: center;
+}
+
+.turn-files-get:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: var(--ui-text-primary);
+}
+
+.turn-files-get svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+.turn-files-row:not(:disabled):hover {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.turn-files-row:disabled {
+  cursor: default;
+}
+
+.turn-files-state,
+.turn-files-more,
+.turn-files-note {
+  color: var(--ui-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.turn-files-note {
+  margin: 0;
+  padding: 0.375rem 0.5rem;
+}
+
+/* ── Open steps (composer/status-stack/todo-row.tsx) ──────────────────────────────────────────── */
+.todo-row-button {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ui-text-secondary);
+  cursor: pointer;
+}
+
+.todo-row-button:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--ui-text-primary);
+}
+
+.todo-row-input {
+  min-width: 0;
+  flex: 1;
+  padding: 0.125rem 0.375rem;
+  border: 1px solid var(--portal-surface-brand);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.8125rem;
+  outline: none;
+}
+
+/* The unsent new chat is an ordinary row, and the open chat a plain fill: no italics, no rims. */
+.portal-sidebar[data-in-column] {
+  --portal-sidebar-row-selected: color-mix(in srgb, var(--ui-base) 10%, transparent);
+  --portal-sidebar-row-selected-shadow: none;
+}
+
+.portal-sidebar[data-in-column] .portal-session-row[data-provisional='true'] {
+  font-style: normal;
+}
+
+/* ── About (settings/own-about.tsx) ───────────────────────────────────────────────────────────── */
+.own-about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 4rem 2rem;
+  text-align: center;
+}
+
+.own-about h1 {
+  margin: 0.5rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.own-about p,
+.own-about summary {
+  margin: 0;
+  color: var(--ui-text-secondary);
+  font-size: 0.875rem;
+}
+
+.own-about details {
+  width: 100%;
+  margin-block-start: 1.5rem;
+}
+
+.own-about summary {
+  cursor: pointer;
+}
+
+.own-about pre {
+  margin-block-start: 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--ui-bg-card);
+  font-size: 0.75rem;
+  text-align: start;
+  white-space: pre-wrap;
+}
+
+/* Filled buttons wear the logo's orange in both modes; the theme's own primary is the darker shade that text on
+   white needs. */
+:root:not(.dark)[data-shell='portal'][data-hermes-theme='clean'][data-portal-accent='orange'] [data-slot='button'][data-variant='default'] {
+  background-color: var(--portal-raw-dianoia);
+  color: var(--portal-raw-dianoia-ink);
+}

@@ -27,6 +27,12 @@ interface NavigationEventLike {
   isMainFrame?: boolean
 }
 
+interface FrameNavigationEventLike {
+  preventDefault(): void
+  readonly frame?: null | { readonly url: string }
+  readonly isMainFrame: boolean
+}
+
 interface NavigatingContents {
   on(event: 'will-navigate', listener: (event: NavigationEventLike, url: string) => void): unknown
   on(event: 'will-redirect', listener: (event: NavigationEventLike, url: string) => void): unknown
@@ -115,6 +121,21 @@ export function installAppEntryNavigationGuard(
   // belong to embeds and are not this window's document.
   contents.on('will-redirect', (event, url) => {
     if (event.isMainFrame !== false && !isAppEntryUrl(url, entry())) {
+      event.preventDefault()
+    }
+  })
+}
+
+/**
+ * A page the model wrote runs in a frame with no address of its own. Its policy
+ * closes the network, which leaves going somewhere (the address itself can
+ * carry text out), so such a frame stays on the page it was given.
+ */
+export function installWrittenPageGuard(contents: {
+  on(event: 'will-frame-navigate', listener: (event: FrameNavigationEventLike) => void): unknown
+}): void {
+  contents.on('will-frame-navigate', event => {
+    if (!event.isMainFrame && event.frame?.url === 'about:srcdoc') {
       event.preventDefault()
     }
   })

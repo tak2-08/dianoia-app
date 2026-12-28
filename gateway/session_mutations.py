@@ -398,6 +398,9 @@ async def write_mutation(authority, ref, params, editor_servers, *, principal_id
                 return outcome
             if operation == 'delete':
                 from gateway.session_onboarding import ending_run_on_delete
+                # The delete cancels what is queued behind a lost turn; whoever waits on those is told.
+                waiting = [row.admission_id for row in await asyncio.to_thread(
+                    store.admissions.list, session_id=ref.session_id)] if authority.waiters else []
                 commit = partial(ending_run_on_delete, store, ref.session_id, commit, persistence=store)
             try:
                 from gateway.session_policy import protect_branch_secrets
@@ -405,6 +408,11 @@ async def write_mutation(authority, ref, params, editor_servers, *, principal_id
                 with protect_branch_secrets(authority, ref.session_id) if operation == 'branch' else nullcontext():
                     outcome = await asyncio.to_thread(commit)
                 result, applied = outcome.result, not outcome.replayed
+                if operation == 'delete':
+                    for admission_id in waiting:
+                        waiter = authority.waiters.pop(admission_id, None)
+                        if waiter is not None and not waiter.done():
+                            waiter.set_result(None)
             finally:
                 if operation == 'compress':
                     # Before the projection's boundary eviction ends the resident agent's engine

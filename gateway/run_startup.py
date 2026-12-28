@@ -251,8 +251,17 @@ class GatewayStartupMixin:
             )
         # Best effort, after the required probes and outside the inbound gate (nothing awaits it): the
         # OpenAI SDK import + platform headers the first chat's request would otherwise pay (~2 s cold).
+        self._sdk_warmup_task = asyncio.ensure_future(self._warm_sdk_after_ready())
+
+    # The import holds the interpreter for 1-2 s. Started at once it ran against the last steps before
+    # "ready" and the window's first requests, so every start waited for it; a person needs longer than
+    # this to send a first message.
+    _SDK_WARMUP_DELAY_SECS = 6.0
+
+    async def _warm_sdk_after_ready(self) -> None:
+        await asyncio.sleep(self._SDK_WARMUP_DELAY_SECS)
         from agent.process_bootstrap import warm_openai_sdk
-        self._sdk_warmup_task = asyncio.get_running_loop().run_in_executor(None, warm_openai_sdk)
+        await asyncio.get_running_loop().run_in_executor(None, warm_openai_sdk)
 
     async def _await_startup_warmup(self) -> None:
         """Bounded wait for the boot warm-up. On timeout the gate opens anyway (availability outranks

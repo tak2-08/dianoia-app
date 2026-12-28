@@ -153,6 +153,17 @@ declare global {
         toggleMaximize: () => void
         close: () => void
       }
+      workPanel?: {
+        report: (value: { visible: boolean; rect: { x: number; y: number; w: number; h: number } | null }) => void
+        isDetached: () => Promise<boolean>
+        setVisible: (visible: boolean) => void
+        close: () => void
+        popOut?: (rect: { x: number; y: number; w: number; h: number } | null) => void
+        onClosed?: (callback: () => void) => () => void
+        shape: (value: { ratio: number; chromeW: number; chromeH: number } | null) => void
+        openMain: (route: string) => void
+        onNavigate: (callback: (route: string) => void) => () => void
+      }
       wakeIndicator?: {
         getState: () => Promise<WakeIndicatorState>
         setState: (state: WakeIndicatorState) => void
@@ -407,6 +418,8 @@ declare global {
         title?: string
       }) => Promise<{ canceled?: boolean; path?: string; saved: boolean }>
       writeClipboard: (text: string) => Promise<boolean>
+      /** A PNG data URL the app drew itself; false when it is not one. Absent in a browser and on older shells. */
+      writeClipboardImage?: (dataUrl: string) => Promise<boolean>
       readClipboard: () => Promise<string>
       saveGatewayFile?: (payload: {
         connectionId?: null | string
@@ -537,6 +550,10 @@ declare global {
       endPreviewGuestActivity?: (token: number) => Promise<void>
       executePreviewGuestScript?: (token: number, code: string) => Promise<unknown>
       openExternal: (url: string) => Promise<void>
+      /** Opens the Dianoia knowledge atlas window; false when it is not installed. Absent in a browser. */
+      /** The Dianoia model and its knowledge base are both on this PC. */
+      knowledgeAtlasAvailable?: () => Promise<boolean>
+      openKnowledgeAtlas?: () => Promise<boolean>
       onExternalOpenFailed?: (callback: (payload: ExternalOpenFailedPayload) => void) => () => void
       /** The free tier's browser challenge (electron/challenge-window.ts): load
        *  the account service's page in a hidden window, revealed only if the

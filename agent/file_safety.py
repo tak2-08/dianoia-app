@@ -481,6 +481,9 @@ def is_write_denied(path: str) -> bool:
 def get_write_denied_error(path: str, *, verb: str = "Write", entry: bool = False) -> Optional[str]:
     """Return a user/model-facing error when writes to ``path`` are blocked
     (``entry``: see :func:`_classify_write_denial`)."""
+    from agent.workspace_guard import blocked_error
+    if refused := blocked_error(path):
+        return f"{verb} denied: '{path}'. {refused}"
     denial = _classify_write_denial(path, entry=entry)
     if denial == "safe_root":
         roots_display = os.pathsep.join(sorted(get_safe_write_roots()))
@@ -623,6 +626,10 @@ def get_read_block_error(path: str) -> Optional[str]:
     local = local_drive_spelling(path)
     lexical = sandbox_lexical_path(local)
     resolved = Path(lexical) if lexical is not None else Path(local).expanduser().resolve()
+    if lexical is None:
+        from agent.workspace_guard import blocked_error
+        if refused := blocked_error(resolved):
+            return f"Access denied: {path}. {refused}"
     hermes_dirs = _credential_store_dirs()
     reason = None
     if is_blocked_device_path(os.path.expanduser(local)) or is_blocked_device_path(str(resolved)):

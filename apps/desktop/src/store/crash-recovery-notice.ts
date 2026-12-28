@@ -1,4 +1,6 @@
+import { isOwnBuild } from '@/lib/brand'
 import { translateNow } from '@/i18n'
+import { $requestedLocale, getRuntimeI18nLocale } from '@/i18n/runtime'
 import { notify } from '@/store/notifications'
 
 // Where a person gets help with a crash they cannot explain. Opening it sends nothing.
@@ -34,11 +36,26 @@ function showNotice(notice: CrashRecoveryNotice) {
       label: translateNow('boot.crashNotice.openLogs'),
       onClick: () => void desktop?.revealLogs?.().catch(() => undefined)
     },
-    secondaryAction: {
-      label: translateNow('boot.crashNotice.getHelp'),
-      onClick: () => void desktop?.openExternal?.(CRASH_HELP_URL)
-    }
+    secondaryAction: isOwnBuild()
+      ? undefined
+      : {
+          label: translateNow('boot.crashNotice.getHelp'),
+          onClick: () => void desktop?.openExternal?.(CRASH_HELP_URL)
+        }
   })
+}
+
+/** A language pack (e.g. Korean) arrives after first paint; wait for it (at most ~15 s) so the notice is not stuck in English. */
+async function waitForLocalePack(): Promise<void> {
+  for (let i = 0; i < 60; i += 1) {
+    const wanted = $requestedLocale.get()
+
+    if (!wanted || getRuntimeI18nLocale() === wanted) {
+      return
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 250))
+  }
 }
 
 /** Ask the main process once per renderer load what Hermes recovered from, and say so. */
@@ -50,7 +67,13 @@ export async function showCrashRecoveryNotices(): Promise<void> {
   }
 
   try {
-    for (const notice of await take()) {
+    const notices = await take()
+
+    if (notices.length) {
+      await waitForLocalePack()
+    }
+
+    for (const notice of notices) {
       showNotice(notice)
     }
   } catch {

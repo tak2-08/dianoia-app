@@ -3,14 +3,16 @@ import { useStore } from '@nanostores/react'
 import DOMPurify from 'dompurify'
 import { useEffect, useMemo, useState } from 'react'
 
+import { CodeEditor } from '@/components/chat/code-editor'
+import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { PreviewDocumentFrame } from '@/components/ui/preview-document-frame'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { artifactDownloadName, type ArtifactKind } from '@/lib/artifact-detect'
 import { downloadTextFile } from '@/lib/download-text'
-import { ChevronLeft, ChevronRight, Download, ExternalLink } from '@/lib/icons'
-import { $artifactRegistry, $artifactVersionSelection, findArtifact, selectArtifactVersion } from '@/store/artifacts'
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Pencil } from '@/lib/icons'
+import { $artifactRegistry, $artifactVersionSelection, findArtifact, saveArtifactEdit, selectArtifactVersion } from '@/store/artifacts'
 import { notifyError } from '@/store/notifications'
 import type { PreviewTarget } from '@/store/preview'
 
@@ -175,16 +177,20 @@ function VersionStepper({
  * registry, so an open tab picks up new versions as the model iterates.
  */
 export function ArtifactPreview({ onClose, target }: { onClose?: () => void; target: PreviewTarget }) {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const copy = t.artifactPreview
   const artifactId = target.url
   const registry = useStore($artifactRegistry)
   const versionSelection = useStore($artifactVersionSelection)
   const [userMode, setUserMode] = useState<PreviewViewMode | null>(null)
+  // The text being edited; null while reading.
+  const [draft, setDraft] = useState<null | string>(null)
+  const korean = locale.startsWith('ko')
 
   // Reset the explicit mode when the pane is reused for another artifact.
   useEffect(() => {
     setUserMode(null)
+    setDraft(null)
   }, [artifactId])
 
   const record = useMemo(() => findArtifact(registry, artifactId), [artifactId, registry])
@@ -205,6 +211,41 @@ export function ArtifactPreview({ onClose, target }: { onClose?: () => void; tar
   const versionIndex = Math.min(versionSelection[artifactId] ?? record.versions.length - 1, record.versions.length - 1)
   const version = record.versions[versionIndex]!
 
+  if (draft !== null) {
+    const save = () => {
+      if (!saveArtifactEdit(artifactId, draft)) {
+        notifyError(
+          new Error(korean ? '내려받기로 파일에 저장해 두세요.' : 'Download it to keep a copy.'),
+          korean ? '앱을 끄면 이 수정이 사라져요' : 'This edit will be lost when the app closes'
+        )
+      }
+
+      setDraft(null)
+    }
+
+    return (
+      <div className="flex h-full flex-col overflow-hidden bg-transparent">
+        <div className="flex shrink-0 items-center justify-end gap-1 px-2 py-1.5">
+          <Button onClick={() => setDraft(null)} size="xs" type="button" variant="ghost">
+            {t.common.cancel}
+          </Button>
+          <Button disabled={!draft.trim()} onClick={save} size="xs" type="button">
+            {t.common.save}
+          </Button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <CodeEditor
+            filePath={artifactDownloadName(record.kind, record.language, record.title)}
+            initialValue={version.content}
+            onCancel={() => setDraft(null)}
+            onChange={setDraft}
+            onSave={save}
+          />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full flex-col overflow-hidden bg-transparent">
       <PreviewModeSwitcher
@@ -218,6 +259,16 @@ export function ArtifactPreview({ onClose, target }: { onClose?: () => void; tar
               onSelect={index => selectArtifactVersion(artifactId, index)}
               total={record.versions.length}
             />
+            <Tip label={korean ? '고치기' : 'Edit'}>
+              <button
+                aria-label={korean ? '고치기' : 'Edit'}
+                className={HEADER_BUTTON_CLASS}
+                onClick={() => setDraft(version.content)}
+                type="button"
+              >
+                <Pencil className="size-3" />
+              </button>
+            </Tip>
             <CopyButton
               appearance="inline"
               className="h-5 px-1 opacity-70 hover:opacity-100"

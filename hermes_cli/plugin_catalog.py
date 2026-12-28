@@ -19,6 +19,7 @@ import copy
 import dataclasses
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -340,6 +341,56 @@ def _removed_from_list(raw_list: Any) -> list[RemovedEntry]:
 
 # ── In-tree catalog ──────────────────────────────────────────────────────────
 
+# One file holding every parsed entry of a catalog dir. The dir has ~3,200 small YAML files: opening and
+# parsing them took 2-3 s of every start, and over 30 s right after a PC start, when none is in the disk cache.
+CATALOG_INDEX = ".catalog-index.json"
+_INDEX_VERSION = 1
+
+
+def _catalog_files(root: Path) -> dict[str, list[int]]:
+    """``{file name: [size, mtime_ns]}`` of the dir's YAML files, from one directory listing (no file opened)."""
+    with os.scandir(root) as found:
+        return {e.name: [(st := e.stat()).st_size, st.st_mtime_ns] for e in found if e.name.endswith(".yaml")}
+
+
+def write_catalog_index(catalog_dir: Optional[Path] = None) -> int:
+    """Parse the catalog dir once and store the result beside it; returns the number of entries stored. Run by
+    the build, never by the app. A file JSON cannot hold faithfully (a bare YAML date) is left out and read
+    from its YAML as before."""
+    root = catalog_dir or get_catalog_dir()
+    files = _catalog_files(root)
+    data = {}
+    for name in files:
+        parsed = _read_yaml(root / name)
+        try:
+            if parsed is not None and json.loads(json.dumps(parsed)) == parsed:
+                data[name] = parsed
+        except (TypeError, ValueError):
+            pass
+    target = root / CATALOG_INDEX
+    part = target.with_suffix(".part")
+    part.write_text(json.dumps({"version": _INDEX_VERSION, "files": files, "data": data}, ensure_ascii=False),
+                    encoding="utf-8")
+    os.replace(part, target)
+    return len(data)
+
+
+def _indexed(root: Path) -> dict[str, Any]:
+    """Parsed entries by file name for the files that are unchanged since the index was written; ``{}`` without
+    a usable index. A changed or new file is simply absent, so the caller reads its YAML."""
+    try:
+        index = json.loads((root / CATALOG_INDEX).read_text(encoding="utf-8"))
+        if index["version"] != _INDEX_VERSION:
+            return {}
+        then, now = index["files"], _catalog_files(root)
+        return {name: data for name, data in index["data"].items() if name in now and then.get(name) == now[name]}
+    except FileNotFoundError:
+        return {}
+    except Exception as exc:
+        logger.warning("Plugin catalog: ignoring an unreadable index: %s", exc)
+        return {}
+
+
 def load_catalog(catalog_dir: Optional[Path] = None) -> list[PluginCatalogEntry]:
     """Every valid ``*.yaml`` entry in the catalog dir (``removed.yaml`` excluded), sorted by file name.
     Malformed entries are skipped with a warning — never raises."""
@@ -347,10 +398,11 @@ def load_catalog(catalog_dir: Optional[Path] = None) -> list[PluginCatalogEntry]
     if not root.is_dir():
         return []
     entries = []
+    indexed = _indexed(root)
     for path in sorted(root.glob("*.yaml")):
         if path.name == "removed.yaml":
             continue
-        data = _read_yaml(path)
+        data = indexed[path.name] if path.name in indexed else _read_yaml(path)
         entry = entry_from_mapping(data, str(path)) if data is not None else None
         if entry is not None:
             entries.append(entry)

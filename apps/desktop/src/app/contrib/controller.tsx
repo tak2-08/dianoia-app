@@ -49,6 +49,7 @@ import { discoverBundledPlugins } from '@/contrib/plugins'
 import { Slot } from '@/contrib/react/slot'
 import { registry } from '@/contrib/registry'
 import { discoverRuntimePlugins } from '@/contrib/runtime-loader'
+import { isOwnBuild } from '@/lib/brand'
 import { LocalizedTabTitle, translateNow } from '@/i18n'
 import { NEW_SESSION_TITLE, sessionTitle as storedSessionTitle } from '@/lib/chat-runtime'
 import {
@@ -931,7 +932,7 @@ export function ContribController() {
           {/* Notices registered through `registerButterbar` / `useButterbar`;
               renders nothing while none are registered. */}
           <Butterbar />
-          <TermsButterbar />
+          {!isOwnBuild() && <TermsButterbar />}
           {statusbarVisible && <WiredPane part="statusbar" />}
         </ContribShellFrame>
       </ContribWiring>

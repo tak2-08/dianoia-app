@@ -84,6 +84,7 @@ class TurnFacadeMixin:
         from agent.interrupt_scope import track_in_interrupt_scope
         from agent.turn_facade_lease import admit_durable_turn_lease, carry_unadmitted_user_message
         from hermes_cli.observability.relay_shared_metrics import finish_task_run, start_task_run
+        from browser import presence  # hermes-local: the control pill follows the turn
         from tools.connectors.data_use import bind_session_data_use
 
         effective_task_id = task_id or str(uuid.uuid4())
@@ -180,7 +181,7 @@ class TurnFacadeMixin:
             with (bind_detached_fork_origin(getattr(self, "_turn_origin", None) or ""),
                   bind_subagent_parent(self), scoped_runtime_main({}), track_in_interrupt_scope(self),
                   bind_session_data_use(data_use_requirement(conversation_history)),
-                  bind_terminal_task(effective_task_id)):
+                  bind_terminal_task(effective_task_id), presence.turn(relay_turn_id, user_message)):
                 try:
                     if lease is not None:
                         lease.start()
@@ -211,6 +212,11 @@ class TurnFacadeMixin:
             if task_started:
                 task_finished = True
                 finish_task_run(**task_context, result=result)
+            # hermes-local: look back on a turn that did real work, so the next one like it wastes less.
+            if not getattr(self, "_parent_session_id", None) and not getattr(self, "_turn_origin", None):
+                from agent import playbooks
+
+                playbooks.after_turn(user_message, result)
             return result
         except BaseException as exc:
             if isinstance(exc, (KeyboardInterrupt, InterruptedError)) or (

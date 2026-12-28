@@ -89,7 +89,8 @@ import { SystemStatusItemsContext } from './system/status-items-context'
 import type { SettingsPageProps, SettingsView as SettingsViewId } from './types'
 import { UsageSettings } from './usage'
 import { vaultOwnerKey, VaultSettings } from './vault-settings'
-import { useWebAccessAvailable, WebAccessSettings } from './web-access-settings'
+import { WebAccessSettings } from './web-access-settings'
+import { useWebAccessAvailable } from './web-access-share'
 
 const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   ...SECTIONS.map(s => `config:${s.id}` as SettingsViewId),
@@ -393,7 +394,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   const [activeView] = useRouteEnumParam(
     'tab',
     SETTINGS_VIEWS,
-    (simplified ? 'billing' : 'config:model') as SettingsViewId
+    (simplified ? 'usage' : 'config:model') as SettingsViewId
   )
 
   useEffect(() => recordSettingsUse(showsHome, activeView), [activeView, showsHome])

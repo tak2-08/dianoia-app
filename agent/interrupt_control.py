@@ -59,6 +59,9 @@ def settle_turn_end_steer(agent) -> TurnEndSettlement:
     """Clear the interrupt at a turn's end; the leftover steer to hand back is dropped when the pending
     interrupt is the user's Stop. Agents with the mixin do it as one step; ``__init__``-less stand-ins keep
     the separate check, drain and clear."""
+    if callable(getattr(agent, "steer", None)):
+        from browser.human_hold import deliver_notes  # health: allow PLC0415 -- a note left after the last step becomes the next message
+        deliver_notes(agent)
     settle = getattr(agent, "_settle_turn_end_steer", None)
     if callable(settle):
         return settle()

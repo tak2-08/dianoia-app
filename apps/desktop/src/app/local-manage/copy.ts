@@ -1,0 +1,91 @@
+import { useI18n } from '@/i18n'
+
+const en = {
+  translate: 'View translation',
+  showOriginal: 'View original',
+  translating: 'Translating…',
+  retranslate: 'Translate again',
+  translateList: 'Translate this list',
+  translateFailed: 'Translation failed',
+  translatingCount: (done: number, total: number) => `Translating ${done} / ${total}`,
+  translateMissing: (n: number) => `Translate ${n} more`,
+  stop: 'Stop',
+  stopping: 'Stopping…',
+  retry: 'Try again',
+  original: 'Original',
+  translated: 'Translated',
+  translateTo: 'Translate to',
+  translateModel: 'Translation model',
+  currentModel: 'Current chat model',
+  files: 'Files',
+  openFiles: 'Show folder and files',
+  hideFiles: 'Hide files',
+  save: 'Save',
+  saving: 'Saving…',
+  saved: 'Saved',
+  edit: 'Edit',
+  cancel: 'Cancel',
+  deleteFile: 'Delete file',
+  deleteSkill: 'Delete skill',
+  deleteFileConfirm: (name: string) => `Delete ${name}? It moves to skills/.trash.`,
+  deleteSkillConfirm: (name: string) => `Delete ${name}? It moves to skills/.archive and can be restored.`,
+  binary: 'This file cannot be shown as text.',
+  newFile: 'New file',
+  newFilePlaceholder: 'references/notes.md',
+  loading: 'Loading…',
+  memoryTitle: 'Memory files',
+  memoryIntro: 'What the agent remembers between chats. Changes apply to new chats.',
+  memoryNames: { memory: 'Agent notes', user: 'About you', soul: 'Persona' },
+  empty: 'Empty',
+  chars: (used: number, limit: null | number) =>
+    limit ? `${used.toLocaleString()} / ${limit.toLocaleString()} chars` : `${used.toLocaleString()} chars`,
+  overLimit: 'Over the limit: the agent cannot add more until it is shortened.'
+}
+
+const ko: typeof en = {
+  translate: '번역 보기',
+  showOriginal: '원문 보기',
+  translating: '번역 중…',
+  retranslate: '다시 번역',
+  translateList: '이 목록 번역',
+  translateFailed: '번역하지 못했습니다',
+  translatingCount: (done, total) => `번역 중 ${done} / ${total}`,
+  translateMissing: n => `${n}개 번역하기`,
+  stop: '중지',
+  stopping: '멈추는 중…',
+  retry: '다시 시도',
+  original: '원문',
+  translated: '번역',
+  translateTo: '번역 언어',
+  translateModel: '번역 모델',
+  currentModel: '현재 대화 모델',
+  files: '파일',
+  openFiles: '폴더 구조와 파일 보기',
+  hideFiles: '파일 닫기',
+  save: '저장',
+  saving: '저장 중…',
+  saved: '저장했습니다',
+  edit: '편집',
+  cancel: '취소',
+  deleteFile: '파일 삭제',
+  deleteSkill: '스킬 삭제',
+  deleteFileConfirm: name => `${name} 파일을 삭제할까요? skills/.trash 폴더로 옮겨집니다.`,
+  deleteSkillConfirm: name => `${name} 스킬을 삭제할까요? skills/.archive 폴더에 보관되어 되돌릴 수 있습니다.`,
+  binary: '텍스트로 표시할 수 없는 파일입니다.',
+  newFile: '새 파일',
+  newFilePlaceholder: 'references/notes.md',
+  loading: '불러오는 중…',
+  memoryTitle: '메모리 파일',
+  memoryIntro: '에이전트가 대화 사이에 기억하는 내용입니다. 변경 사항은 새 대화부터 적용됩니다.',
+  memoryNames: { memory: '에이전트 메모', user: '사용자 정보', soul: '성격(페르소나)' },
+  empty: '비어 있음',
+  chars: (used, limit) =>
+    limit ? `${used.toLocaleString()} / ${limit.toLocaleString()}자` : `${used.toLocaleString()}자`,
+  overLimit: '한도를 넘었습니다. 줄이기 전에는 에이전트가 더 추가할 수 없습니다.'
+}
+
+export function useLocalCopy() {
+  const { locale } = useI18n()
+
+  return String(locale).startsWith('ko') ? ko : en
+}

@@ -351,7 +351,10 @@ export function OverlayView({
           {/* No top padding here: the split-layout columns own their own
               titlebar clearance so their backgrounds run flush to the card top
               (otherwise the card surface shows as a gap above the sidebar). */}
-          <div className={cn('min-h-0 flex flex-1 flex-col', contentClassName)}>{children}</div>
+          {/* On a phone the floating back / sidebar buttons would sit on the page's first line. */}
+          <div className={cn('min-h-0 flex flex-1 flex-col', page && !inTile && back && 'max-sm:pt-12', contentClassName)}>
+            {children}
+          </div>
         </div>
 
         {/* Sibling of the card, not a child: the card clips its own overflow

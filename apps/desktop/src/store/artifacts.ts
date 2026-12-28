@@ -268,6 +268,86 @@ interface UpsertResult {
   versionAdded: boolean
 }
 
+// The transcript rebuilds the agent's versions after a restart, never the person's own: those are kept here, the
+// newest edit per artifact.
+const EDITS_KEY = 'hermes.local.artifactEdits.v1'
+const MAX_EDITS = 60
+
+type SavedEdits = Record<string, { at: number; content: string }>
+
+function savedEdits(): SavedEdits {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(EDITS_KEY) ?? '{}')
+
+    return value && typeof value === 'object' && !Array.isArray(value) ? (value as SavedEdits) : {}
+  } catch {
+    return {}
+  }
+}
+
+function rememberEdit(artifactId: string, content: string, at: number): boolean {
+  try {
+    const entries = Object.entries({ ...savedEdits(), [artifactId]: { at, content } })
+      .sort(([, a], [, b]) => b.at - a.at)
+      .slice(0, MAX_EDITS)
+
+    localStorage.setItem(EDITS_KEY, JSON.stringify(Object.fromEntries(entries)))
+
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** An artifact back from the transcript gets the person's last edit of it as its newest version. */
+function withSavedEdit(record: ArtifactRecord): ArtifactRecord {
+  const edit = savedEdits()[record.id]
+  const hash = edit ? artifactContentHash(edit.content) : ''
+
+  return edit && !record.versions.some(version => version.hash === hash)
+    ? { ...record, versions: [...record.versions, { content: edit.content, createdAt: edit.at, hash }] }
+    : record
+}
+
+/** The person's own edit of an artifact: a new version, and the one on screen. False when it could not be kept
+ *  past this run (storage full), so the caller can say so. */
+export function saveArtifactEdit(artifactId: string, content: string): boolean {
+  const registry = $artifactRegistry.get()
+  const record = findArtifact(registry, artifactId)
+  const text = content.trim()
+
+  if (!record || !text) {
+    return true
+  }
+
+  const kept = rememberEdit(artifactId, text, Date.now())
+  const hash = artifactContentHash(text)
+  const known = record.versions.findIndex(version => version.hash === hash)
+
+  if (known >= 0) {
+    selectArtifactVersion(artifactId, known)
+
+    return kept
+  }
+
+  const now = Date.now()
+  const versions = [...record.versions, { content: text, createdAt: now, hash }].slice(-MAX_VERSIONS_PER_ARTIFACT)
+
+  $artifactRegistry.set(
+    pruneRegistry(
+      Object.fromEntries(
+        Object.entries(registry).map(([id, records]) => [
+          id,
+          records.map(entry => (entry.id === artifactId ? { ...entry, updatedAt: now, versions } : entry))
+        ])
+      )
+    )
+  )
+  selectArtifactVersion(artifactId, versions.length - 1)
+
+  return kept
+}
+
 /**
  * Register (or version) an artifact for a session. Same slug + same content
  * hash is a no-op (streaming remounts and transcript re-renders call this
@@ -322,7 +402,7 @@ export function upsertArtifact(
     return { artifactId: existing.id, record: next, versionAdded: true }
   }
 
-  const record: ArtifactRecord = {
+  const record: ArtifactRecord = withSavedEdit({
     createdAt: now,
     id: `${id}:${slug}`,
     kind: detection.kind,
@@ -332,7 +412,7 @@ export function upsertArtifact(
     title: detection.title,
     updatedAt: now,
     versions: [{ content: trimmed, createdAt: now, hash }]
-  }
+  })
 
   $artifactRegistry.set(pruneRegistry({ ...registry, [id]: [...records, record] }))
 

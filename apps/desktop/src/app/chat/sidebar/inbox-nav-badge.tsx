@@ -12,7 +12,7 @@ import type { SidebarNavItem } from '../../types'
 export const INBOX_NAV_ITEM: SidebarNavItem = {
   id: 'inbox',
   label: '',
-  icon: props => <Codicon name="inbox" {...props} />,
+  icon: props => <Codicon name="checklist" {...props} />,
   route: INBOX_ROUTE
 }
 

@@ -1,6 +1,7 @@
 import { PLUGIN_CATEGORIES } from '@hermes/shared'
 import { useCallback, useLayoutEffect, useState } from 'react'
 
+import { marketName } from '@/lib/brand'
 import { PageBreadcrumb } from '@/app/redesign/page-breadcrumb'
 import { useI18n } from '@/i18n'
 
@@ -8,7 +9,7 @@ import { type CatalogEntry, type CatalogKind, catalogLabel } from './catalog-dat
 import type { CatalogFacets, CatalogSortChoice } from './catalog-query'
 import { categoryKey, categoryLabel, type SkillCategoryGrouping } from './skills-category-groups'
 
-const MARKET_TITLE = 'Hermes Market'
+const MARKET_TITLE = marketName()
 
 export interface CatalogDrilldown {
   category: string

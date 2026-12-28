@@ -5,10 +5,13 @@ import { $gateway } from '@/store/gateway'
 import { $activeGatewayProfile } from '@/store/profile'
 import { $connection, $gatewayState } from '@/store/session'
 
-import { syncBackendLocalePacks } from './backend-packs'
+import { restoreLocalePack, syncBackendLocalePacks } from './backend-packs'
 import { I18nProvider } from './context'
 import { unregisterAppLocaleSource } from './registry'
 import { $requestedLocale } from './runtime'
+
+// Once per window, before its first render.
+const cachedLocale = restoreLocalePack()
 
 /** Keep gateway/store imports outside the shared i18n context's import graph. */
 export function ProfileI18nProvider({ children }: { children: ReactNode }) {
@@ -27,7 +30,7 @@ export function ProfileI18nProvider({ children }: { children: ReactNode }) {
 
   useBackendLocalePacks(scopeKey)
 
-  return <I18nProvider scopeKey={scopeKey}>{children}</I18nProvider>
+  return <I18nProvider initialLocale={cachedLocale ?? undefined} scopeKey={scopeKey}>{children}</I18nProvider>
 }
 
 /**
@@ -51,11 +54,13 @@ function useBackendLocalePacks(scopeKey: string): void {
   const open = gatewayState === 'open'
   // The scope the registry's backend layer came from.
   const layerScope = useRef<null | string>(null)
+  // The last launch's pack holds until this launch's backend has answered once.
+  const holdsCached = useRef(cachedLocale !== null)
 
   // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- records which scope's pack the registry holds, not an atom mirror
   useEffect(() => {
     const dropForeignLayer = () => {
-      if (layerScope.current !== scopeKey) {
+      if (!holdsCached.current && layerScope.current !== scopeKey) {
         unregisterAppLocaleSource('backend')
         layerScope.current = scopeKey
       }
@@ -79,6 +84,7 @@ function useBackendLocalePacks(scopeKey: string): void {
       }
 
       if (applied) {
+        holdsCached.current = false
         layerScope.current = scopeKey
       } else {
         dropForeignLayer()

@@ -358,27 +358,8 @@ function InlineHtmlFrame({
 }) {
   const view = useSessionView()
   const cwd = useStore(view.$cwd)
-  // The widget belongs to THIS transcript's chat: a tile's widget must send to
-  // its own composer, never to whichever sibling chat the bus calls active.
-  const composerTarget = useComposerScope().target
-  const themeEpoch = useThemeEpoch()
-  // vars/font/colorScheme come from one collectThemeBridge() call so they can
-  // never disagree with each other, even while this lags a repaint behind
-  // `themeEpoch` (same trade-off use-is-dark.ts makes for the same reason).
-  const [bridge, setBridge] = useState(collectThemeBridge)
-
-  useEffect(() => setBridge(collectThemeBridge()), [themeEpoch])
-
   const [doc, setDoc] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
-  const [measured, setMeasured] = useState<number | null>(null)
-
-  const frame = useRef<HTMLIFrameElement>(null)
-
-  // One token per mount: the message listener only trusts reports from the
-  // document THIS mount injected, so two previews in one transcript (or a
-  // hostile page inventing messages) can't move each other's frames.
-  const token = useMemo(() => Math.random().toString(36).slice(2), [])
 
   // Resolve against THIS session's cwd (the file was written by its agent).
   // Only a file inside that workspace renders live unasked; any other path
@@ -420,6 +401,66 @@ function InlineHtmlFrame({
     }
   }, [path, streaming])
 
+  if (!path || failed) {
+    return <PreviewAttachment target={file} />
+  }
+
+  return <WidgetFrame doc={doc} initialHeight={initialHeight} title={file} />
+}
+
+const ERROR_MESSAGE_TYPE = 'hermes-inline-error'
+
+/** Tells the app when the page's own code stops: a visual that fails would otherwise just stay blank. */
+const errorScript = (token: string): string =>
+  '<script>(function(){function s(m){parent.postMessage({type:' +
+  JSON.stringify(ERROR_MESSAGE_TYPE) +
+  ',token:' +
+  JSON.stringify(token) +
+  ',message:String(m).slice(0,200)},"*")}' +
+  'addEventListener("error",function(e){if(!/ResizeObserver/.test(e.message))s(e.message)});' +
+  'addEventListener("unhandledrejection",function(e){s(e.reason)});' +
+  'addEventListener("securitypolicyviolation",function(e){s("Blocked: "+e.blockedURI)})})()</script>'
+
+/** Nothing in, nothing out: the page may use its own inline code and pictures, and no address at all. */
+export const OFFLINE_POLICY =
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; ' +
+  "img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'\">"
+
+/** An HTML document living in the message: themed, as tall as its content, able to ask the chat something. `doc` null
+ *  shows the waiting shape. `offline` closes the network, for pages the model wrote straight into its answer. */
+export function WidgetFrame({
+  doc,
+  initialHeight = null,
+  offline = false,
+  onError,
+  title
+}: {
+  doc: null | string
+  initialHeight?: null | number
+  offline?: boolean
+  /** An offline page's code failed; the text is the page's own. */
+  onError?: (message: string) => void
+  title: string
+}) {
+  // The widget belongs to THIS transcript's chat: a tile's widget must send to
+  // its own composer, never to whichever sibling chat the bus calls active.
+  const composerTarget = useComposerScope().target
+  const themeEpoch = useThemeEpoch()
+  // vars/font/colorScheme come from one collectThemeBridge() call so they can
+  // never disagree with each other, even while this lags a repaint behind
+  // `themeEpoch` (same trade-off use-is-dark.ts makes for the same reason).
+  const [bridge, setBridge] = useState(collectThemeBridge)
+
+  useEffect(() => setBridge(collectThemeBridge()), [themeEpoch])
+
+  const [measured, setMeasured] = useState<number | null>(null)
+  const frame = useRef<HTMLIFrameElement>(null)
+
+  // One token per mount: the message listener only trusts reports from the
+  // document THIS mount injected, so two previews in one transcript (or a
+  // hostile page inventing messages) can't move each other's frames.
+  const token = useMemo(() => Math.random().toString(36).slice(2), [])
+
   useEffect(() => {
     // Human-speed gate on widget intents. A closure local, not state: it's
     // a rate limiter read inside the handler, never rendered.
@@ -447,7 +488,10 @@ function InlineHtmlFrame({
           // but the row is typed hidden — no bubble, no UI space. The widget
           // updating IS the visible response. `false` means no visible
           // composer surface took it; the widget is told instead of assuming.
-          ack = requestComposerSubmit(decision.prompt, { displayKind: 'hidden', target: composerTarget })
+          // A page nobody touched has nothing to ask: only a click or key inside the frame puts focus there.
+          const touched = !offline || document.activeElement === frame.current
+
+          ack = touched && requestComposerSubmit(decision.prompt, { displayKind: 'hidden', target: composerTarget })
             ? { ok: true }
             : { error: 'undelivered', ok: false }
         }
@@ -458,6 +502,14 @@ function InlineHtmlFrame({
         if (decision.id !== null) {
           source.postMessage(intentAckMessage(token, decision.id, ack), '*')
         }
+
+        return
+      }
+
+      const report = event.data as null | { message?: unknown; token?: unknown; type?: unknown }
+
+      if (report?.type === ERROR_MESSAGE_TYPE && report.token === token && typeof report.message === 'string') {
+        onError?.(report.message.slice(0, 200))
 
         return
       }
@@ -480,7 +532,7 @@ function InlineHtmlFrame({
     window.addEventListener('message', onMessage)
 
     return () => window.removeEventListener('message', onMessage)
-  }, [composerTarget, initialHeight, token])
+  }, [composerTarget, initialHeight, offline, onError, token])
 
   const { vars, font, colorScheme } = bridge
 
@@ -492,12 +544,8 @@ function InlineHtmlFrame({
       return null
     }
 
-    return withInlineChrome(doc, token, themePrelude(vars, font, colorScheme))
-  }, [vars, font, colorScheme, doc, token])
-
-  if (!path || failed) {
-    return <PreviewAttachment target={file} />
-  }
+    return withInlineChrome(doc, token, (offline ? OFFLINE_POLICY + errorScript(token) : '') + themePrelude(vars, font, colorScheme))
+  }, [vars, font, colorScheme, doc, offline, token])
 
   const height = measured ?? initialHeight ?? DEFAULT_HEIGHT
 
@@ -517,7 +565,7 @@ function InlineHtmlFrame({
             sandbox="allow-scripts"
             srcDoc={framedDoc}
             style={{ colorScheme }}
-            title={file}
+            title={title}
           />
         </span>
       )}

@@ -373,12 +373,25 @@ def _browser_cdp_via_supervisor(task_id: str, frame_id: str, method: str, params
 
 def browser_cdp(method: str, params: Optional[dict[str, Any]] = None, target_id: Optional[str] = None,
                 frame_id: Optional[str] = None, timeout: float = 30.0, task_id: Optional[str] = None) -> str:
+    """One raw DevTools command; while it runs the agent counts as being on the browser (``browser/presence.py``)."""
+    from browser import presence
+
+    with presence.using("browser", str(method), task_id or ""):
+        return _browser_cdp(method, params, target_id, frame_id, timeout, task_id)
+
+
+def _browser_cdp(method: str, params: Optional[dict[str, Any]] = None, target_id: Optional[str] = None,
+                frame_id: Optional[str] = None, timeout: float = 30.0, task_id: Optional[str] = None) -> str:
     """Send a raw CDP command (see ``CDP_DOCS_URL``). ``target_id`` attaches a fresh stateless connection
     to a tab; ``frame_id`` (an OOPIF from ``Page.getFrameTree``) routes through the supervisor's live
     WebSocket instead — the only reliable way to evaluate inside an iframe where fresh per-call connections
     hit signed-URL expiry (Browserbase). Both paths share the same private-page/SSRF guard. Returns JSON
     ``{"success": True, "method", "result"}`` or ``{"error": ...}``."""
     effective_task_id = task_id or "default"
+
+    from browser import human_hold as _human_hold
+    if waited := _human_hold.wait_turn("browser", "", effective_task_id):
+        return tool_error(waited)
 
     if frame_id:
         # An OOPIF's frame id is its iframe target id, so the guard judges that frame (or fails closed).
@@ -516,4 +529,5 @@ registry.register(
     ),
     check_fn=_browser_cdp_check,
     emoji="🧪",
+    execution_timeout=2400,  # the user may be driving meanwhile
 )

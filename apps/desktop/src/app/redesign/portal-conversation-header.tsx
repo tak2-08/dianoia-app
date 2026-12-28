@@ -45,6 +45,8 @@ import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { usePortalShell } from '@/store/shell-variant'
 import { $tabStripDefault } from '@/store/tabstrip-prefs'
 
+import { $oneChatAtATime, $singleColumnNav } from '@/store/single-column'
+
 import { $widthClass } from './breakpoints'
 import { $pageHasNavToggle } from './page-header'
 import {
@@ -118,7 +120,15 @@ function conversationZoneChrome(opts: {
     // bar with the tab strip and Simple's two toggles (no double-stacked headers, no Engineer
     // View menu). Split panes get the same bar so every chat panel keeps its title, its ✕ and
     // its tab menu.
-    if (shown.length > 1 || isSplit || active !== 'workspace') {
+    // Chats stacked behind this one are a click away in the sidebar, so they need no strip either,
+    // unless the person asked for tabs always.
+    const hidesTabs =
+      $oneChatAtATime.get() &&
+      $tabStripDefault.get() !== 'always' &&
+      shown.includes('workspace') &&
+      shown.every(isConversationPane)
+
+    if (isSplit || (!hidesTabs && (shown.length > 1 || active !== 'workspace'))) {
       return {
         conversationBar: true,
         conversationHeader: isTrailing ? <PortalSimpleStackedTools paneId={active} /> : null,
@@ -181,6 +191,7 @@ export const usePortalZoneHeader: ZoneHeaderHook = (node, options) => {
   const pageHasNavToggle = useStore($pageHasNavToggle)
   const conversationZones = useStore($portalConversationZones)
   useStore($tabStripDefault)
+  useStore($oneChatAtATime)
   const strip = tabStripVisibleForZone({ ...options, mode: node.tabStrip })
   const tree = $layoutTree.get()
   const zoneKind = portal
@@ -513,11 +524,13 @@ export function PortalChatsToggle({ variant = 'chrome' }: { variant?: 'chrome' |
   const narrow = useStore($narrowViewport)
   const overlayPanes = useStore($narrowOverlayPaneIds)
   const compact = useStore($widthClass) === 'compact'
+  const singleColumn = useStore($singleColumnNav)
   const { left } = useSidebarEdges()
   const open = narrow ? overlayPanes.has(CHAT_SIDEBAR_PANE_ID) : sidebarOpen
   const label = open ? t.simplifiedAgents.hideChats : t.simplifiedAgents.showChats
 
-  if (variant === 'chrome' && compact) {
+  // One column: the sidebar's own header folds it, so a second control here would say nothing new.
+  if (singleColumn || (variant === 'chrome' && compact)) {
     return null
   }
 

@@ -17,6 +17,8 @@ import type { SkillInfo } from '@/types/hermes'
 import { parseFrontmatter } from './frontmatter'
 import { isEditableProvenance } from './skill-provenance'
 import { skillsQueryKey } from './skills-data'
+import { DeleteSkillButton, SkillFiles } from '@/app/local-manage/skill-files'
+import { TranslateLink, useTranslatedMarkdown } from '@/app/local-manage/translate'
 
 export function SkillDetail({
   editing = false,
@@ -88,10 +90,12 @@ export function SkillDetail({
     [contentQuery.data]
   )
 
+  const body = useTranslatedMarkdown(parsed?.body.trim() ?? '')
+
   return (
     <>
-      <div className="grid gap-1">
-        <div className="flex items-center gap-2">
+      <div className="grid gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {editable && (
             <>
               <Button
@@ -100,14 +104,21 @@ export function SkillDetail({
                 disabled={editLoading}
                 onClick={onEdit}
                 size="xs"
-                variant="text"
+                variant="outline"
               >
                 {t.skills.edit}
               </Button>
-              <Button className="text-destructive hover:text-destructive" onClick={onArchive} size="xs" variant="text">
+              <Button className="text-destructive hover:text-destructive" onClick={onArchive} size="xs" variant="outline">
                 {t.skills.archive}
               </Button>
             </>
+          )}
+          {skill.provenance !== 'hub' && skill.provenance !== 'external' && (
+            <DeleteSkillButton
+              name={skill.name}
+              onDeleted={() => void queryClient.invalidateQueries({ queryKey: skillsQueryKey(profile), exact: true })}
+              profile={profile}
+            />
           )}
           <Button
             aria-pressed={locked}
@@ -116,7 +127,7 @@ export function SkillDetail({
             disabled={lockPending}
             onClick={() => void toggleLock()}
             size="xs"
-            variant="text"
+            variant="outline"
           >
             {locked ? <Lock /> : <LockOpen />}
             {locked ? t.skills.locked : t.skills.lock}
@@ -124,6 +135,12 @@ export function SkillDetail({
         </div>
         <p className="text-xs text-(--ui-text-tertiary)">{locked ? t.skills.lockHint : t.skills.unlockedHint}</p>
       </div>
+      <SkillFiles editable={skill.provenance !== 'hub'} name={skill.name} profile={profile} />
+      {!editor && parsed?.body.trim() ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TranslateLink state={body} />
+        </div>
+      ) : null}
       {editor ??
         (contentQuery.isLoading ? (
           redesign ? (
@@ -134,14 +151,14 @@ export function SkillDetail({
         ) : parsed && redesign ? (
           // SKILL.md is markdown: the redesign reads it as a document, in the dialog's own type scale.
           <div data-selectable-text="true">
-            <CompactMarkdown className="capability-markdown" text={parsed.body.trim() || t.skills.noDescription} />
+            <CompactMarkdown className="capability-markdown" text={body.text || t.skills.noDescription} />
           </div>
         ) : parsed ? (
           <pre
             className="overflow-auto whitespace-pre-wrap wrap-break-word font-mono text-[0.68rem] leading-relaxed text-(--ui-text-secondary)"
             data-selectable-text="true"
           >
-            {parsed.body.trim() || t.skills.noDescription}
+            {body.text || t.skills.noDescription}
           </pre>
         ) : null)}
     </>

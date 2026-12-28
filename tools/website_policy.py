@@ -161,21 +161,27 @@ def _extract_host_from_urlish(url: str) -> str:
     return host
 
 
+def _not_allowed(url: str, host: str) -> Optional[dict[str, str]]:
+    """The user's choice of allowed websites (agent/net_policy.py), which comes before any blocklist."""
+    from agent import net_policy
+
+    if (message := net_policy.refusal(host)) is None:
+        return None
+    logger.info("Blocked URL host %s: not allowed by the internet settings", host)
+    return {"url": url, "host": host, "rule": "allowed websites", "source": "internet settings", "message": message}
+
+
 def check_website_access(url: str, config_path: Optional[Path] = None) -> Optional[dict[str, str]]:
     """``None`` if the URL is allowed by the blocklist policy, else block metadata (host/rule/source/message).
 
     Fails open on policy errors (warn + ``None``) so a config typo can't break all web tools — except with
     an explicit ``config_path`` (tests), where errors propagate.
     """
-    # Fast path: only a fresh disabled policy for THIS profile may skip loading/host parsing.
-    if config_path is None:
-        default_path = get_hermes_home() / "config.yaml"
-        cached = _fresh_cached_policy(str(default_path), time.monotonic())
-        if cached is not None and not cached.get("enabled"):
-            return None
     host = _extract_host_from_urlish(url)
     if not host:
         return None
+    if config_path is None and (refused := _not_allowed(url, host)):
+        return refused
     try:
         policy = load_website_blocklist(config_path)
     except WebsitePolicyError as exc:

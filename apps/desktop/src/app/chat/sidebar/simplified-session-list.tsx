@@ -39,7 +39,7 @@ import { displayPath } from '@/lib/display-path'
 import { CornerDownRight, MoreHorizontal } from '@/lib/icons'
 import { SESSION_ROW_AREAS } from '@/lib/session-row-slots'
 import { messagingSessionSource, sessionSourceLabel } from '@/lib/session-source'
-import { coarseElapsed } from '@/lib/time'
+import { calendarBucket, coarseElapsed, sessionBucketLabel } from '@/lib/time'
 import { useStoreSelector, useStoresSelector } from '@/lib/use-session-slice'
 import { recordIaAction } from '@/store/ia-metrics'
 import { $interfaceMode, type InterfaceMode } from '@/store/interface-mode'
@@ -250,6 +250,8 @@ function SessionFoldBar({
 }
 
 interface SimplifiedSessionListProps {
+  /** Date headings above the chats (Today, Yesterday, …); only for a list in newest-first order. */
+  dated?: boolean
   /** Per-chat worktree branch tags (HADESK-531); absent unless the project spans 2+ lanes. */
   branchTags?: PortalWorktreeTags
   cap?: SessionListCap
@@ -1332,6 +1334,28 @@ export function SimplifiedSessionList({
       sortableParts.push(sortableKeys)
     }
 
+    // Today, Yesterday, Last week … once above the first chat of each.
+    let lastBucket = ''
+    const headings = clusters.map(({ parent }) => {
+      if (!props.dated || parent.provisional) {
+        return null
+      }
+
+      const bucket = calendarBucket(parent.last_active || parent.started_at, now)
+
+      if (bucket.key === lastBucket) {
+        return null
+      }
+
+      lastBucket = bucket.key
+
+      return (
+        <h3 className="portal-date-heading" key={bucket.key}>
+          {sessionBucketLabel(bucket, t.sidebar.dateDivider)}
+        </h3>
+      )
+    })
+
     const renderCluster = (index: number) => {
       const cluster = clusters[index]
       const parentKey = keys[index]
@@ -1350,8 +1374,17 @@ export function SimplifiedSessionList({
         />
       )
 
+      const heading = headings[index]
+
       if (cluster.branches.length === 0) {
-        return parentRow
+        return heading ? (
+          <Fragment key={parentKey}>
+            {heading}
+            {parentRow}
+          </Fragment>
+        ) : (
+          parentRow
+        )
       }
 
       const branchesExpanded = Boolean(props.searching || expandedBranchParents[parentKey])
@@ -1364,6 +1397,7 @@ export function SimplifiedSessionList({
 
       return (
         <div className="portal-session-cluster" data-slot="portal-session-cluster" key={parentKey}>
+          {heading}
           {parentRow}
           <div className="portal-branch-list" data-slot="portal-branch-list">
             {visible.map(branch => (

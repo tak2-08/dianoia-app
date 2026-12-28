@@ -1,5 +1,6 @@
 import '../page-search-shell.css'
 
+import { marketName } from '@/lib/brand'
 import { CountSkeleton } from '@/components/ui/skeleton'
 import { useI18n } from '@/i18n'
 import { usePortalShell } from '@/store/shell-variant'
@@ -41,7 +42,7 @@ export function usePageFrame(kind: PageFrameKind): PageFrame {
   const frames: Record<PageFrameKind, PageFrame> = {
     agent: { panel: t.simplifiedAgents.agents, breadcrumb: true, leading: true, tabs: 'segmented', hero: 'tide' },
     agents: { title: t.profiles.title, description: copy.agentsDescription },
-    capabilities: { title: 'Hermes Market', tabs: true },
+    capabilities: { title: marketName(), tabs: true },
     library: { title: t.simplifiedAgents.library, description: copy.libraryDescription, tabs: true },
     messaging: { title: t.sidebar.nav.messaging, description: copy.messagingDescription },
     page: {},

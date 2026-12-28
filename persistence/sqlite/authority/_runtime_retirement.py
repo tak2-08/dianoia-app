@@ -62,6 +62,28 @@ def has_mutation_receipt(holder, principal_id, session_id, request_id):
         return conn.execute('SELECT 1 FROM state_meta WHERE key=?', (key,)).fetchone() is not None
 
 
+def _discard_lost_turns(conn, session_ids):
+    """Deleting a chat acknowledges the turns it lost in a restart, in the delete's own write.
+
+    An ``unknown`` admission is never replayed and never settles by itself, so refusing the delete
+    for it left the chat undeletable until someone found Discard. The followers queued behind it
+    are paused for good by the same row, so they are cancelled with it. A chat without a lost turn
+    keeps its refusal: a queue that will run, or a turn that is running, is not touched, and a
+    refusal after this call rolls it back."""
+    from ._runtime import _CANCEL_QUEUED, _retire_admission_workers
+    for sid in session_ids:
+        lost = conn.execute("SELECT * FROM session_admissions WHERE target_session_id=? AND status='unknown'",
+                            (sid,)).fetchall()
+        for row in lost:
+            _retire_admission_workers(conn, row, row['owner_epoch'])
+            conn.execute("UPDATE session_admissions SET status='terminal',outcome='interrupted' WHERE admission_id=?",
+                         (row['admission_id'],))
+        if lost:
+            conn.executemany(_CANCEL_QUEUED, conn.execute(
+                "SELECT admission_id FROM session_admissions WHERE target_session_id=? AND status='queued'",
+                (sid,)).fetchall())
+
+
 def delete_in_transaction(holder, conn, session_id, payload, *, media_root, owner=None):
     from ._runtime_guards import require_idle, delete_targets
     from ..conversation._store.core import _delete_unreferenced_system_prompts
@@ -74,6 +96,7 @@ def delete_in_transaction(holder, conn, session_id, payload, *, media_root, owne
         if conn.execute('SELECT 1 FROM sessions WHERE COALESCE(pinned, 0) = 1 AND id IN (SELECT value FROM json_each(?))',
                         (json.dumps(targets),)).fetchone() is not None:
             raise AuthorityRefusal('session_pinned', field='session_id', detail='the delete would remove a pinned chat')
+    _discard_lost_turns(conn, targets)
     require_idle(holder, conn, targets)
     retire_sessions(conn, targets, media_root=media_root)
     for sid in targets:

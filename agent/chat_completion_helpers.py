@@ -2252,9 +2252,15 @@ def cleanup_task_resources(agent, task_id: str) -> None:
         from browser.session_cloud import is_headed_mode
         return is_headed_mode()
 
+    def _browser() -> None:
+        from browser.session_lifecycle import rest_browser
+        # hermes-local: a chat keeps its page between messages; a helper agent's task is over with its turn.
+        if task_id != getattr(agent, "session_id", None) or not rest_browser(task_id):
+            _ra().cleanup_browser(task_id)
+
     for label, skip, skip_what, cleanup in (
         ("VM", is_persistent_env, "cleanup_vm for persistent env", lambda: _ra().cleanup_vm(task_id)),
-        ("browser", lambda _tid: _headed(), "cleanup_browser for headed session", lambda: _ra().cleanup_browser(task_id)),
+        ("browser", lambda _tid: _headed(), "cleanup_browser for headed session", _browser),
     ):
         try:
             if skip(task_id):

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import logging
 import os
 import tempfile
@@ -152,12 +153,70 @@ def make_cdp(cdp: Callable[..., Any], log_path: str) -> Callable[..., Any]:
     return tracked_cdp
 
 
+OWN_TABS_ENV = "HERMES_BROWSER_OWN_TABS_FILE"
+_TAB_COMMANDS = {"Target.attachToTarget", "Target.activateTarget", "Target.closeTarget", "Target.getTargetInfo"}
+
+
+def make_own_tabs_cdp(cdp: Callable[..., Any], current_tab: Callable[[], dict], path: str) -> Callable[..., Any]:
+    """hermes-local: several chats share one browser (and its sign-ins). Wrap ``cdp`` so this chat's code lists, attaches
+    to and closes only its own tabs: the one its daemon is on, those it created, and those these opened. ``path`` keeps
+    the ids between calls."""
+    def load() -> set:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return set(json.load(fh))
+        except (OSError, ValueError, TypeError):
+            return set()
+
+    def save(ids: set) -> None:
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(sorted(ids), fh)
+        except OSError:
+            pass
+
+    def split(infos: list) -> tuple[set, set]:
+        """(own page ids, other chats' page ids)"""
+        pages = {t["targetId"]: t for t in infos if t.get("type") == "page"}
+        before = load()
+        own = before & set(pages)
+        try:
+            own.add(current_tab()["targetId"])
+        except (RuntimeError, OSError, KeyError):
+            pass
+        grew = True
+        while grew:
+            more = {i for i, t in pages.items() if i not in own and t.get("openerId") in own}
+            own |= more
+            grew = bool(more)
+        if own != before:
+            save(own)
+        return own, set(pages) - own
+
+    def own_cdp(method, *args, **kwargs):
+        if method in _TAB_COMMANDS and kwargs.get("targetId"):
+            if kwargs["targetId"] in split(cdp("Target.getTargets").get("targetInfos") or [])[1]:
+                raise RuntimeError("That tab belongs to another chat. Use your own tab, or open one with new_tab(url).")
+        result = cdp(method, *args, **kwargs)
+        if method == "Target.createTarget" and isinstance(result, dict) and result.get("targetId"):
+            save(load() | {result["targetId"]})
+        elif method == "Target.getTargets" and isinstance(result, dict):
+            infos = result.get("targetInfos") or []
+            others = split(infos)[1]
+            result = {**result, "targetInfos": [t for t in infos if t.get("targetId") not in others
+                                                and t.get("parentFrameId") not in others]}
+        return result
+    return own_cdp
+
+
 def install(helpers: Any, activate: str = ACTIVATE_NEVER) -> None:
     """Rebind the helpers on the ``browser_harness.helpers`` module before ``browser_harness.run`` star-imports
     them, so the agent's code, the harness's step tracer and recorder all see these. Activation is for
     browsers no human is watching (cloud): there a background tab only costs throttling and blank
     screenshots, so new tabs and hidden tabs being captured are brought to the front; on a user's own
     Chrome the harness deliberately leaves the visible tab alone. ``activate`` is an ``ACTIVATE_*`` mode."""
+    if (own_tabs := os.environ.get(OWN_TABS_ENV, "")) and callable(getattr(helpers, "cdp", None)):
+        helpers.cdp = make_own_tabs_cdp(helpers.cdp, helpers.current_tab, own_tabs)
     log_path = os.environ.get(CREATED_TARGETS_ENV, "")
     if log_path and callable(getattr(helpers, "cdp", None)):
         helpers.cdp = make_cdp(helpers.cdp, log_path)

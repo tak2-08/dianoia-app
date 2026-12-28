@@ -1,4 +1,5 @@
 import type { Translations } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 
 import type { OverlayNavGroup, OverlayNavLink } from '../overlays/overlay-split-layout'
 
@@ -45,7 +46,7 @@ export function redesignSettingsLabels(
     gateway: copy.gateways,
     sessions: copy.sessions,
     system: t.commandCenter.sections.system,
-    about: copy.about,
+    about: isOwnBuild() ? t.settings.nav.about : copy.about,
     'config:advanced': configSectionLabel(t, 'advanced')
   }
 }
@@ -96,6 +97,10 @@ export function redesignSettingsNavigation(
       gapBefore: false,
       label: labels[id] ?? primary.label
     })
+  }
+
+  if (isOwnBuild()) {
+    remaining.delete('billing')
   }
 
   for (const id of REDESIGN_SETTINGS_SECTIONS) {

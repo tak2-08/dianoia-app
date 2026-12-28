@@ -29,6 +29,7 @@ import { TipHost } from '@/components/tips'
 import { UpdateHoldOverlay } from '@/components/update-hold-overlay'
 import { emitGatewayEvent } from '@/contrib/events'
 import { getLatestSessionMessages } from '@/hermes'
+import { isOwnBuild } from '@/lib/brand'
 import { translateNow } from '@/i18n'
 import { type ChatMessage, chatMessageText } from '@/lib/chat-messages'
 import { isMessagingSource } from '@/lib/session-source'
@@ -276,7 +277,7 @@ function useStatusbarSurfaces(
             <>
               <NotificationBell />
               <NewVersionNotice />
-              <PortalFreeTierSignIn />
+              {!isOwnBuild() && <PortalFreeTierSignIn />}
               <PortalStatusBarSource
                 actions={actions}
                 agentsOpen={agentsOpen}
@@ -587,6 +588,15 @@ export function ContribWiring({ children }: { children: ReactNode }) {
     queryClient,
     requestGateway
   })
+
+  // hermes-local: the browser's "which model for agent jobs" choice (app/local-manage/start-chat.ts).
+  useEffect(() => {
+    const pick = (event: Event) => void selectModel((event as CustomEvent<{ provider: string; model: string }>).detail)
+
+    window.addEventListener('hermes:pick-model', pick)
+
+    return () => window.removeEventListener('hermes:pick-model', pick)
+  }, [selectModel])
 
   const openProviderSettings = useCallback(() => navigate(`${SETTINGS_ROUTE}?tab=providers`), [navigate])
 
