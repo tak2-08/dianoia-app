@@ -73,4 +73,4 @@ macOS·Linux는 시험하지 않았고, 바로 받는 설치 파일도 없습니
 
 MIT입니다. [LICENSE](LICENSE)를 보세요. 다른 곳에서 가져온 부분은 각자의 라이선스를 따릅니다:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). 배포판을 만들 때 Nous Research의 Google 로그인 정보는 쓸 수 없으니 직접 등록해야
-합니다. Hermes Agent와 Nous Research의 이름과 그림은 각 소유자의 것입니다.
+합니다([NOTICE](NOTICE)). Hermes Agent와 Nous Research의 이름과 그림은 각 소유자의 것입니다.

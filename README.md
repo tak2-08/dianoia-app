@@ -74,7 +74,7 @@ Optional:
 ## Google sign-in
 
 Forks must not use Nous Research's Google Cloud OAuth client. If you distribute a build, register your own; see
-[LICENSE](LICENSE).
+[NOTICE](NOTICE).
 
 ## License
 
