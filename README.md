@@ -2,59 +2,198 @@
 
 [한국어](README.ko.md)
 
-A calmer desktop app for a local AI agent. Dianoia is a modified version of
-[Hermes Agent](https://github.com/NousResearch/hermes-agent) by Nous Research (MIT), rebuilt around one column, one
-accent colour and the things an agent user reaches for every day.
+**A desktop app that gives an AI agent a computer and a browser of its own, lets you watch it work, and lets you take over at any moment.**
+You choose the model. Everything also works with a local model on your own PC.
 
-This is an independent, unofficial project. It is not made, supported or endorsed by Nous Research.
+![The agent looks something up in its own browser while its screen is shown live on the right](docs/dianoia/images/browser.png)
 
-![A formula with sliders drawn inside the answer](docs/dianoia/images/formula.png)
+This is an independent, unofficial project: a modified version of
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT) by Nous Research. It is not made, supported or endorsed
+by Nous Research. The pictures show the Korean interface; English is built in.
 
-## What is different
+- [What it does](#what-it-does)
+- [Jobs we actually gave it](#jobs-we-actually-gave-it)
+- [Compared with similar services](#compared-with-similar-services)
+- [Safeguards and limits](#safeguards-and-limits)
+- [Getting started](#getting-started)
 
-**Answers that draw**
-- `chart` blocks: line, area, bar, pie and scatter charts drawn by the app, with a value readout, a table view, and PNG
-  or CSV download. Formulas become a graph with sliders you can drag and zoom.
-- `visual` blocks: small interactive pages (simulations, step-by-step explanations) running inside the message. They run
-  in a sandboxed frame with no network and no access to the app. If one fails, the chat says so and offers to ask for a fix.
+## What it does
 
-**Files**
-- Every answer lists the files it changed. Open, download one or all of them, or undo and redo the whole change.
-  Files changed by terminal commands are not covered by undo.
-- PDF viewer with page thumbnails, zoom, search and selectable text.
-- Markdown viewer with a table of contents.
+### 1. A computer for the agent
 
-**Agent work**
-- Task board: what waits for you, what is running, what is done, across all chats.
-- Step list for long tasks. Skip or edit a step while the agent works.
-- A sandbox for commands, its own browser space, and approval rules. The sandbox is a small virtual machine and is Windows only.
+The agent works in a small virtual machine (Debian Linux) inside your PC. It runs commands, installs programs, opens programs
+with windows and uses them with a virtual mouse and keyboard. That machine cannot reach your files or home network; files
+cross only through a fixed door.
 
-**Look and start-up**
-- One sidebar instead of two, details moved into Settings, light and dark, Korean and English.
-- On our test PC the local server was ready in 8.4 s instead of 16.0 s and used about 540 MB instead of 900 MB. Those are
-  a few runs on one Windows 11 machine, not a benchmark.
+| Screen | Terminal |
+|---|---|
+| ![A picture the agent made, open on the agent computer's screen](docs/dianoia/images/agent-computer.png) | ![The terminal shows the commands the agent ran](docs/dianoia/images/agent-terminal.png) |
+
+- See its terminal, files and screen in the app, and type commands there yourself.
+- No administrator rights, WSL or Docker. It runs on portable QEMU and takes about 2 GB of disk at first.
+- 1 GB of memory by default. It switches itself off after 10 minutes without use.
+- Choose where it is stored, move it later, or reset it to a clean system.
+
+### 2. A browser for the agent
+
+It looks, clicks and types like a person: searches, forms, menus, popups, downloads.
+
+- The agent's browser is separate from yours. Cookies and sign-ins do not cross over by themselves.
+- Every chat has its own tab, so several jobs do not get mixed up.
+- When a quick search is not enough, it opens the real browser and reads the result pages.
+- See which sites it is signed in to and sign it out of any of them.
+
+### 3. Watch, step in, take over
+
+![The agent asks for help at a sign-in page](docs/dianoia/images/handoff.png)
+
+- **Take over**: the agent waits while you are in control. When you hand back, it looks at the screen again and goes on.
+- **Asks for help**: at steps only a person should do (sign-in, one-time codes, CAPTCHAs, payment) it hands you the screen.
+  It is told to pass CAPTCHAs to you, not to get around them.
+- **Comments**: leave a remark while it works and it gets it right away.
+- **Small window**: put the app away and the work screen follows in a small window.
+- **Work record**: pages, commands and screens of each answer are kept, so you can go through them step by step. Password and
+  card fields are painted over before a picture is saved.
+
+### 4. Your own Windows apps
+
+![The agent presses the buttons of the Windows calculator](docs/dianoia/images/desktop.png)
+
+On request it also uses your Windows apps. It reads an app's buttons and fields instead of looking at screenshots, so steps
+are quick and a model that cannot see images can do it. For screens that are only pictures, it uses the screen control that
+comes with Hermes.
+
+### 5. Your browser, with AI
+
+The app also has a browser for you, apart from the agent's.
+
+![Asking about the page you are reading, beside it](docs/dianoia/images/my-browser.png)
+
+- Summarise, translate or ask about the page you are on. No tools run while you do.
+- Decide what the agent gets when you hand it a page: only the address, also this site's sign-in, or an invitation into your
+  tab for this one job.
+
+### 6. Show it once
+
+- Record what you do in your browser, or give it a video, and it writes the steps down as a skill. Passwords and card numbers
+  are not read.
+- After a longer job it notes which steps were needed and which were wasted, and uses that next time. You can read and delete
+  these notes.
+
+### 7. Longer jobs
+
+- **Task board**: what waits for you, what is running and what is done, across all chats.
+- **Steps**: skip or reword a step while the agent works.
+- **Undo**: put back every file an answer changed, and forward again.
+- **Plan first**: let it write a plan and build only after you approve.
+- **Research**: it searches, cross-checks and writes a report with sources.
+
+### 8. Answers that draw
 
 | | |
 |---|---|
-| ![Chart in an answer](docs/dianoia/images/chart.png) | ![Interactive explanation](docs/dianoia/images/visual.png) |
-| ![PDF viewer](docs/dianoia/images/pdf.png) | ![Files of an answer and the Markdown viewer](docs/dianoia/images/files.png) |
-| ![Start screen](docs/dianoia/images/home.png) | |
+| ![A formula with sliders](docs/dianoia/images/formula.png) | ![Binary search, one step at a time](docs/dianoia/images/visual.png) |
+| ![A bar chart inside an answer](docs/dianoia/images/chart.png) | ![Files of an answer and the Markdown viewer](docs/dianoia/images/files.png) |
 
-The numbers and documents in the pictures are made-up examples.
+Charts, formulas with sliders and small interactive explanations appear right in the answer. Download the files it made one by
+one or all together; PDF and Markdown open beside the chat. Interactive explanations run in a frame with no network and no
+access to the app.
 
-## What is in this repository
+### Inherited from Hermes Agent
 
-The first commit is Hermes Agent at `364f6582`, without its `.github` folder. The second commit holds the changes, so
-comparing the two shows exactly what is ours. Internal names (`hermes` commands, `~/.hermes`,
-package names) are unchanged so existing data keeps working. The original README is
-[README.hermes.md](README.hermes.md).
+Subagents, scheduled jobs, skills, memory, MCP and app connections, voice, web access, and messengers such as Telegram, Discord
+and Slack are features of Hermes Agent. See the [original README](README.hermes.md) and its
+[documentation](https://hermes-agent.nousresearch.com/docs/).
 
-The Dianoia language model and its knowledge base are **not** included. The app talks to any OpenAI-compatible server,
-for example `llama-server`; set its address in Settings.
+## Jobs we actually gave it
 
-## Build
+Run on 29 December 2026 on a Windows 11 PC with an 8 GB GPU and a local model (Dianoia 1.1, a 35B mixture-of-experts model).
+This is a demonstration of what such jobs look like, not a benchmark.
 
-Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the toolchain, then from the repository root:
+| Job | What it did | Time |
+|---|---|---|
+| Draw rose curves on your computer and bring the file to my folder | Installed two programs in Linux, wrote and ran Python, copied the picture to the PC | 3 min 43 s |
+| Find the James Webb Space Telescope on Wikipedia and make a table | Typed in the search box, read the article, gave launch date, mirror size and position correctly | 58 s and 1 min 55 s (two runs) |
+| Tell me which book to return first at the demo library | Handed the sign-in page to a person, took it back, read the loans | 1 min 24 s, including the person's sign-in |
+| Work out 128 × 46 with my calculator | Opened the calculator, pressed the buttons, read 5,888 off the screen | 1 min 28 s and 1 min 53 s (two runs) |
+
+In the library demo, a vaguer request ("hand me the screen") once made the model only talk about signing in instead of using the
+hand-over. Results and speed depend heavily on the model you connect.
+
+![Work record: going through the screens the agent used, step by step](docs/dianoia/images/trail.png)
+
+## Compared with similar services
+
+Put together on 29 December 2026 from each service's official documentation. These are not scores from hands-on tests, and
+things may have changed since.
+
+### Services that give an agent a computer
+
+| | Dianoia | [Manus](https://manus.im/docs/features/desktop) | [Claude](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork) | [ChatGPT](https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt) | [OpenClaw](https://docs.openclaw.ai/) |
+|---|---|---|---|---|---|
+| Model that decides | Your choice, including a local model on your PC | Manus cloud. Planning stays in the cloud even when Studio works on your PC | Claude on Anthropic's servers | GPT on OpenAI's servers | Your choice, including local models |
+| The agent's computer | A Linux virtual machine inside your PC | A cloud sandbox by default; a subscribed cloud computer or your own PC as options | An isolated cloud environment; an isolated virtual machine when code runs on your PC | Web and mobile tasks run in the cloud | Your machine directly. Sandboxing is off by default; Docker and others can be turned on |
+| The agent's browser | Its own, on your PC | Cloud browser, or your Chrome or Edge through an extension | Built into the app, or your Chrome | Cloud browser | Its own profile, or your Chrome |
+| A person can step in | Browser, virtual machine and PC apps | [Take Over](https://manus.im/docs/features/cloud-browser) for sign-ins, CAPTCHAs and similar | [Pauses and asks you](https://code.claude.com/docs/en/chrome) at sign-ins and CAPTCHAs | Asks you to take over when stuck | [Take control](https://docs.openclaw.ai/tools/browser/profiles) |
+| Uses apps on your PC | Windows | macOS, Windows | [macOS, Windows](https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork) | In the [desktop app](https://help.openai.com/en/articles/11752874-chatgpt-agent), depending on plan and settings | [macOS; experimental on Windows and Linux](https://docs.openclaw.ai/nodes/computer-use) |
+| Goes on with your PC off | No | Cloud tasks do | Cloud tasks do | Cloud tasks do | The machine it runs on must be on |
+| Cost | Free, open source; bring your own model | Credits | Paid plans | Paid plans | Free, open source; bring your own model |
+
+**The main difference from Manus is where the work happens.** Manus works on a cloud computer by default, so it goes on while your
+PC is off and needs little setup. Dianoia puts a similar arrangement (agent computer, browser, live screen, take over) inside
+your PC. With a local model, your chats and files do not go to a model company and there is no usage fee. In return your PC has
+to stay on, and speed and quality depend on your PC and model. Opening a web page still contacts that site, of course.
+
+### Your browsing and the agent's browsing
+
+In most AI browsers the agent acts **inside the browser you use**. Dianoia **keeps your browser and the agent's apart** and passes
+over only what is needed.
+
+![Choosing what the agent gets when you hand it the page you are on](docs/dianoia/images/hand-over-page.png)
+
+| | Dianoia | [Perplexity Comet](https://www.perplexity.ai/comet) | [Gemini in Chrome](https://support.google.com/chrome/answer/16821166?hl=en) (auto browse) | [Claude in Chrome](https://support.claude.com/en/articles/12012173-get-started-with-claude-in-chrome) | [Manus Browser Operator](https://manus.im/docs/features/browser-operator) |
+|---|---|---|---|---|---|
+| Form | Two browsers in one app, yours and the agent's | A browser of its own | Built into Chrome | Chrome extension | Chrome and Edge extension |
+| Where the agent works | Its own browser; your tab for one job if you invite it | Inside Comet | A tab of your Chrome | Your Chrome (side panel and new tabs) | A dedicated tab of your browser |
+| Your sign-ins | Kept apart; handed over one site at a time | Not stated in the pages we read | Signs in through Google Password Manager if you allow it | Shares your Chrome's sign-ins | Uses your browser's existing sign-ins |
+| Ask about a page | Summary, translation, side chat | Summary, translation, questions | Questions about the page | Questions and tasks in a side panel | Mainly for handing over tasks |
+| Model | Your choice, can be local | Provided by Perplexity | Gemini | Claude | Manus |
+| Terms | Free, open source | Core features free | US and India, paid Google AI plan, 18 or over | Paid plans | Credits |
+
+Acting in your own browser is convenient for sites you are already signed in to. Keeping them apart takes one more step, but an
+agent misled by a page does not have all of your sign-ins within reach. OpenAI's AI browser, ChatGPT Atlas, has been
+[retired](https://help.openai.com/en/articles/20001371) and is left out.
+
+### When something else suits you better
+
+- The work must go on while your PC is off, or you want to use only a phone
+- You do not want to set up a model and a server
+- You need the strongest commercial models or a company's support
+- You use macOS or Linux: the agent computer and app control have only been checked on Windows
+
+The original [Hermes Agent](https://hermes-agent.nousresearch.com/docs/) is a fine choice too, with its own browser tools, screen
+control and several places to run commands. Dianoia adds the Agent Center, the Linux virtual machine, the two separate
+browsers, hand-over, the work record and a Korean interface.
+
+## Safeguards and limits
+
+![Permissions: how much it may do alone and which sites it may use](docs/dianoia/images/permissions.png)
+
+- Three levels of how much it may do on its own. Even the freest one blocks very dangerous commands.
+- Limit it to a list of websites or switch the internet off, separately for the browser and the agent computer.
+- It asks before writing outside its work folder, and you can name folders it must never touch.
+- Give one chat stricter settings, or files that delete themselves.
+
+What this does not stop:
+
+- The website limits do not cover commands in this PC's ordinary terminal. Turn the terminal tool off and use the agent computer
+  if that matters.
+- Off-limits folders are a fence for an agent that follows its instructions, not a wall against a program built to get around it.
+- Web pages can hide instructions meant to mislead an agent. Check payments, contracts and important accounts yourself.
+
+## Getting started
+
+There is no ready-made download yet. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the toolchain, then from the repository root:
 
 ```
 pnpm install --frozen-lockfile
@@ -63,20 +202,29 @@ pnpm run dev      # development
 pnpm run pack     # unpacked app
 ```
 
-We build and use it on Windows 11 by placing the built files over an installed Hermes Agent desktop app. The full
-installer build and macOS and Linux have not been tested with these changes. There is no ready-made download.
+We use it on Windows 11 by placing the built files over an installed Hermes Agent app. The full installer build, macOS and Linux
+have not been tested with these changes.
 
-Optional:
-- Korean interface: copy `extras/ko/ko.desktop.yaml` to the `locales` folder of your Hermes home and choose Korean.
-- If you have a local Dianoia installation with a knowledge map, set `DIANOIA_HOME` or write its folder into
-  `dianoia-home.txt` in your Hermes home. Without one, the menu entry stays hidden.
+1. **Model**: enter the address of an OpenAI-compatible server (for example `llama-server`) in Settings. The Dianoia language model
+   and its knowledge base are not in this repository.
+2. **Agent computer**: Agent > Computer > Install downloads QEMU and Debian from their official addresses, checks them and sets
+   the machine up.
+3. **Windows apps**: needs [agent-desktop](https://github.com/vercel-labs/agent-desktop) (Apache-2.0): `npm install -g agent-desktop`
+4. **Korean interface**: copy `extras/ko/ko.desktop.yaml` to the `locales` folder of your Hermes home and choose Korean.
+5. **Knowledge map** (optional): with a separate Dianoia installation, set `DIANOIA_HOME` or write its folder into
+   `dianoia-home.txt` in your Hermes home. Without one, the menu entry stays hidden.
 
-## Google sign-in
+## What is in this repository
 
-Forks must not use Nous Research's Google Cloud OAuth client. If you distribute a build, register your own; see
-[NOTICE](NOTICE).
+The first commit is Hermes Agent at `364f6582` without its `.github` folder; the commits after it are the changes. Internal names
+(`hermes` commands, `~/.hermes`) are unchanged so existing data keeps working.
+
+The pictures come from a clean demo profile. The sales figures, travel plan and demo library are made up. Text on the Wikipedia
+screens is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its authors are listed in each
+article's history.
 
 ## License
 
 MIT, see [LICENSE](LICENSE). Third-party parts keep their own licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-Hermes Agent and Nous Research names and artwork belong to their owners.
+Distributions must not use Nous Research's Google sign-in client; register your own ([NOTICE](NOTICE)). Product names and
+trademarks mentioned here belong to their owners.

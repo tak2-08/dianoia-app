@@ -345,3 +345,22 @@ def _no_real_sandbox(monkeypatch, tmp_path):
     from tools.sandbox import control
 
     monkeypatch.setattr(control, "ROOT", tmp_path / "no-sandbox")
+
+
+def test_the_work_screen_shows_the_working_chat_s_page(client, monkeypatch):
+    from hermes_cli.web_routers import local_center as center
+
+    def space(name, busy, *changed):
+        return {"id": name, "kind": "agent", "busy": busy, "tabs": [{"id": f"{name}{c}", "changed": c} for c in changed]}
+
+    agent = {"surface": "browser", "task": "now"}
+    monkeypatch.setattr(center, "_presence", lambda: {"agent": agent, "held": False})
+    monkeypatch.setattr(center, "_desktop_activity", lambda _n: [])
+
+    def shown(*spaces):
+        monkeypatch.setattr(center, "_spaces", lambda: [{"id": "me", "kind": "user", "busy": False, "tabs": [{"id": "mine", "changed": 99}]}, *spaces])
+        return (client.get("/api/local/center/live").json()["tab"] or {}).get("id")
+
+    assert shown(space("old", False, 5, 9), space("now", True, 3, 4)) == "now4"
+    assert shown(space("old", False, 5), space("other", False, 7)) == "other7"
+    assert shown() is None

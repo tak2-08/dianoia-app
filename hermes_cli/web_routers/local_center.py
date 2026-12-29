@@ -143,7 +143,9 @@ async def live():
         tab = None
         if agent and agent["surface"] == "browser":
             with suppress(OSError):
-                tab = next((t for s in _spaces() if s["kind"] == "agent" for t in sorted(s["tabs"], key=lambda t: -t["changed"])), None)
+                # The chat that is working comes first; another chat's page may well be the newer or the first one.
+                pages = [(s["busy"], t["changed"], t) for s in _spaces() if s["kind"] == "agent" for t in s["tabs"]]
+                tab = max(pages, key=lambda p: p[:2], default=(0, 0, None))[2]
         recent = _desktop_activity(1)
         return {**state, "tab": tab, "last": recent[0] if recent else None}
 
