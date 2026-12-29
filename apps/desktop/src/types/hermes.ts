@@ -573,6 +573,9 @@ export interface HermesConfig {
     service_tier?: string
   }
   display?: {
+    /** Pictures in answers (agent/pictures.py): drawn by the app, and pages the model writes. */
+    drawings?: boolean
+    drawn_pages?: boolean
     show_reasoning?: boolean | string
     /** Per-platform overrides; a local session's `/reasoning show|hide` saves `platforms.cli`. */
     platforms?: Record<string, { show_reasoning?: boolean | string } | undefined>

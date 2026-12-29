@@ -8,6 +8,7 @@ failed or came back thin. The model does not have to choose anything. ``web.brow
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
@@ -54,7 +55,9 @@ def _nth(turn: str) -> int:
 def _results(raw: str) -> list:
     try:
         data = json.loads(raw)
-        return (data.get("data") or {}).get("web") or [] if data.get("success") else []
+        rows = (data.get("data") or {}).get("web") or [] if data.get("success") else []
+        # A search service sometimes hands out links that only work on its own page: nobody can open those.
+        return [row for row in rows if str(row.get("url") or "").startswith("http")]
     except (ValueError, AttributeError):
         return []
 
@@ -62,11 +65,11 @@ def _results(raw: str) -> list:
 # Links that read like results: real words, not the engine's own menus, ads or account pages.
 _LINKS_JS = r"""(() => {
   const own = location.hostname, seen = new Set(), out = [];
-  const skip = /(^|\.)(ad|ads|adcr|ader|nid|help|policy|keep|mail|accounts|login)\.|doubleclick|googleadservices/i;
+  const skip = /(^|\.)(ad|ads|adcr|ader|nid|help|policy|keep|mail|accounts|login)\.|doubleclick|googleadservices|^(www\.)?navercorp\.com$/i;
   for (const a of document.querySelectorAll('a[href^="http"]')) {
     if (a.closest('header, footer, nav, [role="navigation"]')) continue;
     const u = new URL(a.href), title = (a.innerText || '').trim().split('\n')[0].trim();
-    if (title.length < 12 || u.hostname === own || skip.test(u.hostname)) continue;
+    if (title.length < 12 || u.hostname === own || skip.test(u.hostname) || /^©|이용약관|개인정보|고객센터|privacy|terms of/i.test(title)) continue;
     const key = u.origin + u.pathname + u.search;
     if (seen.has(key)) continue;
     const r = a.getBoundingClientRect();
@@ -120,9 +123,11 @@ def browser_search(query: str, limit: int, task_id: str) -> dict | None:
     label = "search " + " ".join(query.split())[:60]
     code = (_SCRIPT.replace("__LABEL__", label).replace("__SEARCH__", repr(address)).replace("__LINKS__", repr(_LINKS_JS))
             .replace("__PAGES__", str(_PAGES)).replace("__CHARS__", str(_PAGE_CHARS)).replace("__MARK__", repr(_MARK)))
-    from browser import invite
+    from browser import invite, presence
 
-    with invite.stay_in_own_browser():
+    # A screen opens only for browsing the user asked to see.
+    unseen = contextlib.nullcontext() if presence.wants_browser() else presence.quietly()
+    with invite.stay_in_own_browser(), unseen:
         raw = browser_exec(code, timeout_s=90, task_id=task_id or None)
     try:
         output = str(json.loads(raw).get("output") or "")

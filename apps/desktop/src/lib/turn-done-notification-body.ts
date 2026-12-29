@@ -15,7 +15,8 @@ export function turnDoneNotificationBody(
   content: string | null | undefined,
   fallback: string = TURN_DONE_BODY_FALLBACK
 ): string {
-  const reply = (content ?? '').trim()
+  // Drawings, pages and code are written as fenced blocks, which mean nothing in a line of text.
+  const reply = (content ?? '').replace(/```[\s\S]*?(?:```|$)/g, ' ').replace(/\s+/g, ' ').trim()
   const source = reply || fallback.trim() || TURN_DONE_BODY_FALLBACK
 
   return source.length <= TURN_DONE_BODY_MAX ? source : source.slice(0, TURN_DONE_BODY_MAX)

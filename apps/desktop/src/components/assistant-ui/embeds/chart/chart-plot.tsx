@@ -1,67 +1,17 @@
-import { type KeyboardEvent, type PointerEvent, type ReactNode, type Ref, useMemo, useRef, useState } from 'react'
+import { type Ref, useMemo, useState } from 'react'
+
+import { Lines, wrapText } from '../draw/charts/parts'
+import { withUnit } from '../draw/fields'
+import { say, useKo } from '../draw/frame'
+import { axes, clip, FONT, formatter, formatTick, formatValue, GRID, Grid, INK, Label, MUTED, PAD, PlotFrame, seriesColor, stepKeys, textWidth, type Tip } from '../draw/plot'
 
 import { type ChartSeries, type ChartSpec, niceTicks } from './spec'
-
-export const seriesColor = (index: number) => `var(--chart-${index + 1})`
-
-const INK = 'var(--chart-ink)'
-const MUTED = 'var(--chart-muted)'
-const GRID = 'var(--chart-grid)'
-const FONT = 11
-const PAD = 8
 
 interface PlotProps {
   hidden: ReadonlySet<number>
   ref?: Ref<SVGSVGElement>
   spec: ChartSpec
-  /** Slider values of a function chart. */
-  values: Readonly<Record<string, number>>
   width: number
-}
-
-interface TipRow {
-  color?: string
-  name: string
-  value: string
-}
-
-interface Tip {
-  /** Half the width of the mark, plus air. */
-  gap?: number
-  rows: TipRow[]
-  title: string
-  x: number
-  y: number
-}
-
-const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 })
-const compact = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1, notation: 'compact' })
-
-export const formatValue = (value: number, unit = '') => `${formatter.format(value)}${unit ? (unit === '%' ? unit : ` ${unit}`) : ''}`
-const formatTick = (value: number) => (Math.abs(value) >= 10_000 ? compact.format(value) : formatter.format(value))
-
-/** Roughly how wide a label is; Hangul is about twice as wide as a digit. */
-const textWidth = (text: string) => [...text].reduce((sum, char) => sum + (char.charCodeAt(0) > 0x2e80 ? FONT : FONT * 0.58), 0)
-const clip = (text: string, width: number) => {
-  if (textWidth(text) <= width) {
-    return text
-  }
-
-  let end = text.length
-
-  while (end > 1 && textWidth(`${text.slice(0, end)}…`) > width) {
-    end -= 1
-  }
-
-  return `${text.slice(0, end)}…`
-}
-
-function Label({ anchor = 'middle', children, x, y }: { anchor?: 'end' | 'middle' | 'start'; children: ReactNode; x: number; y: number }) {
-  return (
-    <text fill={MUTED} fontSize={FONT} textAnchor={anchor} x={x} y={y}>
-      {children}
-    </text>
-  )
 }
 
 /** The plot with its pointer and keyboard readout. */
@@ -70,102 +20,40 @@ export function ChartPlot(props: PlotProps) {
 
   return spec.type === 'pie' ? (
     <PiePlot {...props} />
-  ) : spec.type === 'scatter' ? (
+  ) : spec.type === 'scatter' || spec.type === 'bubble' ? (
     <PointPlot {...props} />
-  ) : spec.type === 'function' ? (
-    <FunctionPlot {...props} />
-  ) : spec.type === 'bar' && spec.horizontal ? (
+  ) : spec.type === 'bar' && (spec.horizontal || !stands(props)) ? (
     <RowPlot {...props} />
   ) : (
     <SeriesPlot {...props} />
   )
 }
 
-function Frame({
-  children,
-  height,
-  label,
-  onKey,
-  onLeave,
-  onMove,
-  svgRef,
-  tip,
-  width,
-  ...handlers
-}: {
-  children: ReactNode
-  height: number
-  label: string
-  onKey?: (event: KeyboardEvent) => void
-  onLeave: () => void
-  onMove: (x: number, y: number, event: PointerEvent<SVGSVGElement>) => void
-  onPointerDown?: (event: PointerEvent<SVGSVGElement>) => void
-  onPointerUp?: (event: PointerEvent<SVGSVGElement>) => void
-  svgRef?: Ref<SVGSVGElement>
-  tip: null | Tip
-  width: number
-}) {
-  return (
-    <div className="chart-plot">
-      <svg
-        {...handlers}
-        aria-label={label}
-        height={height}
-        onBlur={onLeave}
-        onKeyDown={onKey}
-        onPointerLeave={onLeave}
-        onPointerMove={event => {
-          const box = event.currentTarget.getBoundingClientRect()
-          const scale = box.width / width || 1
-          onMove((event.clientX - box.left) / scale, (event.clientY - box.top) / scale, event)
-        }}
-        ref={svgRef}
-        role="img"
-        tabIndex={onKey ? 0 : undefined}
-        viewBox={`0 0 ${width} ${height}`}
-        width={width}
-      >
-        {children}
-      </svg>
-      {tip && (
-        <div
-          aria-live="polite"
-          className="chart-tip"
-          style={
-            // No room above a tall mark: beside it, never over it.
-            tip.y < 90
-              ? { left: tip.x, top: Math.max(0, tip.y - 10), transform: tip.x > width / 2 ? `translateX(calc(-100% - ${tip.gap ?? 14}px))` : `translateX(${tip.gap ?? 14}px)` }
-              : { left: Math.min(Math.max(tip.x, 70), width - 70), top: tip.y, transform: 'translate(-50%, calc(-100% - 10px))' }
-          }
-        >
-          {tip.title && <div className="chart-tip-title">{tip.title}</div>}
-          {tip.rows.map((row, index) => (
-            <div className="chart-tip-row" key={index}>
-              {row.color && <span className="chart-swatch" style={{ background: row.color }} />}
-              <span className="chart-tip-name">{row.name}</span>
-              <span className="chart-tip-value">{row.value}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
 const shownSeries = (spec: ChartSpec, hidden: ReadonlySet<number>) =>
   spec.series.map((entry, index) => ({ entry, index })).filter(({ index }) => !hidden.has(index))
 
-/** Arrow keys walk the same readout the pointer gives. */
-const stepKeys = (count: number, at: null | number, go: (next: null | number) => void) => (event: KeyboardEvent) => {
-  const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
+const gutter = (ticks: number[]) => Math.max(...ticks.map(tick => textWidth(formatTick(tick)))) + PAD * 1.5
+const barTicks = (spec: ChartSpec, hidden: ReadonlySet<number>) => {
+  const shown = shownSeries(spec, hidden)
 
-  if (step) {
-    event.preventDefault()
-    go(Math.min(count - 1, Math.max(0, at === null ? (step > 0 ? 0 : count - 1) : at + step)))
-  } else if (event.key === 'Escape') {
-    go(null)
-  }
+  return niceTicks(...valueRange({ ...spec, stacked: spec.stacked && shown.length > 1 }, shown, true))
 }
+
+const barNames = (spec: ChartSpec, band: number) => spec.labels.map(label => wrapText(label, band - 6, 3))
+const cutOff = (lines: string[], label: string) => Boolean(lines.at(-1)?.endsWith('…')) && !label.endsWith('…')
+
+/** 1월, 2024-03, Q2, 10시, Mar: the places left out between two of these are plain. */
+const inOrder = (label: string) => /^\W?(?:(?:[QH]?\d[\d\s./:~–-]*(?:년|월|일|주차?|분기|시|분|초|차|회|세|학년|th|st|nd|rd|s)?\s*){1,3}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d{0,4})$/i.test(label.slice(0, 24))
+
+/** Whether every bar can stand over its whole name, or the names may be thinned out; else the bars lie down. */
+function stands({ hidden, spec, width }: PlotProps): boolean {
+  const band = (width - gutter(barTicks(spec, hidden)) - PAD) / Math.max(1, spec.labels.length)
+
+  return spec.labels.length > MOST_ROWS || spec.labels.every(inOrder) || barNames(spec, band).every((lines, index) => !cutOff(lines, spec.labels[index]!) && lines.every(line => textWidth(line) <= band - 2))
+}
+
+/** More bars than this are a shape, not a list to read. */
+const MOST_ROWS = 60
 
 function valueRange(spec: ChartSpec, shown: { entry: ChartSeries }[], fromZero: boolean): [number, number] {
   if (spec.yRange) {
@@ -193,16 +81,20 @@ function valueRange(spec: ChartSpec, shown: { entry: ChartSeries }[], fromZero: 
 /** Lines, areas and standing bars over named steps. */
 function SeriesPlot({ hidden, ref, spec, width }: PlotProps) {
   const [at, setAt] = useState<null | number>(null)
-  const height = 260
   const shown = shownSeries(spec, hidden)
   const bars = spec.type === 'bar'
   const stacked = spec.stacked && shown.length > 1
-  const ticks = niceTicks(...valueRange({ ...spec, stacked }, shown, bars || spec.type === 'area'))
+  const ticks = bars ? barTicks(spec, hidden) : niceTicks(...valueRange({ ...spec, stacked }, shown, spec.type === 'area'))
   const [low, high] = [ticks[0]!, ticks.at(-1)!]
-  const left = Math.max(...ticks.map(tick => textWidth(formatTick(tick)))) + PAD * 1.5
+  const left = gutter(ticks)
   const top = spec.yLabel ? 24 : 10
-  const bottom = height - (spec.xLabel ? 40 : 24)
   const band = (width - left - PAD) / Math.max(1, spec.labels.length)
+  const names = bars ? barNames(spec, band) : []
+  // Months are thinned out rather than broken in two (1 / 월).
+  const whole = bars && !(spec.labels.every(inOrder) && names.some(lines => lines.length > 1)) && names.every((lines, index) => !cutOff(lines, spec.labels[index]!) && lines.every(line => textWidth(line) <= band - 2))
+  const extra = whole ? (Math.max(1, ...names.map(lines => lines.length)) - 1) * 14 : 0
+  const height = 260 + extra
+  const bottom = height - extra - (spec.xLabel ? 40 : 24)
   const x = (index: number) => left + band * (index + 0.5)
   const y = (value: number) => bottom - ((value - low) / (high - low || 1)) * (bottom - top)
   const every = Math.max(1, Math.ceil(Math.min(90, Math.max(...spec.labels.map(textWidth)) + 10) / band))
@@ -286,7 +178,7 @@ function SeriesPlot({ hidden, ref, spec, width }: PlotProps) {
         }
 
   return (
-    <Frame
+    <PlotFrame
       height={height}
       label={spec.title || spec.type}
       onKey={stepKeys(spec.labels.length, at, setAt)}
@@ -305,7 +197,9 @@ function SeriesPlot({ hidden, ref, spec, width }: PlotProps) {
         </g>
       ))}
       {spec.labels.map((label, step) =>
-        step % every === 0 ? (
+        whole ? (
+          <Lines ink={at === step} key={step} lines={names[step]!} x={x(step)} y={bottom + 12 + ((names[step]!.length - 1) * 14) / 2} />
+        ) : step % every === 0 ? (
           <Label key={step} x={x(step)} y={bottom + 16}>
             {clip(label, Math.min(90, band * every - 6))}
           </Label>
@@ -323,7 +217,7 @@ function SeriesPlot({ hidden, ref, spec, width }: PlotProps) {
       )}
       {!bars && at !== null && <line stroke={MUTED} strokeDasharray="3 3" x1={x(at)} x2={x(at)} y1={top} y2={bottom} />}
       {marks}
-    </Frame>
+    </PlotFrame>
   )
 }
 
@@ -331,31 +225,44 @@ function SeriesPlot({ hidden, ref, spec, width }: PlotProps) {
 function RowPlot({ hidden, ref, spec, width }: PlotProps) {
   const [at, setAt] = useState<null | number>(null)
   const shown = shownSeries(spec, hidden)
-  const thick = shown.length > 1 ? 12 : 18
-  const row = thick * Math.max(1, shown.length) + 14
+  const stacked = spec.stacked && shown.length > 1
+  const bars = stacked ? 1 : Math.max(1, shown.length)
+  const thick = bars > 1 ? 12 : 18
+  const names = spec.labels.map(label => wrapText(label, width * 0.38, 3))
+  const row = Math.max(thick * bars + 14, Math.max(1, ...names.map(lines => lines.length)) * 14 + 8)
   const height = row * spec.labels.length + PAD * 2
-  const left = Math.min(width * 0.38, Math.max(...spec.labels.map(textWidth))) + PAD * 1.5
-  const [low, high] = valueRange({ ...spec, stacked: false }, shown, true)
-  const room = Math.max(...shown.flatMap(({ entry }) => entry.data.map(value => textWidth(value === null ? '' : formatValue(value, spec.unit)))), 0) + PAD
+  const left = Math.max(...names.flat().map(textWidth), 0) + PAD * 1.5
+  const [low, high] = valueRange({ ...spec, stacked }, shown, true)
+  // The figure at the end of each bar; of a stack, the sum.
+  const sums = spec.labels.map((_label, step) => shown.reduce((sum, { entry }) => sum + (entry.data[step] ?? 0), 0))
+  const room = Math.max(...(stacked ? sums : shown.flatMap(({ entry }) => entry.data)).map(value => (value === null ? 0 : textWidth(formatValue(value, spec.unit)))), 0) + PAD
   const x = (value: number) => left + (low < 0 ? room : 0) + ((value - low) / (high - low || 1)) * (width - left - room * (low < 0 ? 2 : 1))
 
+  const tip: null | Tip =
+    stacked && at !== null
+      ? { rows: shown.map(({ entry, index }) => ({ color: seriesColor(index), name: entry.name, value: typeof entry.data[at] === 'number' ? formatValue(entry.data[at], spec.unit) : '–' })), title: spec.labels[at] ?? '', x: x((low + high) / 2), y: PAD + row * at }
+      : null
+
   return (
-    <Frame
+    <PlotFrame
       height={height}
       label={spec.title || 'bar'}
       onKey={stepKeys(spec.labels.length, at, setAt)}
       onLeave={() => setAt(null)}
       onMove={(_px, py) => setAt(Math.min(spec.labels.length - 1, Math.max(0, Math.floor((py - PAD) / row))))}
       svgRef={ref}
-      tip={null}
+      tip={tip}
       width={width}
     >
       <line stroke={GRID} strokeWidth={1.5} x1={x(0)} x2={x(0)} y1={PAD} y2={height - PAD} />
-      {spec.labels.map((label, step) => (
+      {spec.labels.map((_label, step) => (
         <g key={step} opacity={at === null || at === step ? 1 : 0.5}>
-          <Label anchor="end" x={left - PAD} y={PAD + row * (step + 0.5) + 4}>
-            {clip(label, left - PAD * 1.5)}
-          </Label>
+          <Lines anchor="end" lines={names[step]!} x={left - PAD} y={PAD + row * (step + 0.5)} />
+          {stacked && (
+            <text fill={INK} fontSize={FONT} x={x(shown.reduce((sum, { entry }) => sum + Math.max(0, entry.data[step] ?? 0), 0)) + 5} y={PAD + row * (step + 0.5) + 4}>
+              {formatValue(sums[step]!, spec.unit)}
+            </text>
+          )}
           {shown.map(({ entry, index }, order) => {
             const value = entry.data[step]
 
@@ -363,7 +270,14 @@ function RowPlot({ hidden, ref, spec, width }: PlotProps) {
               return null
             }
 
-            const y = PAD + row * step + 7 + thick * order
+            const y = PAD + row * (step + 0.5) - (thick * bars) / 2 + (stacked ? 0 : thick * order)
+
+            if (stacked) {
+              const under = shown.slice(0, order).reduce((sum, other) => sum + (Math.sign(other.entry.data[step] ?? 0) === Math.sign(value) ? other.entry.data[step]! : 0), 0)
+              const [from, to] = [x(under), x(under + value)]
+
+              return <rect fill={seriesColor(index)} height={thick - 2} key={index} rx={Math.min(3, Math.abs(to - from) / 2)} width={Math.max(1, Math.abs(to - from) - 2)} x={Math.min(from, to)} y={y + 1} />
+            }
 
             return (
               <g key={index}>
@@ -376,11 +290,12 @@ function RowPlot({ hidden, ref, spec, width }: PlotProps) {
           })}
         </g>
       ))}
-    </Frame>
+    </PlotFrame>
   )
 }
 
 function PiePlot({ ref, spec, width }: PlotProps) {
+  const ko = useKo()
   const [at, setAt] = useState<null | number>(null)
   // Six colours are told apart safely; the smallest slices past five are one "other".
   const slices = useMemo(() => {
@@ -393,14 +308,33 @@ function PiePlot({ ref, spec, width }: PlotProps) {
     const sorted = [...rows].sort((a, b) => b.value - a.value)
     const rest = sorted.slice(5)
 
-    return [...sorted.slice(0, 5), { label: `+${rest.length}`, value: rest.reduce((sum, row) => sum + row.value, 0) }]
-  }, [spec])
+    return [...sorted.slice(0, 5), { label: say(ko, `그 외 ${rest.length}개`, `${rest.length} others`), value: rest.reduce((sum, row) => sum + row.value, 0) }]
+  }, [ko, spec])
   const total = slices.reduce((sum, slice) => sum + slice.value, 0)
-  const height = Math.max(200, slices.length * 26 + 20)
-  const radius = Math.min(88, width * 0.22)
-  const cx = radius + PAD * 2
-  const cy = height / 2
-  const list = cx + radius + 32
+  // Beside the ring the names would be cut short: under it they have the whole width.
+  const under = width < 440
+  const radius = under ? 80 : Math.min(88, width * 0.22)
+  const rows = slices.length * 26
+  const height = under ? radius * 2 + 36 + rows : Math.max(200, rows + 20)
+  const cx = under ? width / 2 : radius + PAD * 2
+  const cy = under ? radius + 12 : height / 2
+  const list = under ? 18 : cx + radius + 32
+  const first = under ? radius * 2 + 32 : (height - rows) / 2
+  // With a part missing the shares of the others are not known.
+  const partial = spec.unread.length > 0
+  const money = /^[$€£¥₩]/.test(spec.unit)
+
+  const lines = slices.map(slice => {
+    const share = `${Math.round((slice.value / total) * 100)}%`
+    const amount = formatValue(slice.value, spec.unit)
+    // Shares that do not make a hundred were amounts; those that do need saying once.
+    const value = partial || (spec.unit === '%' && Math.abs(total - 100) < 1.5) ? amount : `${spec.unit === '%' ? formatValue(slice.value) : amount} · ${share}`
+    const name = clip(slice.label, Math.max(40, (width - list - textWidth(value) - 20) * (FONT / 12)))
+
+    return { cut: name !== slice.label, name, value }
+  })
+
+  const pointed = at === null ? undefined : lines[at]
   let turned = 0
 
   const arcs = slices.map(slice => {
@@ -417,7 +351,7 @@ function PiePlot({ ref, spec, width }: PlotProps) {
   }
 
   return (
-    <Frame
+    <PlotFrame
       height={height}
       label={spec.title || 'pie'}
       onKey={stepKeys(slices.length, at, setAt)}
@@ -425,18 +359,18 @@ function PiePlot({ ref, spec, width }: PlotProps) {
       onMove={(px, py) => {
         const distance = Math.hypot(px - cx, py - cy)
 
-        if (px >= list - 16) {
-          const row = Math.floor((py - (height - slices.length * 26) / 2) / 26)
+        if (under ? py >= first : px >= list - 16) {
+          const row = Math.floor((py - first) / 26)
           setAt(row >= 0 && row < slices.length ? row : null)
         } else if (distance > radius + 6 || distance < radius * 0.5) {
           setAt(null)
         } else {
           const part = ((Math.atan2(py - cy, px - cx) + Math.PI * 2.5) % (Math.PI * 2)) / (Math.PI * 2)
-          setAt(arcs.findIndex(([from, to]) => part >= from && part < to))
+          setAt(Math.max(0, arcs.findIndex(([from, to]) => part >= from && part < to)))
         }
       }}
       svgRef={ref}
-      tip={null}
+      tip={pointed?.cut ? { rows: [{ name: '', value: pointed.value }], title: slices[at!]!.label, x: under ? width / 2 : width - 120, y: first + 26 * at! } : null}
       width={width}
     >
       {arcs.map(([from, to], index) => {
@@ -457,18 +391,24 @@ function PiePlot({ ref, spec, width }: PlotProps) {
           />
         )
       })}
-      <text fill={INK} fontSize={15} fontWeight={600} textAnchor="middle" x={cx} y={cy + 5}>
-        {at === null || at < 0 ? formatTick(total) : `${formatter.format((slices[at]!.value / total) * 100)}%`}
-      </text>
-      {slices.map((slice, index) => {
-        const y = (height - slices.length * 26) / 2 + index * 26 + 17
-        const value = `${formatValue(slice.value, spec.unit)} · ${Math.round((slice.value / total) * 100)}%`
+      {!partial && (
+        <text fill={INK} fontSize={15} fontWeight={600} textAnchor="middle" x={cx} y={cy + 5 - (at === null && spec.unit && !money && spec.unit !== '%' ? 6 : 0)}>
+          {at !== null ? `${formatter.format((slices[at]!.value / total) * 100)}%` : money || spec.unit === '%' ? withUnit(formatTick(total), spec.unit) : formatTick(total)}
+          {at === null && spec.unit && !money && spec.unit !== '%' && (
+            <tspan dy={15} fill={MUTED} fontSize={FONT} fontWeight={400} x={cx}>
+              {clip(spec.unit, radius)}
+            </tspan>
+          )}
+        </text>
+      )}
+      {lines.map(({ name, value }, index) => {
+        const y = first + index * 26 + 17
 
         return (
           <g key={index} opacity={at === null || at === index ? 1 : 0.5}>
             <rect fill={seriesColor(index)} height={10} rx={3} width={10} x={list - 16} y={y - 9} />
             <text fill={INK} fontSize={12} x={list} y={y}>
-              {clip(slice.label, Math.max(40, width - list - textWidth(value) - 20))}
+              {name}
             </text>
             <Label anchor="end" x={width - PAD} y={y}>
               {value}
@@ -476,296 +416,100 @@ function PiePlot({ ref, spec, width }: PlotProps) {
           </g>
         )
       })}
-    </Frame>
-  )
-}
-
-interface Axes {
-  bottom: number
-  left: number
-  top: number
-  x: (value: number) => number
-  xTicks: number[]
-  y: (value: number) => number
-  yTicks: number[]
-}
-
-function axes(spec: ChartSpec, width: number, height: number, xTicks: number[], yTicks: number[], xSpan: [number, number], ySpan: [number, number]): Axes {
-  const left = Math.max(...yTicks.map(tick => textWidth(formatTick(tick)))) + PAD * 1.5
-  const top = spec.yLabel ? 24 : 10
-  const bottom = height - (spec.xLabel ? 40 : 24)
-
-  return {
-    bottom,
-    left,
-    top,
-    x: value => left + ((value - xSpan[0]) / (xSpan[1] - xSpan[0])) * (width - left - PAD),
-    xTicks,
-    y: value => bottom - ((value - ySpan[0]) / (ySpan[1] - ySpan[0])) * (bottom - top),
-    yTicks
-  }
-}
-
-function Grid({ at, spec, width }: { at: Axes; spec: ChartSpec; width: number }) {
-  return (
-    <>
-      {at.yTicks.map(tick => (
-        <g key={`y${tick}`}>
-          <line stroke={tick === 0 ? MUTED : GRID} x1={at.left} x2={width - PAD} y1={at.y(tick)} y2={at.y(tick)} />
-          <Label anchor="end" x={at.left - PAD} y={at.y(tick) + 4}>
-            {formatTick(tick)}
-          </Label>
-        </g>
-      ))}
-      {at.xTicks.map(tick => (
-        <g key={`x${tick}`}>
-          <line stroke={tick === 0 ? MUTED : GRID} x1={at.x(tick)} x2={at.x(tick)} y1={at.top} y2={at.bottom} />
-          <Label x={at.x(tick)} y={at.bottom + 16}>
-            {formatTick(tick)}
-          </Label>
-        </g>
-      ))}
-      {spec.xLabel && (
-        <Label x={(at.left + width) / 2} y={at.bottom + 36}>
-          {spec.xLabel}
-        </Label>
-      )}
-      {spec.yLabel && (
-        <Label anchor="start" x={0} y={12}>
-          {spec.yLabel}
-        </Label>
-      )}
-    </>
+    </PlotFrame>
   )
 }
 
 function PointPlot({ hidden, ref, spec, width }: PlotProps) {
-  const [near, setNear] = useState<null | { index: number; point: [number, number] }>(null)
+  const [near, setNear] = useState<null | { index: number; order: number }>(null)
   const height = 300
   const shown = shownSeries(spec, hidden)
   const all = shown.flatMap(({ entry }) => entry.points)
-  const span = (values: number[]): number[] => {
-    const [low, high] = [Math.min(...values), Math.max(...values)]
+  const largest = Math.max(...all.map(dot => dot.size), 0) || 1
+  // Area, not radius, stands for the size.
+  const radius = (size: number) => (spec.type === 'bubble' ? 4 + 18 * Math.sqrt(size / largest) : 4)
+  // Room for a point at the edge.
+  const margin = spec.type === 'bubble' ? 0.08 : 0.03
 
-    return Number.isFinite(low) ? niceTicks(low === high ? low - 1 : low, low === high ? high + 1 : high) : [0, 1]
+  const reach = (values: number[]): number[] => {
+    const [low, high] = [Math.min(...values), Math.max(...values)]
+    const air = (high - low) * margin
+
+    return Number.isFinite(low) ? niceTicks(low === high ? low - 1 : low - air, low === high ? high + 1 : high + air) : [0, 1]
   }
-  const xTicks = span(all.map(point => point[0]))
-  const yTicks = span(all.map(point => point[1]))
+
+  const xTicks = reach(all.map(dot => dot.x))
+  const yTicks = reach(all.map(dot => dot.y))
   const at = axes(spec, width, height, xTicks, yTicks, [xTicks[0]!, xTicks.at(-1)!], [yTicks[0]!, yTicks.at(-1)!])
+  const found = near && spec.series[near.index]?.points[near.order]
+  const inLine = useMemo(
+    () => spec.series.flatMap((entry, index) => (hidden.has(index) ? [] : entry.points.map(({ x, y }, order) => ({ index, order, x, y })))).sort((a, b) => a.x - b.x || a.y - b.y),
+    [hidden, spec]
+  )
+  const step = near ? inLine.findIndex(dot => dot.index === near.index && dot.order === near.order) : -1
 
   return (
-    <Frame
+    <PlotFrame
       height={height}
-      label={spec.title || 'scatter'}
+      label={spec.title || spec.type}
+      onKey={stepKeys(inLine.length, step < 0 ? null : step, next => setNear(next === null ? null : inLine[next]!))}
       onLeave={() => setNear(null)}
       onMove={(px, py) => {
         let best: typeof near = null
         let distance = 24
 
         for (const { entry, index } of shown) {
-          for (const point of entry.points) {
-            const gap = Math.hypot(at.x(point[0]) - px, at.y(point[1]) - py)
+          entry.points.forEach((dot, order) => {
+            const gap = Math.hypot(at.x(dot.x) - px, at.y(dot.y) - py) - radius(dot.size) + 4
 
             if (gap < distance) {
               distance = gap
-              best = { index, point }
+              best = { index, order }
             }
-          }
+          })
         }
 
         setNear(best)
       }}
       svgRef={ref}
       tip={
-        near && {
-          rows: [
-            { name: spec.xLabel || 'x', value: formatter.format(near.point[0]) },
-            { name: spec.yLabel || 'y', value: formatValue(near.point[1], spec.unit) }
-          ],
-          title: spec.series[near.index]!.name,
-          x: at.x(near.point[0]),
-          y: at.y(near.point[1])
-        }
+        found
+          ? {
+              gap: radius(found.size) + 8,
+              rows: [
+                { name: spec.xLabel || 'x', value: formatter.format(found.x) },
+                { name: spec.yLabel || 'y', value: formatValue(found.y, spec.unit) },
+                ...(spec.type === 'bubble' ? [{ name: '●', value: formatter.format(found.size) }] : [])
+              ],
+              title: found.label || spec.series[near!.index]!.name,
+              x: at.x(found.x),
+              y: at.y(found.y) - radius(found.size) + 4
+            }
+          : null
       }
       width={width}
     >
       <Grid at={at} spec={spec} width={width} />
       {shown.map(({ entry, index }) =>
-        entry.points.map((point, order) => (
-          <circle
-            cx={at.x(point[0])}
-            cy={at.y(point[1])}
-            fill={seriesColor(index)}
-            fillOpacity={0.8}
-            key={`${index}-${order}`}
-            r={near?.point === point ? 6 : 4}
-            stroke="var(--chart-surface)"
-            strokeWidth={1.5}
-          />
+        entry.points.map((dot, order) => (
+          <g key={`${index}-${order}`}>
+            <circle
+              cx={at.x(dot.x)}
+              cy={at.y(dot.y)}
+              fill={seriesColor(index)}
+              fillOpacity={spec.type === 'bubble' ? 0.6 : 0.8}
+              r={radius(dot.size) + (near?.index === index && near.order === order ? 2 : 0)}
+              stroke="var(--chart-surface)"
+              strokeWidth={1.5}
+            />
+            {dot.label && all.length <= 24 && (
+              <Label x={at.x(dot.x)} y={at.y(dot.y) - radius(dot.size) - 5}>
+                {clip(dot.label, 96)}
+              </Label>
+            )}
+          </g>
         ))
       )}
-    </Frame>
-  )
-}
-
-const SAMPLES = 400
-
-/** The middle of what the curves reach, so one pole does not flatten everything else. */
-function curveRange(values: number[]): [number, number] {
-  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b)
-
-  if (sorted.length === 0) {
-    return [-1, 1]
-  }
-
-  const pick = (part: number) => sorted[Math.round(part * (sorted.length - 1))]!
-  const [low, high, inner, outer] = [sorted[0]!, sorted.at(-1)!, pick(0.04), pick(0.96)]
-  const spread = outer - inner || Math.abs(outer) || 1
-  const [from, to] = [low < inner - spread * 3 ? inner - spread * 0.5 : low, high > outer + spread * 3 ? outer + spread * 0.5 : high]
-
-  return from === to ? [from - 1, to + 1] : [from - (to - from) * 0.05, to + (to - from) * 0.05]
-}
-
-function FunctionPlot({ hidden, ref, spec, values, width }: PlotProps) {
-  const [view, setView] = useState(spec.domain)
-  const [at, setAt] = useState<null | number>(null)
-  const drag = useRef<null | { from: number; view: [number, number] }>(null)
-  const height = 300
-  const shown = shownSeries(spec, hidden)
-
-  // Measured over the sliders' whole reach, not their present value: an axis that followed the slider would hide
-  // exactly what the slider changes.
-  const range = useMemo<[number, number]>(() => {
-    if (spec.yRange) {
-      return spec.yRange
-    }
-
-    const start = Object.fromEntries(spec.params.map(param => [param.name, param.value]))
-    const settings = [start, ...spec.params.flatMap(({ max, min, name }) => [{ ...start, [name]: min }, { ...start, [name]: max }])]
-
-    return curveRange(
-      settings.flatMap(setting =>
-        spec.series.flatMap(entry =>
-          Array.from({ length: 81 }, (_value, step) => entry.evaluate!({ ...setting, x: view[0] + ((view[1] - view[0]) * step) / 80 }))
-        )
-      )
-    )
-  }, [spec, view])
-
-  const yTicks = niceTicks(...range).filter(tick => tick >= range[0] && tick <= range[1])
-  const xTicks = niceTicks(...view, 8).filter(tick => tick >= view[0] && tick <= view[1])
-  const box = axes(spec, width, height, xTicks, yTicks, view, range)
-  const tall = range[1] - range[0]
-
-  const curves = shown.map(({ entry, index }) => {
-    let path = ''
-    let last: null | number = null
-
-    for (let step = 0; step <= SAMPLES; step += 1) {
-      const x = view[0] + ((view[1] - view[0]) * step) / SAMPLES
-      const y = entry.evaluate!({ ...values, x })
-      const usable = Number.isFinite(y) && Math.abs(y - (range[0] + range[1]) / 2) < tall * 20
-
-      if (usable) {
-        // A jump taller than the picture is a pole, not a line.
-        const joined: boolean = last !== null && Math.abs(y - last) < tall * 1.5
-        path += `${joined ? 'L' : 'M'}${box.x(x).toFixed(2)} ${box.y(y).toFixed(2)}`
-      }
-
-      last = usable ? y : null
-    }
-
-    return <path d={path} fill="none" key={index} stroke={seriesColor(index)} strokeLinejoin="round" strokeWidth={2} />
-  })
-
-  const zoom = (factor: number) => {
-    const middle = (view[0] + view[1]) / 2
-    const half = ((view[1] - view[0]) / 2) * factor
-
-    if (half > 1e-6 && half < 1e6) {
-      setView([middle - half, middle + half])
-    }
-  }
-
-  const readout = at === null ? [] : shown.map(({ entry, index }) => ({ index, name: entry.name, y: entry.evaluate!({ ...values, x: at }) }))
-  const clipId = `chart-clip-${width}-${Math.round(box.left)}`
-
-  return (
-    <>
-      <Frame
-        height={height}
-        label={spec.title || shown.map(({ entry }) => entry.name).join(', ')}
-        onKey={event => {
-          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-            event.preventDefault()
-            const step = ((view[1] - view[0]) / 100) * (event.key === 'ArrowLeft' ? -1 : 1)
-            setAt(Math.min(view[1], Math.max(view[0], (at ?? (view[0] + view[1]) / 2) + step)))
-          } else if (event.key === '+' || event.key === '-') {
-            zoom(event.key === '+' ? 0.7 : 1 / 0.7)
-          }
-        }}
-        onLeave={() => setAt(null)}
-        onMove={px => {
-          const perPixel = (view[1] - view[0]) / (width - box.left - PAD)
-
-          if (drag.current) {
-            const moved = (drag.current.from - px) * perPixel
-            setView([drag.current.view[0] + moved, drag.current.view[1] + moved])
-            setAt(null)
-          } else {
-            setAt(px < box.left || px > width - PAD ? null : view[0] + (px - box.left) * perPixel)
-          }
-        }}
-        onPointerDown={event => {
-          const area = event.currentTarget.getBoundingClientRect()
-          event.currentTarget.setPointerCapture(event.pointerId)
-          drag.current = { from: ((event.clientX - area.left) / area.width) * width, view }
-        }}
-        onPointerUp={() => {
-          drag.current = null
-        }}
-        svgRef={ref}
-        tip={
-          at === null
-            ? null
-            : {
-                rows: readout.map(row => ({ color: seriesColor(row.index), name: row.name, value: Number.isFinite(row.y) ? formatValue(row.y, spec.unit) : '–' })),
-                title: `x = ${formatter.format(at)}`,
-                x: box.x(at),
-                y: Math.max(box.top, Math.min(box.bottom, ...readout.filter(row => Number.isFinite(row.y)).map(row => box.y(row.y))))
-              }
-        }
-        width={width}
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <rect height={box.bottom - box.top} width={Math.max(0, width - box.left - PAD)} x={box.left} y={box.top} />
-          </clipPath>
-        </defs>
-        <Grid at={box} spec={spec} width={width} />
-        <g clipPath={`url(#${clipId})`}>
-          {curves}
-          {at !== null && <line stroke={MUTED} strokeDasharray="3 3" x1={box.x(at)} x2={box.x(at)} y1={box.top} y2={box.bottom} />}
-          {readout.map(row =>
-            Number.isFinite(row.y) ? (
-              <circle cx={box.x(at!)} cy={box.y(row.y)} fill={seriesColor(row.index)} key={row.index} r={4.5} stroke="var(--chart-surface)" strokeWidth={2} />
-            ) : null
-          )}
-        </g>
-      </Frame>
-      <div className="chart-zoom">
-        <button aria-label="+" onClick={() => zoom(0.7)} type="button">
-          +
-        </button>
-        <button aria-label="−" onClick={() => zoom(1 / 0.7)} type="button">
-          −
-        </button>
-        {(view[0] !== spec.domain[0] || view[1] !== spec.domain[1]) && (
-          <button aria-label="reset" onClick={() => setView(spec.domain)} type="button">
-            ↺
-          </button>
-        )}
-      </div>
-    </>
+    </PlotFrame>
   )
 }

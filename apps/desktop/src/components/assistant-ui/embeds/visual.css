@@ -69,6 +69,17 @@
   text-underline-offset: 4px;
 }
 
+.visual-source {
+  max-height: 20rem;
+  overflow: auto;
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+
 .visual-large {
   width: min(68rem, 94vw);
   max-width: none;
@@ -77,4 +88,11 @@
 .visual-large-body {
   max-height: 78vh;
   overflow: auto;
+}
+
+/* A long page takes minutes on a small computer: the count shows that it is still being written. */
+.visual-lines {
+  margin-inline-start: 0.6em;
+  color: var(--ui-text-tertiary);
+  font-variant-numeric: tabular-nums;
 }

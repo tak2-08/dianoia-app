@@ -18,6 +18,12 @@ describe('turnDoneNotificationBody', () => {
     expect(turnDoneNotificationBody('The build is green.')).toBe('The build is green.')
   })
 
+  it('leaves out drawings, pages and code', () => {
+    expect(turnDoneNotificationBody('```chart\n{"type":"bar","data":[1]}\n```\n막대그래프입니다.')).toBe('막대그래프입니다.')
+    expect(turnDoneNotificationBody('여기요:\n\n```visual\n<style>a{}</style>')).toBe('여기요:')
+    expect(turnDoneNotificationBody('```chart\n{}\n```', '답변이 끝났어요.')).toBe('답변이 끝났어요.')
+  })
+
   it('truncates long replies to 140 characters', () => {
     const reply = 'a'.repeat(200)
     expect(turnDoneNotificationBody(reply)).toBe('a'.repeat(TURN_DONE_BODY_MAX))

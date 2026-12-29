@@ -7,9 +7,12 @@ import { $showToolActivity } from '@/store/tool-activity'
 import { $toolDisclosureOpen, setToolDisclosureOpen } from '@/store/tool-view'
 import { voiceTurnId, voiceTurnKey } from '@/store/voice-spoken-lines'
 
+import { TurnSources } from '../sources/turn-sources'
+
 import { contentHasVisibleText, messageContentText, PROCESS_NOTIFICATION_RE } from './content'
 import { ReviewNoteGroup } from './review-note-group'
 import { receiptRows, renderedRowIds, responseKeys, TranscriptRowKeysContext } from './row-keys'
+import { TurnFiles } from './turn-files'
 import {
   finiteSeconds,
   type TurnWorkFold,
@@ -20,7 +23,6 @@ import {
   TurnWorkSummary
 } from './turn-work-fold'
 import { VoiceSpokenLines } from './voice-spoken-lines'
-import { TurnFiles } from './turn-files'
 import { WorkTrail } from './work-trail'
 
 interface GroupMessage {
@@ -395,6 +397,7 @@ function TurnWorkSection({
         )}
         <WorkTrail ids={ids} />
         {children}
+        <TurnSources ids={ids} />
         <TurnFiles ids={ids} />
       </div>
     </TurnWorkFoldContext.Provider>

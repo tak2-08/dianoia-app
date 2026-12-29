@@ -26,7 +26,7 @@ from agent.prompt_builder import (
     SKILLS_GUIDANCE, STEER_CHANNEL_NOTE, TASK_COMPLETION_GUIDANCE, TELEGRAM_RICH_MESSAGES_HINT,
     TOOL_USE_ENFORCEMENT_GUIDANCE, TOOL_USE_ENFORCEMENT_MODELS, drain_truncation_warnings,
 )
-from agent import prompt_builder as _pb
+from agent import pictures, prompt_builder as _pb
 from agent.runtime_cwd import resolve_agent_cwd, resolve_context_cwd
 from tools.toolsets import _select_tool_names
 from hermes_constants import get_default_hermes_root, get_hermes_home
@@ -465,6 +465,8 @@ def _default_platform_hint(platform_key: str, tool_names: Any = ()) -> str:
     """Built-in hint, else the plugin adapter's ``platform_hint`` plus its ``platform_hint_tool_notes`` for
     tools in *tool_names* (the session's toolset), else ``""``."""
     hint = PLATFORM_HINTS.get(platform_key, "")
+    if platform_key == "desktop":  # hermes-local: only the ways of drawing that are switched on
+        hint = pictures.fit(hint)
     if not hint and platform_key:
         try:
             from gateway.platform_registry import platform_registry

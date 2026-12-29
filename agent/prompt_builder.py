@@ -21,6 +21,7 @@ from hermes_constants import (
 )
 
 from agent.model_metadata import CHARS_PER_TOKEN
+from agent.pictures import GUIDE as PICTURES_GUIDE
 from agent.runtime_cwd import resolve_agent_cwd
 from agent.skill_utils import (
     EXCLUDED_SKILL_DIRS, SKILL_PROMPT_DESC_LIMIT, SKILL_SUPPORT_DIRS,
@@ -692,23 +693,10 @@ PLATFORM_HINTS = {
         "or URL in plain text."
     ),
     "desktop": (
-        # Every claim verified against the shipping renderer (embeds/chart-embed.tsx, embeds/visual-embed.tsx,
-        # inline-preview-directive.tsx). Taught by example: a small model copies a shape it is shown. The older
-        # ::preview{file=} widget still renders but is not taught; offered both, the model named files it never wrote.
-        # setup_mcp is taught by its own tool schema.
-        DESKTOP_REPLY_HINT + " The chat draws two kinds of code block itself, named chart and visual. Use them whenever "
-        "a picture explains better, typed straight into your answer: no file, no tool.\n"
-        "Numbers:\n```chart\n{\"type\":\"line\",\"title\":\"\",\"x\":[\"Jan\",\"Feb\"],\"series\":[{\"name\":\"\",\"data\":[1,2]}],\"unit\":\"\"}\n```\n"
-        "type is line, area, bar, pie or scatter (data [[x,y]]); bar takes stacked or horizontal true.\n"
-        "A formula, with sliders for its values ([start,min,max]):\n```chart\n{\"type\":\"function\",\"series\":[\"a*x^2+b\"],"
-        "\"params\":{\"a\":[1,-3,3],\"b\":[0,-5,5]},\"domain\":[-6,6]}\n```\n"
-        "Anything else to see or try (simulation, steps, comparison), as an HTML fragment:\n"
-        "```visual\n<style>...</style><div>...</div><script>...</script>\n```\n"
-        "A visual has no network, so no libraries. Its frame is already themed: color with var(--foreground), "
-        "var(--muted-foreground), var(--accent), var(--border), var(--card), and set no page background, font or margins. "
-        "It is as wide as the chat (up to 960px) and as tall as its content (up to 1200px): lay it out fluidly, and "
-        "size drawings from the current width, redrawing on resize. data-hermes-send=\"prompt\" on a clickable element "
-        "sends that prompt as a hidden user turn; answer it with a new visual, not prose.\n"
+        # What the chat draws is taught in agent/pictures.py; system_prompt.py leaves out what the user switched off.
+        # The older ::preview{file=} widget still renders but is not taught; offered both, the model named files it never
+        # wrote. setup_mcp is taught by its own tool schema.
+        DESKTOP_REPLY_HINT + " " + PICTURES_GUIDE +
         "A whole page, app or game to keep: write a self-contained HTML file with "
         "its own styling and open it in the preview pane beside the chat with desktop_preview(action=\"open\", "
         "url=\"/abs/path.html\"), never redrawn in the chat; a file you already made that the user asks to see opens "

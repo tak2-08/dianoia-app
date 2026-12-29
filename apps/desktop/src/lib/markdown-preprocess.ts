@@ -1,5 +1,7 @@
 import { normalizeMathDelimiters } from '@assistant-ui/react-streamdown'
 
+import { isOwnBuild } from '@/lib/brand'
+import { linkCitations } from '@/lib/citations'
 import { isLikelyProseFence, sanitizeLanguageTag } from '@/lib/markdown-code'
 import { clampHtmlNestingDepth } from '@/lib/markdown-html-depth'
 import { isLocalFilesystemImageTarget, mediaImageMarkdownHref, mediaKind, mediaMarkdownHref } from '@/lib/media'
@@ -174,6 +176,8 @@ const SAFE_HTML_TAG_NAMES = new Set([
   'wbr'
 ])
 
+// This build draws the marks instead (components/assistant-ui/sources), so none is left to strip.
+const NEVER_RE = /(?!)/g
 const CITATION_MARKER_RE = /(?<=[\p{L}\p{N})\].,!?:;"'”’])\[(?:\d+(?:\s*,\s*\d+)*)\](?!\()/gu
 
 // Web-citation transport markers (Gemini-style grounding): private-use
@@ -819,10 +823,10 @@ function rewriteProseSegment(segment: string, sourceListIds: Set<string>): strin
       autoLinkRawUrls(
         routeFileLinksToPreview(
           escapeUnknownHtmlLikeTags(
-            segment
+            (isOwnBuild() ? linkCitations(segment, sourceListIds) : segment)
               .replace(/`{3,}/g, '')
               .replace(CITATION_TRANSPORT_MARKER_RE, '')
-              .replace(CITATION_MARKER_RE, marker => {
+              .replace(isOwnBuild() ? NEVER_RE : CITATION_MARKER_RE, marker => {
                 const ids = marker
                   .slice(1, -1)
                   .split(',')

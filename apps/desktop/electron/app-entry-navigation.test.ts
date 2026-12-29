@@ -137,6 +137,8 @@ describe('installAppEntryNavigationGuard', () => {
     const { contents } = frames()
 
     expect(contents.go({ frame: { url: 'about:srcdoc' }, isMainFrame: false })).toBe(true)
+    expect(contents.go({ frame: { url: 'about:srcdoc#x' }, isMainFrame: false })).toBe(true)
+    expect(contents.go({ frame: { url: 'https://a.test/#about:srcdoc' }, isMainFrame: false })).toBe(false)
     expect(contents.go({ frame: { url: 'https://www.youtube.com/embed/x' }, isMainFrame: false })).toBe(false)
     expect(contents.go({ frame: null, isMainFrame: false })).toBe(false)
     expect(contents.go({ frame: { url: 'about:srcdoc' }, isMainFrame: true })).toBe(false)

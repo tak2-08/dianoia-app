@@ -51,7 +51,7 @@ const SCORE_GUESS = 48
 /** Past this the file is a download, not an icon. */
 const SCORE_CEILING = 512
 
-const absolute = (href: string, base: string): string => {
+export const absolute = (href: string, base: string): string => {
   try {
     const url = new URL(href.trim(), base)
 
@@ -82,7 +82,7 @@ export function largestDeclaredSize(sizes: string): number {
   return best
 }
 
-const attr = (tag: string, name: string): string =>
+export const attr = (tag: string, name: string): string =>
   tag
     .match(new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i'))
     ?.slice(2)

@@ -426,6 +426,58 @@ export const OFFLINE_POLICY =
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; ' +
   "img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'\">"
 
+/** The frame is as tall as its page, so a page as tall as its frame would grow without end: a screen's height is, for an
+ *  offline page, the height the frame starts with. Only style sheets and style attributes are touched. */
+export function steadyHeights(doc: string, height: number): string {
+  const steady = (css: string) => css.replace(/(?<![\w#.-])(\d*\.?\d+)[dsl]?v(?:h|b)\b/gi, (_all, part: string) => `${Math.round(Number(part) * height) / 100}px`)
+
+  return doc
+    .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style)/gi, (_all, open: string, css: string, close: string) => open + steady(css) + close)
+    .replace(/<[a-z][^<>]*\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi, steady)
+}
+
+/** An offline page sits in a frame of our own: `frame-src 'none'` there also stops the page from going to another address,
+ *  which could carry text out and which neither its own policy nor the sandbox prevents. The shell only passes messages on. */
+export function offlineShell(page: string, colorScheme: 'dark' | 'light', title: string): string {
+  const child = document.createElement('iframe')
+  child.setAttribute('sandbox', 'allow-scripts')
+  child.referrerPolicy = 'no-referrer'
+  child.title = title
+  // Set as an attribute, no markup of the page ever reaches the shell's own parser.
+  child.srcdoc = page
+
+  return (
+    '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; frame-src \'none\'; script-src \'unsafe-inline\'; ' +
+    "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'\">" +
+    `<style>:root{color-scheme:${colorScheme}}html,body,iframe{display:block;width:100%;height:100%;margin:0;border:0;overflow:hidden;background:transparent}</style>` +
+    '<script>addEventListener("message",function(e){var f=document.querySelector("iframe");if(!f)return;' +
+    'if(e.source===f.contentWindow)parent.postMessage(e.data,"*");else if(e.source===parent)f.contentWindow.postMessage(e.data,"*")})</script>' +
+    child.outerHTML
+  )
+}
+
+/** No policy covers a call between browsers, so the page does not get one. */
+const NO_CALLS =
+  '<script>["RTCPeerConnection","webkitRTCPeerConnection"].forEach(function(n){Object.defineProperty(window,n,{value:undefined})})</script>'
+
+/** How plain elements look before the page says otherwise. `:where` weighs nothing, so any rule of the page wins: a small
+ *  model that writes bare buttons and sliders still gets a page that belongs here. */
+export const BASE_STYLE =
+  '<style>:where(*,*::before,*::after){box-sizing:border-box}:where(body){line-height:1.55}:where(h1,h2,h3){margin:0 0 .5em;line-height:1.3;font-weight:650}' +
+  ':where(h1){font-size:1.35rem}:where(h2){font-size:1.15rem}:where(h3){font-size:1rem}:where(p){margin:.4em 0}:where(small){color:var(--muted-foreground)}' +
+  ':where(button){font:inherit;color:inherit;padding:.4em .95em;border:0;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);cursor:pointer}' +
+  ':where(button:hover){background:color-mix(in srgb,currentColor 18%,transparent)}:where(button:disabled){opacity:.4;cursor:default}' +
+  ':where(input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea){font:inherit;color:inherit;padding:.4em .7em;border:1px solid var(--border);border-radius:8px;background:transparent}' +
+  ':where(select option){color:#1d1d1f}:where(input){accent-color:var(--accent)}:where(input[type=range]){width:min(18rem,100%);vertical-align:middle}:where(label){display:inline-flex;align-items:center;gap:.5em}' +
+  ':where(table){border-collapse:collapse}:where(th,td){padding:.4em .7em;border-bottom:1px solid var(--border);text-align:start}:where(th){color:var(--muted-foreground);font-weight:500}' +
+  ':where(svg,canvas,img,video){max-width:100%}:where(canvas,img,video){height:auto}:where(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}</style>'
+
+/** The frame follows its page's height, so a bar at its side would only be there for the pixel or two in between. */
+const NO_SIDE_BAR =
+  '<script>(function(){var d=document.documentElement;function s(){d.style.overflowY=d.scrollHeight>' +
+  String(MAX_HEIGHT) +
+  '?"auto":"hidden"}s();if(typeof ResizeObserver==="function")new ResizeObserver(s).observe(d)})()</script>'
+
 /** An HTML document living in the message: themed, as tall as its content, able to ask the chat something. `doc` null
  *  shows the waiting shape. `offline` closes the network, for pages the model wrote straight into its answer. */
 export function WidgetFrame({
@@ -544,8 +596,14 @@ export function WidgetFrame({
       return null
     }
 
-    return withInlineChrome(doc, token, (offline ? OFFLINE_POLICY + errorScript(token) : '') + themePrelude(vars, font, colorScheme))
-  }, [vars, font, colorScheme, doc, offline, token])
+    if (!offline) {
+      return withInlineChrome(doc, token, themePrelude(vars, font, colorScheme))
+    }
+
+    const page = steadyHeights(doc, initialHeight ?? DEFAULT_HEIGHT)
+
+    return offlineShell(withInlineChrome(page, token, OFFLINE_POLICY + NO_CALLS + errorScript(token) + NO_SIDE_BAR + themePrelude(vars, font, colorScheme) + BASE_STYLE), colorScheme, title)
+  }, [vars, font, colorScheme, doc, initialHeight, offline, title, token])
 
   const height = measured ?? initialHeight ?? DEFAULT_HEIGHT
 

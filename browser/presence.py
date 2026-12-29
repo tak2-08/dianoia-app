@@ -25,6 +25,7 @@ _IDLE_LIMIT_S = 900  # a turn that ended without telling (killed process) stops 
 _lock = threading.Lock()
 _turn: ContextVar[str] = ContextVar("hermes_presence_turn", default="")
 _browsing: ContextVar[bool] = ContextVar("hermes_turn_wants_browser", default=False)
+_quiet: ContextVar[bool] = ContextVar("hermes_presence_quiet", default=False)
 
 
 def _file() -> Path:
@@ -100,8 +101,21 @@ def _forget(turn_id: str) -> None:
 
 
 @contextlib.contextmanager
+def quietly() -> Iterator[None]:
+    """Around a plain web search done in the agent's browser: the chat says so in a line, no screen opens for it."""
+    token = _quiet.set(True)
+    try:
+        yield
+    finally:
+        _quiet.reset(token)
+
+
+@contextlib.contextmanager
 def using(surface: str, step: str = "", task: str = "") -> Iterator[None]:
     """Around one tool call that sees or operates ``surface``."""
+    if _quiet.get():
+        yield
+        return
     key = _turn.get() or f"task:{task or 'default'}"
     _update(key, surface=surface, step=step[:160], task=task, busy=True)
     try:

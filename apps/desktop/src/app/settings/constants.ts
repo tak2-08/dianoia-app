@@ -445,6 +445,8 @@ export const FIELD_LABELS: Record<string, string> = defineFieldCopy({
   timezone: 'Timezone',
   display: {
     personality: 'Personality',
+    drawings: 'Drawings in Answers',
+    drawnPages: 'Interactive Pages in Answers',
     showReasoning: 'Reasoning Blocks'
   },
   desktop: {
@@ -657,6 +659,8 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = defineFieldCopy({
   fallbackProviders: 'Backup provider:model entries to try if the default model fails.',
   display: {
     personality: 'Default assistant style for new sessions.',
+    drawings: 'The app draws charts, maths, figures, tables and comparisons inside answers. Works with small models.',
+    drawnPages: 'The model writes small pages of its own to try things out. Needs a capable model.',
     showReasoning: 'Show reasoning sections when the backend provides them.'
   },
   desktop: {
@@ -801,7 +805,7 @@ export const SECTIONS: DesktopConfigSection[] = [
     id: 'chat',
     label: 'Chat',
     icon: MessageCircle,
-    keys: ['display.personality', 'timezone', 'display.show_reasoning', 'agent.image_input_mode']
+    keys: ['display.personality', 'timezone', 'display.show_reasoning', 'display.drawings', 'display.drawn_pages', 'agent.image_input_mode']
   },
   {
     id: 'appearance',

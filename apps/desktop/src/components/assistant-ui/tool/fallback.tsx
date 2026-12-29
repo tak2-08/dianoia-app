@@ -44,6 +44,7 @@ import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { GlyphSpinner } from '@/components/ui/glyph-spinner'
 import { ToolIcon } from '@/components/ui/tool-icon'
 import { useI18n } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { connectorCalls, mcpTargets } from '@/lib/connector-tools'
 import { PrettyLink, LinkifiedText as SharedLinkifiedText, urlSlugTitleLabel } from '@/lib/external-link'
 import { AlertCircle, CheckCircle2 } from '@/lib/icons'
@@ -65,6 +66,9 @@ import {
   setToolDisclosureOpen,
   type ToolViewMode
 } from '@/store/tool-view'
+
+import { webCall } from '../sources/model'
+import { SearchRow } from '../sources/search-row'
 
 import { isApprovalActivity, isCurrentTurnMessage } from './approval-activity'
 import { DrawerSummary, TOOL_DRAWER_HEIGHT_EASE, TOOL_DRAWER_HEIGHT_MS, ToolDrawerBody, useDrawerMotionInstant } from './drawer'
@@ -1584,5 +1588,11 @@ export const ToolFallback = ({
     type: 'tool-call'
   }
 
-  return <ToolEntry part={part} />
+  const recordView = useContext(ToolRecordViewContext)
+  const messageRunning = useAuiState(selectMessageRunning)
+  const showToolActivity = useStore($showToolActivity)
+  const search = isOwnBuild() && showToolActivity && !recordView && !isError ? webCall(part) : null
+
+  // A web search is told by the sites it found, not by its query and output.
+  return search ? <SearchRow call={search} fallback={<ToolEntry part={part} />} result={result} running={messageRunning && !interrupted} /> : <ToolEntry part={part} />
 }

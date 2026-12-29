@@ -119,6 +119,10 @@ def _resolve_extract_provider(backend: str):
     provider = _wsp_get_provider(backend) if backend else None
     if provider is not None and provider.supports_extract():
         return provider, None
+    from tools import web_read  # hermes-local: pages are read from this PC when nothing else can
+
+    if provider is not None and web_read.wanted.get():
+        return web_read.OwnReader(), None
     if provider is not None:
         return None, _extract_error_json(
             f"{provider.display_name} is a search-only backend and cannot extract URL content. "
@@ -127,6 +131,8 @@ def _resolve_extract_provider(backend: str):
     if backend and selection_exists("web"):
         return None, _extract_error_json(_strict_selection_error("extract", backend))
     provider = get_active_extract_provider()
+    if provider is None and web_read.wanted.get():
+        return web_read.OwnReader(), None
     if provider is None:
         fallback = "No web extract provider configured. Set web.extract_backend to " + _EXTRACT_BACKENDS_HINT
         return None, _extract_error_json(_no_provider_error("extract", fallback))

@@ -449,7 +449,9 @@ def make_tool_result_message(
     # Elision notice is appended to the RAW content first, THEN wrapped, so it sits inside
     # the untrusted block next to the data it describes — once, at construction (cache-safe).
     content = _redact_secret_source_content(content)
-    wrapped = _maybe_wrap_untrusted(name, _maybe_append_elision_notice(name, content))
+    from tools import web_cite  # hermes-local: numbers of web results become source marks in the app
+
+    wrapped = web_cite.after(name, _maybe_wrap_untrusted(name, _maybe_append_elision_notice(name, content)))
     message = stamp_message_timestamp({
         "role": "tool",
         "name": name,

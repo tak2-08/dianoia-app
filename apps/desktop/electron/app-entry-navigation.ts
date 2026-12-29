@@ -129,13 +129,14 @@ export function installAppEntryNavigationGuard(
 /**
  * A page the model wrote runs in a frame with no address of its own. Its policy
  * closes the network, which leaves going somewhere (the address itself can
- * carry text out), so such a frame stays on the page it was given.
+ * carry text out), so such a frame stays on the page it was given. Its address
+ * may have gained a fragment on the way (`location.hash = 'x'`).
  */
 export function installWrittenPageGuard(contents: {
   on(event: 'will-frame-navigate', listener: (event: FrameNavigationEventLike) => void): unknown
 }): void {
   contents.on('will-frame-navigate', event => {
-    if (!event.isMainFrame && event.frame?.url === 'about:srcdoc') {
+    if (!event.isMainFrame && /^about:srcdoc(?:[#?]|$)/.test(event.frame?.url ?? '')) {
       event.preventDefault()
     }
   })

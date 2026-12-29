@@ -8,7 +8,7 @@
   --chart-5: #e87ba4;
   --chart-6: #eda100;
   --chart-ink: #1d1d1f;
-  --chart-muted: #6e6e73;
+  --chart-muted: #606065;
   --chart-grid: #e8e8ec;
   --chart-surface: #ffffff;
 
@@ -143,8 +143,9 @@
 .chart-tip {
   position: absolute;
   z-index: 2;
+  width: max-content;
   min-width: 6rem;
-  max-width: 16rem;
+  max-width: min(16rem, 100%);
   padding: 0.5rem 0.625rem;
   border-radius: 10px;
   background: color-mix(in srgb, var(--chart-surface) 86%, transparent);
@@ -194,7 +195,7 @@
 .chart-sliders {
   display: grid;
   gap: 0.375rem 1.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
   margin-block-start: 0.625rem;
 }
 

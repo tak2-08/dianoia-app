@@ -88,16 +88,74 @@ The app also has a browser for you, apart from the agent's.
 - **Plan first**: let it write a plan and build only after you approve.
 - **Research**: it searches, cross-checks and writes a report with sources.
 
-### 8. Answers that draw
+### 8. Finds it on the web, and shows where
+
+A search that does not need the agent's browser stays quiet. Instead of a search screen you see "Searching the web…" and the
+sites it found as small pills.
+
+![Icons and titles of the sites found, as pills, while the agent searches](docs/dianoia/images/web-search.png)
+
+Sentences in the answer end with their source. Point at it or press it, and a card opens with the page's picture, title, date and
+summary.
+
+![A card with a page's picture and summary, opened from a source mark](docs/dianoia/images/source-card.png)
+
+| All sources at a glance | "Show me pictures" |
+|---|---|
+| ![The sources of an answer laid out with their pictures](docs/dianoia/images/sources.png) | ![Pictures of the pages found, under the answer](docs/dianoia/images/photos.png) |
+
+- **Sources**: the button under an answer lays out the pages it used and the others that were found.
+- **Asking what something looks like** shows the main pictures of the pages found under the answer.
+- **Small models too**: when a model cites nothing at all, the app compares the figures and words of each sentence with the pages
+  and adds the marks itself. The card says so. It is word matching, so it can be wrong; with too little to go on, no mark is added.
+- **Reading pages**: without a reading service set up, your PC reads web pages and PDFs itself, so no company in between learns
+  which pages you read. Addresses on your home network are refused.
+
+Pictures and summaries come straight from each site. Pages used in an answer are read ahead so that their cards open quickly.
+
+### 9. Answers that draw
+
+Charts, maths, figures, comparisons and experiments appear right in the answer. There are two ways, both on by default.
+
+| | Drawn by the app | Written by the model |
+|---|---|---|
+| What the model does | names a kind and gives the values | writes HTML and script |
+| Which model | small ones too | one that codes well |
+| Time | seconds | up to minutes |
+| What for | the kinds below | anything there is no kind for |
+
+![Gears, a cylinder, projectile motion, a surface, a triangle, a normal curve, a radar, sorting, a tangent, a flow chart, a Venn diagram and a comparison](docs/dianoia/images/drawings.png)
+
+| Field | Kinds |
+|---|---|
+| Maths | functions, equations of circles and lines, inequalities, polar and parametric curves, tangents and derivatives, integrals, unit circle, number line, fractions, vectors, matrix transforms |
+| Figures | triangles, polygons, circles and sectors, solids such as cylinders, cones and prisms, surfaces you can turn |
+| Data | bar, line, area, pie, scatter, histogram, box plot, radar, heat map, funnel, waterfall, gauge, normal and binomial distributions |
+| Overviews | tables, comparisons, pros and cons, quadrants, Venn diagrams, steps, timelines, flow charts, trees, cycles, schedules |
+| Experiments | projectile, pendulum, spring, waves, refraction, lenses, orbits, gears, dice, coins, sorting and searching step by step |
+| Try it | calculators with sliders, quizzes, flash cards |
+
+![A quadratic with sliders for its coefficients; roots and vertex follow](docs/dianoia/images/formula.png)
+
+- **Worked out by the app**: roots, extremes, crossings, areas and volumes are computed, and follow the sliders.
+- **Saving**: as a picture with its title and results (PNG) or a table (CSV); every drawing can be enlarged.
+- **Forgiving**: missing brackets and other field names are read. Where the meaning is unclear you get the reason, not a wrong drawing.
+- **Pages written by the model** run in a frame with no network and no access to the app. Ways out to other addresses are closed too;
+  one gap is known: deliberately hostile code could still send a signal through WebRTC. If a page fails, "Ask for a fix" sends the
+  error back to the model.
+- **Switches**: Settings > Chat turns each way off on its own.
+
+![The two switches in the settings](docs/dianoia/images/drawing-settings.png)
+
+We checked this with small models: Qwen3 4B and 1.7B, without a graphics card, each got 24 questions that call for a picture. All
+came out as drawings, in 2 to 20 seconds per answer. That means a drawing appeared, not that its content was right: the 1.7B model
+often got the facts of a timeline or a table of planets wrong.
 
 | | |
 |---|---|
-| ![A formula with sliders](docs/dianoia/images/formula.png) | ![Binary search, one step at a time](docs/dianoia/images/visual.png) |
-| ![A bar chart inside an answer](docs/dianoia/images/chart.png) | ![Files of an answer and the Markdown viewer](docs/dianoia/images/files.png) |
+| ![Binary search, one step at a time](docs/dianoia/images/visual.png) | ![Files of an answer and the Markdown viewer](docs/dianoia/images/files.png) |
 
-Charts, formulas with sliders and small interactive explanations appear right in the answer. Download the files it made one by
-one or all together; PDF and Markdown open beside the chat. Interactive explanations run in a frame with no network and no
-access to the app.
+Download the files an answer made one by one or all together; PDF and Markdown open beside the chat.
 
 ### Inherited from Hermes Agent
 
@@ -219,7 +277,8 @@ have not been tested with these changes.
 The first commit is Hermes Agent at `364f6582` without its `.github` folder; the commits after it are the changes. Internal names
 (`hermes` commands, `~/.hermes`) are unchanged so existing data keeps working.
 
-The pictures come from a clean demo profile. The sales figures, travel plan and demo library are made up. Text on the Wikipedia
+The pictures come from a clean demo profile. The sales figures, travel plan and demo library are made up. The space
+pictures are NASA's. Text on the Wikipedia
 screens is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its authors are listed in each
 article's history.
 

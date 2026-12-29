@@ -34,7 +34,9 @@ import { ErrorBoundary } from '@/components/error-boundary'
 import { useContributions } from '@/contrib'
 import { useMediaImage } from '@/hooks/use-media-image'
 import { detectArtifact } from '@/lib/artifact-detect'
+import { isOwnBuild } from '@/lib/brand'
 import { renderMediaTags } from '@/lib/chat-messages/parts'
+import { citationOf } from '@/lib/citations'
 import { ExternalLink, normalizeExternalUrl, PrettyLink } from '@/lib/external-link'
 import { handleExternalAnchorAuxClick, handleExternalAnchorClick } from '@/lib/external-open'
 import { parseGithubPrUrl } from '@/lib/github-pr-links'
@@ -53,6 +55,7 @@ import {
   validImageDimensions
 } from '@/lib/media'
 import { previewTargetFromMarkdownHref } from '@/lib/preview-targets'
+import { remarkKoreanEmphasis } from '@/lib/remark-korean-emphasis'
 import { remarkSoftBreaks } from '@/lib/remark-soft-breaks'
 import { remarkWrittenListNumbers } from '@/lib/remark-written-list-numbers'
 import { sessionRefFromMarkdownHref } from '@/lib/session-refs'
@@ -63,10 +66,12 @@ import { useForcedTextDirection } from '@/store/text-direction'
 
 import { ArtifactCard } from './artifact-card'
 import { SessionRefLink } from './directive-text'
-import { detectEmbed, extractAlert, MarkdownAlert, RichCodeBlock, UrlEmbed } from './embeds'
+import { detectEmbed, extractAlert, isDrawing, isPage, MarkdownAlert, RichCodeBlock, UrlEmbed } from './embeds'
 import { GithubPrLink } from './github-pr-link'
 import { LinearIssueLink } from './linear-issue-link'
 import { ResizableMarkdownTable, ResizableMarkdownTh } from './markdown-table'
+import { useSourceCopy } from './sources/copy'
+import { CitationMark, PictureSource, SourceLink, useMatchedCitations } from './sources/mark'
 import { ToolMediaSlot } from './tool-media-slot'
 import { paragraphPlainText, TranscriptDirectiveLeaf, useResolvedParagraph } from './transcript-directive'
 
@@ -92,6 +97,7 @@ const PLUGINS = { math: mathPlugin }
 const REMARK_PLUGINS = [
   ...Object.values(defaultRemarkPlugins),
   remarkTranscriptDirectives,
+  remarkKoreanEmphasis,
   remarkSoftBreaks,
   remarkWrittenListNumbers
 ]
@@ -180,6 +186,12 @@ function isPrivateNetworkHost(hostname: string): boolean {
  *  preview card, title fetch, session reference or foreground file resolution, no credential-bearing
  *  URL, and nothing on this machine or its network. The anchor carries only the sanitized address. */
 function PreviewOnlyMarkdownLink({ children, className, href }: ComponentProps<'a'>) {
+  const cited = citationOf(href)
+
+  if (cited) {
+    return cited.glued ? null : <span>[{children}]</span>
+  }
+
   let target: URL | null = null
 
   try {
@@ -283,7 +295,25 @@ function renderInternalMarkdownLink(href: string | undefined, children: ReactNod
   return sessionRef ? <SessionRefLink value={sessionRef} /> : null
 }
 
-function MarkdownLink({ children, className, href, ...props }: ComponentProps<'a'>) {
+function MarkdownLink(props: ComponentProps<'a'>) {
+  const cited = citationOf(props.href)
+
+  if (cited) {
+    return <CitationMark {...cited}>{props.children}</CitationMark>
+  }
+
+  const link = <PlainMarkdownLink {...props} />
+
+  return isOwnBuild() && /^https?:/i.test(props.href ?? '') ? (
+    <SourceLink fallback={link} href={props.href!} words={childrenToText(props.children)}>
+      {props.children}
+    </SourceLink>
+  ) : (
+    link
+  )
+}
+
+function PlainMarkdownLink({ children, className, href, ...props }: ComponentProps<'a'>) {
   const internalLink = renderInternalMarkdownLink(href, children)
 
   if (internalLink) {
@@ -428,6 +458,7 @@ function MarkdownImageContent({
   const image = useMediaImage(rawSrc, COLD_IMAGE_RATIO, validImageDimensions(width, height))
   const { open, openFailed } = useOpenMediaFile(rawSrc)
   const name = mediaName(rawSrc || String(alt || 'image'))
+  const { copy: sourceCopy } = useSourceCopy()
 
   if (!rawSrc) {
     return null
@@ -438,9 +469,9 @@ function MarkdownImageContent({
   if (image.failed) {
     return (
       <span className="my-2 block text-sm text-muted-foreground" data-slot="aui_markdown-image">
-        Couldn&apos;t load {name}.{' '}
+        {sourceCopy.imageFailed(name)}{' '}
         <button className="ref font-medium text-foreground" onClick={open} type="button">
-          Open image
+          {sourceCopy.imageOpen}
         </button>
         {openFailed && <OpenMediaFailedNote name={name} />}
       </span>
@@ -491,6 +522,7 @@ function MarkdownImageContent({
           Loading {name}...
         </span>
       )}
+      {image.src && isOwnBuild() && /^https?:/i.test(rawSrc) && <PictureSource alt={String(alt ?? '')} src={rawSrc} />}
     </span>
   )
 }
@@ -666,7 +698,9 @@ interface MarkdownCodeBlockProps extends SyntaxHighlighterProps {
 // which stays plain while streaming and highlights once the stream ends.
 function MarkdownCodeBlock({ artifacts, previewOnly, ...props }: MarkdownCodeBlockProps) {
   const streaming = useContext(MarkdownStreamingContext)
-  const artifact = artifacts ? detectArtifact(props.language, props.code) : null
+  // A long drawing is still a drawing, not a file to open beside the chat.
+  const drawn = isDrawing(props.language, props.code) || (isOwnBuild() && isPage(props.language, props.code))
+  const artifact = artifacts && !drawn ? detectArtifact(props.language, props.code) : null
 
   if (artifact) {
     return <ArtifactCard code={props.code} detection={artifact} streaming={streaming} />
@@ -702,7 +736,8 @@ function MarkdownTextSurface({
   // flush. Deferring the part here and republishing it below means the urgent
   // render sees an unchanged part and bails out; all text work (preprocess,
   // split, parse) runs only in the interruptible deferred render.
-  const { status, text } = useDeferredValue(useMessagePartText())
+  const { status, text: written } = useDeferredValue(useMessagePartText())
+  const text = useMatchedCitations(written, status.type !== 'running' && !scratchpad && !previewOnly)
   // List/quote boxes resolve from content under Auto (see the ul/ol/blockquote
   // notes below); an explicit choice replaces that vote rather than nesting it.
   const boxDir = textDirection ?? 'auto'

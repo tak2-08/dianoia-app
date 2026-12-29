@@ -38,6 +38,8 @@ const COPY: Record<BundledLocale, AgentSettingsLayoutCopy> = {
     rows: {
       'display.personality': ['Personality', 'The default style for new chats. You can still steer tone in any chat.'],
       'display.show_reasoning': ['Show reasoning', 'How the model’s thinking appears, when it shares it.'],
+      'display.drawings': ['Drawings in answers', 'The app draws charts, maths, figures, tables and comparisons. Works with small models.'],
+      'display.drawn_pages': ['Interactive pages in answers', 'The model writes small pages of its own to try things out. Needs a capable model.'],
       'memory.memory_enabled': ['Persistent memory', 'Save durable memories that help future chats.'],
       'memory.user_profile_enabled': ['User profile', 'Keep a compact profile of your preferences.'],
       'memory.provider': ['Memory provider', 'Where memories are stored.'],

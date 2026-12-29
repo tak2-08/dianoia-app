@@ -353,7 +353,7 @@ import { launchBuildIdentity } from './launch-build-identity'
 import { applyLaunchProfileOverride, parseLaunchProfile } from './launch-profile'
 import { createLaunchedProfileHost } from './launched-profile-host'
 import { purgeLegacyPortalCookiesOnce } from './legacy-portal-cookie-purge'
-import { fetchLinkTitle, resolveFaviconCached } from './link-metadata'
+import { fetchLinkTitle, resolveFaviconCached, resolvePageCardCached } from './link-metadata'
 import { CHROMIUM_LOG_FILENAME, enableLinuxCrashDiagnostics, linuxCrashDiagnostics } from './linux-crash-diagnostics'
 import {
   clearLinuxGpuBootMarker,
@@ -16090,6 +16090,8 @@ ipcMain.handle('hermes:setting:defaultProjectDir:pick', async () => {
 ipcMain.handle('hermes:fetchLinkTitle', (_event, url) => fetchLinkTitle(url))
 
 ipcMain.handle('hermes:resolveFavicon', (_event, url) => resolveFaviconCached(url))
+
+ipcMain.handle('hermes:resolvePageCard', (_event, url) => resolvePageCardCached(url))
 
 // Only the primary window shows the notice; a pop-out or helper window must not consume it.
 ipcMain.handle('hermes:crash-notice:take', event =>

@@ -1,0 +1,230 @@
+/* Drawings (draw/frame.tsx). They share the colours, table and slider look of chart.css; this adds the larger view, the
+   players and the parts boards are built from. Text never wears a series colour. */
+.draw {
+  --chart-good: #0b7a50;
+  --chart-bad: #c8372d;
+  --chart-soft: color-mix(in srgb, var(--chart-ink) 5%, var(--chart-surface));
+  --chart-line: color-mix(in srgb, var(--chart-ink) 14%, transparent);
+
+  line-height: 1.5;
+}
+
+:root.dark .draw {
+  --chart-good: #3fc48b;
+  --chart-bad: #ff8a80;
+}
+
+.draw :is(p, ul, ol) {
+  margin: 0;
+}
+
+.draw-body {
+  position: relative;
+  min-width: 0;
+}
+
+.draw-controls {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.625rem;
+}
+
+.draw-controls .chart-sliders {
+  margin: 0;
+}
+
+.draw-slider {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.draw-slider .chart-param {
+  display: block;
+  max-width: 11rem;
+  flex-shrink: 0;
+  font-family: inherit;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.draw-play,
+.draw-player button {
+  display: grid;
+  width: 1.625rem;
+  height: 1.625rem;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chart-ink) 8%, transparent);
+  color: var(--chart-ink);
+  cursor: pointer;
+  place-items: center;
+}
+
+.draw-player button {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+:is(.draw-play, .draw-player button):hover {
+  background: color-mix(in srgb, var(--chart-ink) 16%, transparent);
+}
+
+.draw-play[aria-pressed='true'] {
+  background: var(--chart-1);
+  color: #1d1d1f;
+}
+
+.draw-player button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.draw-player {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.draw-player input {
+  min-width: 4rem;
+  flex: 1;
+  accent-color: var(--chart-1);
+}
+
+.draw-player output,
+.draw-slider output {
+  min-width: 3rem;
+  color: var(--chart-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.draw-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-block-start: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--chart-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.draw-summary b {
+  font-weight: 600;
+}
+
+.draw .draw-note {
+  margin-block-start: 0.5rem;
+  color: var(--chart-muted);
+  font-size: 0.75rem;
+}
+
+/* Lifted to the top layer by the popover API. */
+.draw[popover] {
+  position: fixed;
+  width: min(72rem, 94vw);
+  max-height: 92vh;
+  margin: auto;
+  border: 0;
+  inset: 0;
+  overflow: auto;
+}
+
+.draw[popover]::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.draw-failed {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.draw-failed pre {
+  max-height: 14rem;
+  margin: 0;
+  overflow: auto;
+  padding: 0.625rem 0.75rem;
+  border-radius: 8px;
+  background: var(--chart-soft);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+
+.draw-failed-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.draw-button {
+  padding: 0.3125rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chart-ink) 9%, transparent);
+  color: var(--chart-ink);
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.draw-button:hover {
+  background: color-mix(in srgb, var(--chart-ink) 16%, transparent);
+}
+
+.draw-button.draw-main {
+  background: var(--chart-1);
+  color: #1d1d1f;
+  font-weight: 600;
+}
+
+.draw :is(button, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--chart-1);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw * {
+    transition: none !important;
+  }
+}
+
+/* The browser's own slider turns its track black beside a bright accent. */
+.draw input[type='range'] {
+  min-width: 4rem;
+  height: 1.5rem;
+  flex: 1;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(to right, var(--chart-1) var(--at, 0%), color-mix(in srgb, var(--chart-ink) 16%, transparent) 0) center / 100% 4px no-repeat;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.draw input[type='range']::-webkit-slider-thumb {
+  width: 1rem;
+  height: 1rem;
+  appearance: none;
+  border: 2px solid var(--chart-surface);
+  border-radius: 999px;
+  background: var(--chart-1);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--chart-ink) 14%, transparent);
+}
+
+.draw input[type='range']::-moz-range-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--chart-surface);
+  border-radius: 999px;
+  background: var(--chart-1);
+}
+
+.draw .draw-zoom {
+  top: 0.25rem;
+  right: 0.25rem;
+  bottom: auto;
+}

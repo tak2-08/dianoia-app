@@ -1035,11 +1035,15 @@ def _collect_pre_llm_call_context(
 
             if _note := playbooks.advice(original_user_message):
                 _ctx_parts.append(_note)
+        # hermes-local: only the app draws source marks (tools/web_cite.py).
+        from tools import web_cite
+
+        web_cite.shown(getattr(agent, "platform", None) == "desktop", original_user_message)
         # hermes-local: how the app draws what this message asks to see (agent/pictures.py).
         if isinstance(original_user_message, str) and getattr(agent, "platform", None) == "desktop":
             from agent import pictures
 
-            if _picture := pictures.note(original_user_message):
+            if _picture := web_cite.pictures_note(original_user_message) or pictures.note(original_user_message, *pictures.switches()):
                 _ctx_parts.append(_picture)
         return "\n\n".join(_ctx_parts)
     except Exception as exc:

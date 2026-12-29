@@ -583,6 +583,8 @@ declare global {
       /** A site's icon as a data URL, or '' when it has none we can read.
        *  Resolved and cached in the main process (electron/favicon.ts). */
       resolveFavicon?: (url: string) => Promise<string>
+      /** A page's own picture, summary and date for a source card (electron/page-card.ts); empty fields when unread. */
+      resolvePageCard?: (url: string) => Promise<{ description: string; image: string; published: string; site: string; title: string }>
       sanitizeWorkspaceCwd: (cwd?: null | string) => Promise<{ cwd: string; sanitized: boolean }>
       settings: {
         getDefaultProjectDir: () => Promise<{ defaultLabel: string; dir: null | string; resolvedCwd: string }>

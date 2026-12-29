@@ -1,4 +1,5 @@
 import { translateNow } from '@/i18n'
+import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { summarizeShellCommand } from '@/lib/summarize-command'
 import { firstStringField } from '@/lib/text'
 
@@ -62,6 +63,36 @@ const CATEGORY_COPY: Record<RunCategory, { noun: [string, string]; past: string;
   search: { noun: ['query', 'queries'], past: 'Searched', present: 'Searching' }
 }
 
+// Korean puts the thing first and the verb last.
+const KOREAN: Record<RunCategory, { count: string; past: string; present: string }> = {
+  analyze: { count: '이미지 $개', past: '분석함', present: '분석 중' },
+  browse: { count: '페이지 $개', past: '열었음', present: '여는 중' },
+  delegate: { count: '작업 $개', past: '맡김', present: '맡기는 중' },
+  edit: { count: '파일 $개', past: '편집함', present: '편집 중' },
+  explore: { count: '파일 $개', past: '살펴봄', present: '살펴보는 중' },
+  interact: { count: '브라우저 동작 $개', past: '실행함', present: '실행 중' },
+  other: { count: '도구 $개', past: '사용함', present: '사용 중' },
+  read: { count: '페이지 $개', past: '읽음', present: '읽는 중' },
+  run: { count: '명령 $개', past: '실행함', present: '실행 중' },
+  search: { count: '검색 $번', past: '완료', present: '하는 중' }
+}
+
+// Before the call names what it works on.
+const KOREAN_NOW: Record<RunCategory, string> = {
+  analyze: '이미지 분석 중',
+  browse: '페이지 여는 중',
+  delegate: '작업 맡기는 중',
+  edit: '파일 편집 중',
+  explore: '파일 살펴보는 중',
+  interact: '브라우저 조작 중',
+  other: '도구 사용 중',
+  read: '페이지 읽는 중',
+  run: '명령 실행 중',
+  search: '검색 중'
+}
+
+const inKorean = () => getRuntimeI18nLocale() === 'ko'
+
 // Routed by name so a web search never counts as an explored file (#123085).
 // Browser tools other than navigation are interaction, not page loads: a
 // screenshot or a click fetches nothing, so they must not be counted as pages.
@@ -116,7 +147,9 @@ export function toolPresentVerb(toolName: string): string {
     return translateNow('assistant.tool.skillActivity.loading')
   }
 
-  return CATEGORY_COPY[toolCategory(toolName)].present
+  const category = toolCategory(toolName)
+
+  return inKorean() ? KOREAN_NOW[category] : CATEGORY_COPY[category].present
 }
 
 /** The thing a tool acted on, as the header should name it. */
@@ -162,6 +195,12 @@ function clause(category: RunCategory, tools: ToolCallLike[], live: boolean): st
   const verb = live ? copy.present : copy.past
   const count = tools.reduce((sum, tool) => sum + unitCount(tool), 0)
   const target = count === 1 && category !== 'interact' ? toolTarget(tools[0]) : ''
+
+  if (inKorean()) {
+    const korean = KOREAN[category]
+
+    return `${target && (live || category !== 'run') ? target : korean.count.replace('$', String(count))} ${live ? korean.present : korean.past}`
+  }
 
   if (target && (live || category !== 'run')) {
     return `${verb} ${target}`

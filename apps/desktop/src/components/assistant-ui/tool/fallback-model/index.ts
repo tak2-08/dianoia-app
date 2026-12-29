@@ -12,6 +12,7 @@ import { extractToolErrorMessage, formatToolResultSummary } from '@/lib/tool-res
 
 import { skillActivityTitle } from '../skill-activity'
 
+import { browserActTitle } from './browser-act-title'
 import {
   browserExecStepLabel,
   compactPreview,
@@ -36,7 +37,6 @@ import type {
   ToolTone,
   ToolView
 } from './types'
-import { browserActTitle } from './browser-act-title'
 
 export * from './format'
 export * from './targets'

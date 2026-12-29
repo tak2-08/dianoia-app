@@ -1,0 +1,354 @@
+/* Marks, cards and search pills: one shape (a quiet capsule with the site's icon), whatever they stand for. */
+.source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  max-width: 13rem;
+  height: 1.75rem;
+  padding: 0 0.7rem 0 0.45rem;
+  border: 1px solid var(--ui-stroke-tertiary);
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+
+.source-pill:hover,
+.source-pill[data-state='open'] {
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  color: var(--foreground);
+}
+
+.source-pill:focus-visible,
+.source-mark:focus-visible,
+.source-tile:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.source-pill-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+
+.source-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  min-width: 14px;
+  min-height: 14px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+/* Pictures in an answer's text have margins and a corner radius of their own. */
+:is(.source-icon, .source-shot) img {
+  margin: 0 !important;
+  max-width: none;
+  border-radius: 0;
+}
+
+/* In running text: small enough not to push the lines apart. */
+.source-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  max-width: 11rem;
+  height: 1.45em;
+  margin: 0 0.15em;
+  padding: 0 0.6em 0 0.4em;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: var(--ui-text-secondary);
+  font: inherit;
+  font-size: 0.72em;
+  font-weight: 450;
+  line-height: 1;
+  vertical-align: 0.12em;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+
+.source-mark:hover,
+.source-mark[data-state='open'] {
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+  color: var(--foreground);
+}
+
+.source-card {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+}
+
+.source-picture {
+  position: relative;
+  aspect-ratio: 1.91;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.source-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: source-in 220ms ease-out;
+}
+
+.source-picture[data-whole] {
+  aspect-ratio: auto;
+}
+
+.source-picture[data-whole] img {
+  height: auto;
+  max-height: 22rem;
+  object-fit: contain;
+}
+
+.source-picture[data-waiting]::after,
+.source-pill[data-waiting]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, currentColor 9%, transparent) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: source-wait 1.4s linear infinite;
+}
+
+.source-words {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.source-from {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  color: var(--ui-text-secondary);
+  font-size: 0.75rem;
+}
+
+.source-from > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.source-about {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  color: var(--ui-text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.source-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  gap: 0.85rem;
+}
+
+.source-tile {
+  align-content: start;
+  padding: 0;
+  border: 1px solid var(--ui-stroke-tertiary);
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 3%, transparent);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color 140ms,
+    border-color 140ms;
+}
+
+.source-tile:hover {
+  border-color: var(--ui-text-tertiary);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.source-tile .source-about {
+  -webkit-line-clamp: 4;
+}
+
+/* Pictures side by side, all of one height. */
+.source-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.source-shot {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  max-width: 18rem;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  cursor: pointer;
+}
+
+.source-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 240ms ease-out;
+  animation: source-in 220ms ease-out;
+}
+
+.source-shot:hover img {
+  transform: scale(1.035);
+}
+
+.source-shot:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.source-shot-from {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1.4rem 0.6rem 0.5rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.72));
+  color: #fff;
+  font-size: 0.72rem;
+}
+
+.source-search {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.1rem 0;
+}
+
+.source-search-line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  color: var(--conversation-scaffold-text);
+  font-size: var(--conversation-tool-font-size, 0.8125rem);
+}
+
+.source-search-line > svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+}
+
+.source-search-query {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ui-text-tertiary);
+}
+
+.source-busy {
+  flex: none;
+  background: linear-gradient(100deg, var(--ui-text-tertiary) 35%, var(--foreground) 50%, var(--ui-text-tertiary) 65%);
+  background-size: 220% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: source-wait 1.8s linear infinite;
+}
+
+.source-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.source-pills > .source-pill {
+  position: relative;
+  animation: source-in 260ms ease-out backwards;
+  animation-delay: calc(var(--at, 0) * 45ms);
+}
+
+.source-pill[data-waiting] {
+  overflow: hidden;
+  cursor: default;
+}
+
+.source-stack {
+  display: inline-flex;
+}
+
+.source-stack > .source-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2px solid var(--background);
+  border-radius: 999px;
+  background: var(--background);
+}
+
+.source-stack > .source-icon + .source-icon {
+  margin-inline-start: -0.35rem;
+}
+
+@keyframes source-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@keyframes source-wait {
+  from {
+    background-position: 120% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-picture img,
+  .source-pills > .source-pill,
+  .source-picture[data-waiting]::after,
+  .source-pill[data-waiting]::after {
+    animation: none;
+  }
+
+  .source-busy {
+    background: none;
+    color: var(--ui-text-secondary);
+    animation: none;
+  }
+}

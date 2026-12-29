@@ -54,9 +54,9 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { CopyButton } from '@/components/ui/copy-button'
 import { SquareAlertIcon } from '@/components/ui/square-alert'
-import { isOwnBuild } from '@/lib/brand'
 import { useI18n } from '@/i18n'
 import type { Translations } from '@/i18n/types'
+import { isOwnBuild } from '@/lib/brand'
 import { branchableAt } from '@/lib/chat-messages'
 import {
   ERROR_SETUP_GUIDE_URLS,

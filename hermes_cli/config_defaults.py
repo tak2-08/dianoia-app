@@ -833,6 +833,9 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "program_status": True, "program_resume": True,  # OSC 7501 status & OSC 7577 resume reports
         # Stream reasoning live before the response; otherwise thinking models show a bare spinner.
         "show_reasoning": True,
+        # hermes-local: pictures in answers (agent/pictures.py). drawings = the app draws charts, maths, figures and boards
+        # from a short block; drawn_pages = small interactive pages the model writes itself.
+        "drawings": True, "drawn_pages": True,
         # Post-response "Reasoning" recap collapses to 10 lines; true prints it all (live streaming
         # is always full).
         "reasoning_full": False,

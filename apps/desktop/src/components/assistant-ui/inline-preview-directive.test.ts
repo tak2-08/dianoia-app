@@ -10,6 +10,7 @@ import {
   intentAckMessage,
   intentScript,
   MAX_INTENT_LENGTH,
+  steadyHeights,
   themePrelude,
   withInlineChrome
 } from './inline-preview-directive'
@@ -55,6 +56,16 @@ describe('withInlineChrome', () => {
     expect(framed).toContain('<h1>fragment</h1>')
     expect(framed).toContain('postMessage')
   })
+})
+
+describe('steadyHeights', () => {
+  it.each([
+    ['<style>.c{min-height:100vh}</style>', '<style>.c{min-height:280px}</style>'],
+    ['<style media="all">a{height:calc(50.5dvh + 4px)}</style>', '<style media="all">a{height:calc(141.4px + 4px)}</style>'],
+    ['<div style="min-height: calc(100vh + 40px)">100vh</div>', '<div style="min-height: calc(280px + 40px)">100vh</div>'],
+    ['<script>const a = "100vh"</script><p>100vh</p>', '<script>const a = "100vh"</script><p>100vh</p>'],
+    ['<style>.x100vh{width:50vw}</style>', '<style>.x100vh{width:50vw}</style>']
+  ])('%s', (page, wanted) => expect(steadyHeights(page, 280)).toBe(wanted))
 })
 
 describe('themePrelude', () => {

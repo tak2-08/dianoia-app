@@ -1,0 +1,242 @@
+{
+  "quiz": [
+    "{\"type\":\"quiz\",\"title\":\"\",\"questions\":[{\"q\":\"물의 끓는점은?\",\"options\":[\"50도\",\"100도\",\"150도\"],\"answer\":\"100도\",\"why\":\"1기압에서 100도에 끓습니다.\"}]}",
+    "{\"type\":\"quiz\",\"title\":\"\",\"questions\":[{\"q\":\"When does water boil?\",\"options\":[\"50 °C\",\"100 °C\",\"150 °C\"],\"answer\":\"100 °C\",\"why\":\"At normal pressure.\"}]}"
+  ],
+  "cards": [
+    "{\"type\":\"cards\",\"title\":\"\",\"cards\":[[\"apple\",\"사과\"],[\"book\",\"책\"]]}",
+    "{\"type\":\"cards\",\"title\":\"\",\"cards\":[[\"apple\",\"manzana\"],[\"book\",\"libro\"]]}"
+  ],
+  "proscons": [
+    "{\"type\":\"proscons\",\"title\":\"\",\"pros\":[\"조용함\",\"관리가 쉬움\"],\"cons\":[\"가격이 높음\",\"무거움\"]}",
+    "{\"type\":\"proscons\",\"title\":\"\",\"pros\":[\"quiet\",\"easy to clean\"],\"cons\":[\"expensive\",\"heavy\"]}"
+  ],
+  "venn": [
+    "{\"type\":\"venn\",\"title\":\"\",\"sets\":[\"고양이\",\"강아지\"],\"only\":[[\"독립적\",\"발톱을 숨김\"],[\"산책을 좋아함\"]],\"both\":[\"네 발\",\"반려동물\"]}",
+    "{\"type\":\"venn\",\"title\":\"\",\"sets\":[\"Cats\",\"Dogs\"],\"only\":[[\"independent\",\"hide claws\"],[\"love walks\"]],\"both\":[\"four legs\",\"pets\"]}"
+  ],
+  "timeline": [
+    "{\"type\":\"timeline\",\"title\":\"\",\"events\":[[\"1969\",\"달 착륙\",\"아폴로 11호가 달에 내림\"],[\"1981\",\"우주 왕복선\",\"컬럼비아호 첫 비행\"]]}",
+    "{\"type\":\"timeline\",\"title\":\"\",\"events\":[[\"1969\",\"Moon landing\",\"Apollo 11 lands on the Moon\"],[\"1981\",\"Space shuttle\",\"First flight of Columbia\"]]}"
+  ],
+  "schedule": [
+    "{\"type\":\"schedule\",\"title\":\"\",\"tasks\":[[\"설계\",0,3],[\"개발\",3,10],[\"시험\",9,12]],\"unit\":\"일\"}",
+    "{\"type\":\"schedule\",\"title\":\"\",\"tasks\":[[\"Design\",0,3],[\"Build\",3,10],[\"Test\",9,12]],\"unit\":\"days\"}"
+  ],
+  "gauge": [
+    "{\"type\":\"gauge\",\"title\":\"\",\"value\":72,\"max\":100,\"unit\":\"점\"}",
+    "{\"type\":\"gauge\",\"title\":\"\",\"value\":72,\"max\":100,\"unit\":\"%\"}"
+  ],
+  "stat": [
+    "{\"type\":\"stat\",\"title\":\"\",\"items\":[{\"name\":\"매출\",\"value\":\"1.2억\",\"change\":\"+8%\"},{\"name\":\"방문자\",\"value\":\"3,400\",\"change\":\"-2%\"}]}",
+    "{\"type\":\"stat\",\"title\":\"\",\"items\":[{\"name\":\"Sales\",\"value\":\"$1.2M\",\"change\":\"+8%\"},{\"name\":\"Visitors\",\"value\":\"3,400\",\"change\":\"-2%\"}]}"
+  ],
+  "histogram": [
+    "{\"type\":\"histogram\",\"title\":\"\",\"data\":[55,62,68,71]}"
+  ],
+  "box": [
+    "{\"type\":\"box\",\"title\":\"\",\"series\":[{\"name\":\"A\",\"data\":[55,62,80]},{\"name\":\"B\",\"data\":[48,70,91]}]}"
+  ],
+  "radar": [
+    "{\"type\":\"radar\",\"title\":\"\",\"x\":[\"힘\",\"속도\",\"방어\"],\"series\":[{\"name\":\"곰\",\"data\":[9,5,8]},{\"name\":\"여우\",\"data\":[3,8,4]}],\"max\":10}",
+    "{\"type\":\"radar\",\"title\":\"\",\"x\":[\"power\",\"speed\",\"defence\"],\"series\":[{\"name\":\"A\",\"data\":[9,5,8]},{\"name\":\"B\",\"data\":[3,6,4]}],\"max\":10}"
+  ],
+  "heatmap": [
+    "{\"type\":\"heatmap\",\"title\":\"\",\"x\":[\"월\",\"화\"],\"y\":[\"오전\",\"오후\"],\"data\":[[1,5],[3,2]]}",
+    "{\"type\":\"heatmap\",\"title\":\"\",\"x\":[\"Mon\",\"Tue\"],\"y\":[\"am\",\"pm\"],\"data\":[[1,5],[3,2]]}"
+  ],
+  "funnel": [
+    "{\"type\":\"funnel\",\"title\":\"\",\"x\":[\"방문\",\"가입\",\"구매\"],\"data\":[1000,300,90]}",
+    "{\"type\":\"funnel\",\"title\":\"\",\"x\":[\"visit\",\"sign up\",\"buy\"],\"data\":[1000,300,90]}"
+  ],
+  "waterfall": [
+    "{\"type\":\"waterfall\",\"title\":\"\",\"x\":[\"매출\",\"원가\",\"인건비\"],\"data\":[100,-40,-25]}",
+    "{\"type\":\"waterfall\",\"title\":\"\",\"x\":[\"sales\",\"cost\",\"wages\"],\"data\":[100,-40,-25]}"
+  ],
+  "quadrant": [
+    "{\"type\":\"quadrant\",\"title\":\"\",\"x\":[\"쉬움\",\"어려움\"],\"y\":[\"효과 작음\",\"효과 큼\"],\"items\":[[\"자동화\",0.3,0.9],[\"새 디자인\",0.8,0.4]]}",
+    "{\"type\":\"quadrant\",\"title\":\"\",\"x\":[\"easy\",\"hard\"],\"y\":[\"low effect\",\"high effect\"],\"items\":[[\"Automation\",0.3,0.9],[\"Redesign\",0.8,0.4]]}"
+  ],
+  "tree": [
+    "{\"type\":\"tree\",\"title\":\"\",\"root\":\"동물\",\"children\":[{\"name\":\"척추동물\",\"children\":[\"포유류\",\"조류\"]},{\"name\":\"무척추동물\",\"children\":[\"곤충\"]}]}",
+    "{\"type\":\"tree\",\"title\":\"\",\"root\":\"Animals\",\"children\":[{\"name\":\"Vertebrates\",\"children\":[\"Mammals\",\"Birds\"]},{\"name\":\"Invertebrates\",\"children\":[\"Insects\"]}]}"
+  ],
+  "flow": [
+    "{\"type\":\"flow\",\"title\":\"\",\"links\":[\"주문 -> 결제\",\"결제 -> 포장: 승인\",\"결제 -> 취소: 실패\",\"포장 -> 배송\"]}",
+    "{\"type\":\"flow\",\"title\":\"\",\"links\":[\"Order -> Pay\",\"Pay -> Pack: approved\",\"Pay -> Cancel: failed\",\"Pack -> Ship\"]}"
+  ],
+  "unitcircle": [
+    "{\"type\":\"unitcircle\",\"angle\":30}"
+  ],
+  "numberline": [
+    "{\"type\":\"numberline\",\"title\":\"\",\"points\":[[2,\"A\"]],\"ranges\":[\"x>=2\",\"-3<x<1\"]}"
+  ],
+  "transform": [
+    "{\"type\":\"transform\",\"matrix\":[[1,1],[0,1]]}"
+  ],
+  "binomial": [
+    "{\"type\":\"binomial\",\"n\":[10,1,50],\"p\":[0.5,0,1]}"
+  ],
+  "normal": [
+    "{\"type\":\"normal\",\"mean\":[0,-5,5],\"sd\":[1,0.2,3],\"area\":[-1,1]}"
+  ],
+  "sort": [
+    "{\"type\":\"sort\",\"data\":[5,2,9,1,7,3],\"method\":\"bubble\"}"
+  ],
+  "search": [
+    "{\"type\":\"search\",\"data\":[3,8,15,22,27,31,40],\"target\":27,\"method\":\"binary\"}"
+  ],
+  "projectile": [
+    "{\"type\":\"projectile\",\"speed\":[20,1,50],\"angle\":[45,0,90]}"
+  ],
+  "pendulum": [
+    "{\"type\":\"pendulum\",\"length\":[1,0.2,3],\"angle\":[20,1,80]}"
+  ],
+  "spring": [
+    "{\"type\":\"spring\",\"mass\":[1,0.1,5],\"k\":[10,1,50]}"
+  ],
+  "refraction": [
+    "{\"type\":\"refraction\",\"angle\":[40,0,89],\"n1\":[1,1,2.5],\"n2\":[1.5,1,2.5]}"
+  ],
+  "lens": [
+    "{\"type\":\"lens\",\"f\":[10,-20,20],\"distance\":[25,1,60]}"
+  ],
+  "gears": [
+    "{\"type\":\"gears\",\"teeth1\":[16,6,40],\"teeth2\":[32,6,40],\"rpm\":[10,1,60]}"
+  ],
+  "orbit": [
+    "{\"type\":\"orbit\",\"eccentricity\":[0.4,0,0.8]}"
+  ],
+  "wave": [
+    "{\"type\":\"wave\",\"amplitude\":[1,0,2],\"wavelength\":[2,0.5,5],\"speed\":[1,0,3]}"
+  ],
+  "dice": [
+    "{\"type\":\"dice\",\"count\":2}"
+  ],
+  "coin": [
+    "{\"type\":\"coin\"}"
+  ],
+  "surface": [
+    "{\"type\":\"surface\",\"title\":\"\",\"expr\":\"sin(x)*cos(y)\",\"domain\":[-4,4]}"
+  ],
+  "cylinder": [
+    "{\"type\":\"cylinder\",\"r\":[3,1,8],\"h\":[5,1,10]}"
+  ],
+  "triangle": [
+    "{\"type\":\"triangle\",\"title\":\"\",\"sides\":[3,4,5]}"
+  ],
+  "circle": [
+    "{\"type\":\"circle\",\"title\":\"\",\"radius\":[5,1,10]}"
+  ],
+  "polygon": [
+    "{\"type\":\"polygon\",\"title\":\"\",\"sides\":6,\"side\":2}"
+  ],
+  "rectangle": [
+    "{\"type\":\"rectangle\",\"title\":\"\",\"width\":[6,1,10],\"height\":[4,1,10]}"
+  ],
+  "geometry": [
+    "{\"type\":\"geometry\",\"title\":\"\",\"shapes\":[{\"circle\":[0,0],\"r\":3},{\"polygon\":[[0,0],[4,0],[0,3]],\"labels\":[\"A\",\"B\",\"C\"]},{\"point\":[1,2],\"label\":\"P\"}]}"
+  ],
+  "vectors": [
+    "{\"type\":\"vectors\",\"title\":\"\",\"vectors\":[[3,1],[1,2]],\"labels\":[\"a\",\"b\"],\"sum\":true}"
+  ],
+  "fraction": [
+    "{\"type\":\"fraction\",\"title\":\"\",\"values\":[\"1/2\",\"1/3\",\"3/4\"]}"
+  ],
+  "integral": [
+    "{\"type\":\"function\",\"title\":\"\",\"series\":[\"x^2\"],\"area\":[0,2],\"riemann\":8}"
+  ],
+  "tangent": [
+    "{\"type\":\"function\",\"title\":\"\",\"series\":[\"x^3-3*x\"],\"tangent\":1}"
+  ],
+  "equation": [
+    "{\"type\":\"function\",\"title\":\"\",\"series\":[\"x^2+y^2=25\",\"y=x+1\"]}"
+  ],
+  "function": [
+    "{\"type\":\"function\",\"title\":\"\",\"series\":[\"a*x^2+b\"],\"params\":{\"a\":[1,-3,3],\"b\":[0,-5,5]}}"
+  ],
+  "calc": [
+    "{\"type\":\"calc\",\"title\":\"옴의 법칙\",\"params\":{\"V\":[12,0,24,\"전압 V\"],\"R\":[6,1,50,\"저항 Ω\"]},\"results\":{\"I\":\"V/R\"},\"units\":{\"I\":\"A\"}}",
+    "{\"type\":\"calc\",\"title\":\"Ohm's law\",\"params\":{\"V\":[12,0,24,\"Voltage V\"],\"R\":[6,1,50,\"Resistance Ω\"]},\"results\":{\"I\":\"V/R\"},\"units\":{\"I\":\"A\"}}"
+  ],
+  "cycle": [
+    "{\"type\":\"cycle\",\"title\":\"\",\"steps\":[[\"알\",\"잎에 붙어 있음\"],[\"애벌레\",\"잎을 먹고 자람\"],[\"번데기\",\"몸이 바뀜\"],[\"나비\",\"알을 낳음\"]]}",
+    "{\"type\":\"cycle\",\"title\":\"\",\"steps\":[[\"Egg\",\"on a leaf\"],[\"Caterpillar\",\"eats and grows\"],[\"Chrysalis\",\"changes\"],[\"Butterfly\",\"lays eggs\"]]}"
+  ],
+  "pie": [
+    "{\"type\":\"pie\",\"title\":\"\",\"data\":{\"식비\":60,\"주거\":90,\"교통\":20},\"unit\":\"만원\"}",
+    "{\"type\":\"pie\",\"title\":\"\",\"data\":{\"food\":60,\"rent\":90,\"travel\":20},\"unit\":\"$\"}"
+  ],
+  "scatter": [
+    "{\"type\":\"scatter\",\"title\":\"\",\"xLabel\":\"키\",\"yLabel\":\"몸무게\",\"data\":[[160,55],[172,68],[181,80]]}",
+    "{\"type\":\"scatter\",\"title\":\"\",\"xLabel\":\"height\",\"yLabel\":\"weight\",\"data\":[[160,55],[172,68],[181,80]]}"
+  ],
+  "line": [
+    "{\"type\":\"line\",\"title\":\"\",\"x\":[\"1월\",\"2월\",\"3월\"],\"series\":[{\"name\":\"본점\",\"data\":[3,5,4]},{\"name\":\"분점\",\"data\":[2,3,6]}],\"unit\":\"만원\"}",
+    "{\"type\":\"line\",\"title\":\"\",\"x\":[\"Jan\",\"Feb\",\"Mar\"],\"series\":[{\"name\":\"A\",\"data\":[3,5,4]},{\"name\":\"B\",\"data\":[2,3,6]}],\"unit\":\"\"}"
+  ],
+  "bar": [
+    "{\"type\":\"bar\",\"title\":\"\",\"x\":[\"사과\",\"배\",\"감\"],\"series\":[{\"name\":\"\",\"data\":[3,5,4]}],\"unit\":\"개\"}",
+    "{\"type\":\"bar\",\"title\":\"\",\"x\":[\"A\",\"B\",\"C\"],\"series\":[{\"name\":\"\",\"data\":[3,5,4]}],\"unit\":\"\"}"
+  ],
+  "table": [
+    "{\"type\":\"table\",\"title\":\"\",\"columns\":[\"산\",\"높이(m)\"],\"rows\":[[\"한라산\",1947],[\"지리산\",1915],[\"설악산\",1708]]}",
+    "{\"type\":\"table\",\"title\":\"\",\"columns\":[\"mountain\",\"height (m)\"],\"rows\":[[\"Everest\",8849],[\"K2\",8611],[\"Lhotse\",8516]]}"
+  ],
+  "compare": [
+    "{\"type\":\"compare\",\"title\":\"\",\"items\":[\"버스\",\"지하철\"],\"rows\":[[\"요금\",\"1,500원\",\"1,400원\"],[\"교통 체증\",\"있음\",\"없음\"],[\"노선\",\"많음\",\"보통\"]]}",
+    "{\"type\":\"compare\",\"title\":\"\",\"items\":[\"Bus\",\"Subway\"],\"rows\":[[\"fare\",\"$2.50\",\"$2.90\"],[\"traffic jams\",\"yes\",\"no\"],[\"routes\",\"many\",\"some\"]]}"
+  ],
+  "steps": [
+    "{\"type\":\"steps\",\"title\":\"\",\"steps\":[[\"물 끓이기\",\"냄비에 물 500ml\"],[\"면 넣기\",\"4분 동안\"]]}",
+    "{\"type\":\"steps\",\"title\":\"\",\"steps\":[[\"Boil water\",\"500 ml in a pot\"],[\"Add noodles\",\"for 4 minutes\"]]}"
+  ],
+  "area": [
+    "{\"type\":\"area\",\"title\":\"\",\"x\":[\"1월\",\"2월\",\"3월\"],\"series\":[{\"name\":\"\",\"data\":[3,5,4]}],\"unit\":\"\"}"
+  ],
+  "donut": [
+    "{\"type\":\"donut\",\"title\":\"\",\"data\":{\"식비\":60,\"주거\":90,\"교통\":20},\"unit\":\"\"}"
+  ],
+  "bubble": [
+    "{\"type\":\"bubble\",\"title\":\"\",\"data\":[[160,55,3],[172,68,5],[181,80,8]]}"
+  ],
+  "cube": [
+    "{\"type\":\"cube\",\"a\":[3,1,8]}"
+  ],
+  "cuboid": [
+    "{\"type\":\"cuboid\",\"a\":[4,1,8],\"b\":[3,1,8],\"c\":[2,1,8]}"
+  ],
+  "cone": [
+    "{\"type\":\"cone\",\"r\":[3,1,8],\"h\":[5,1,10]}"
+  ],
+  "sphere": [
+    "{\"type\":\"sphere\",\"r\":[3,1,8]}"
+  ],
+  "pyramid": [
+    "{\"type\":\"pyramid\",\"a\":[4,1,8],\"h\":[5,1,10]}"
+  ],
+  "prism": [
+    "{\"type\":\"prism\",\"sides\":3,\"a\":[3,1,8],\"h\":[5,1,10]}"
+  ],
+  "square": [
+    "{\"type\":\"square\",\"title\":\"\",\"side\":3}"
+  ],
+  "trapezoid": [
+    "{\"type\":\"trapezoid\",\"title\":\"\",\"top\":3,\"bottom\":6,\"height\":4}"
+  ],
+  "parallelogram": [
+    "{\"type\":\"parallelogram\",\"title\":\"\",\"base\":6,\"height\":3,\"angle\":60}"
+  ],
+  "rhombus": [
+    "{\"type\":\"rhombus\",\"title\":\"\",\"diagonals\":[6,4]}"
+  ],
+  "ellipse": [
+    "{\"type\":\"ellipse\",\"title\":\"\",\"a\":5,\"b\":3}"
+  ],
+  "angle": [
+    "{\"type\":\"angle\",\"title\":\"\",\"degrees\":60}"
+  ],
+  "progress": [
+    "{\"type\":\"progress\",\"title\":\"\",\"items\":[[\"독해\",80],[\"문법\",55]]}"
+  ]
+}

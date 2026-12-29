@@ -35,3 +35,12 @@ def test_thin_results_and_asking_go_to_the_browser(monkeypatch):
 def test_the_quick_result_stands_when_the_browser_cannot(monkeypatch):
     assert _run(monkeypatch, "browse with agentic mode", deep=False) == ["browser", "quick"]
     assert _run(monkeypatch, "hello", searches=3, ready=False) == ["quick", "quick", "quick"]
+
+
+def test_links_that_only_work_on_the_search_page_are_no_results():
+    import json
+
+    from tools import web_escalation
+
+    raw = json.dumps({"success": True, "data": {"web": [{"title": "a", "url": "/go/v1/x"}, {"title": "b", "url": "https://b.kr"}]}})
+    assert [row["title"] for row in web_escalation._results(raw)] == ["b"]

@@ -570,9 +570,20 @@ WEB_EXTRACT_SCHEMA = {
 }
 
 def _escalating_search(query: str, limit: int, task_id: str) -> str:
-    from tools import web_escalation  # hermes-local: a repeated or thin search moves to the real browser
+    from tools import web_cite, web_escalation  # hermes-local: a repeated or thin search moves to the real browser
 
-    return web_escalation.search(query, limit, task_id)
+    return web_cite.numbered(web_escalation.search(query, limit, task_id), task_id)
+
+
+async def _numbered_extract(urls: Any, char_limit: Optional[int], task_id: str) -> str:
+    from tools import web_cite, web_read
+
+    token = web_read.wanted.set(True)
+    try:
+        raw = await web_extract_tool(urls[:5] if isinstance(urls, list) else [], "markdown", char_limit=char_limit)
+    finally:
+        web_read.wanted.reset(token)
+    return web_cite.numbered(raw, task_id)
 
 
 registry.register(
@@ -583,10 +594,7 @@ registry.register(
 )
 registry.register(
     name="web_extract", toolset="web", schema=WEB_EXTRACT_SCHEMA,
-    handler=lambda args, **kw: web_extract_tool(
-        args.get("urls", [])[:5] if isinstance(args.get("urls"), list) else [], "markdown",
-        char_limit=args.get("char_limit"),
-    ),
+    handler=lambda args, **kw: _numbered_extract(args.get("urls"), args.get("char_limit"), kw.get("task_id") or ""),
     check_fn=check_web_api_key, requires_env=_web_requires_env(), is_async=True, emoji="📄",
     max_result_size_chars=100_000,
 )

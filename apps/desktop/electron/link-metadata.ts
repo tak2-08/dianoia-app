@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { app, BrowserWindow, net as electronNet, session } from 'electron'
+import { app, BrowserWindow, net as electronNet, nativeImage, session } from 'electron'
 
 import { type FaviconIo, resolveFavicon } from './favicon'
 import { CURL_TITLE_WRITE_OUT, curlTitleTargetArgs, parseCurlTitleResponse } from './link-title-curl'
@@ -18,6 +18,7 @@ import { canonicalTitleCacheKey, isFetchableHttpUrl } from './link-title-url'
 import { isAuthWall, resolveLinkTitle } from './link-title-wall'
 import { createLinkTitleWindow, guardLinkTitleSession, readLinkTitleWindowTitle } from './link-title-window'
 import { metadataRequestOnce } from './metadata-http-hop'
+import { EMPTY_CARD, type PageCard, resolvePageCard } from './page-card'
 import { fetchWithSafeRedirects } from './safe-http-redirects'
 import { denyAllPermissions, installSessionPermissionPolicy } from './session-permission-policy'
 import { decodeWebText } from './web-text-decoder'
@@ -583,4 +584,67 @@ function resolveFaviconCached(rawUrl: string): Promise<string> {
   return pending
 }
 
-export { fetchLinkTitle, resolveFaviconCached }
+// ─── Page cards ──────────────────────────────────────────────────────────────
+// The picture and summary behind a source mark. Asked for only when a card is
+// opened, never by drawing the mark, and through the same guarded requests.
+
+const CARD_CACHE_LIMIT = 120
+const CARD_PICTURE_BYTES = 4 * 1024 * 1024
+const CARD_PICTURE_WIDTH = 960
+// What cannot be made smaller is still shown up to this size.
+const CARD_PICTURE_AS_IS = 1024 * 1024
+const cardCache = new Map<string, Promise<PageCard>>()
+
+async function fetchCardPicture(url: string): Promise<string> {
+  const response = await faviconFetch(url, 'image/jpeg,image/png,image/webp,image/*;q=0.8', CARD_PICTURE_BYTES, 'reject')
+  const mime = String(response?.contentType ?? '').split(';')[0]!.trim().toLowerCase()
+
+  if (!response?.body?.byteLength || !/^image\/(?:jpe?g|png|webp|gif|avif)$/.test(mime)) {
+    return ''
+  }
+
+  const picture = nativeImage.createFromBuffer(Buffer.from(response.body))
+  const { height, width } = picture.getSize()
+
+  // A tracking dot or a tiny logo is no picture of the page.
+  if (width > 0 && (width < 120 || height < 80)) {
+    return ''
+  }
+
+  if (width > 0) {
+    const small = width > CARD_PICTURE_WIDTH ? picture.resize({ quality: 'good', width: CARD_PICTURE_WIDTH }) : picture
+
+    return `data:image/jpeg;base64,${small.toJPEG(84).toString('base64')}`
+  }
+
+  return response.body.byteLength <= CARD_PICTURE_AS_IS ? `data:${mime};base64,${Buffer.from(response.body).toString('base64')}` : ''
+}
+
+function resolvePageCardCached(rawUrl: string): Promise<PageCard> {
+  const raw = String(rawUrl || '').trim()
+
+  if (!isFetchableHttpUrl(raw) || sensitiveTitleQueryParam(new URL(raw).href)) {
+    return Promise.resolve(EMPTY_CARD)
+  }
+
+  const url = new URL(raw).href
+  const known = cardCache.get(url)
+
+  if (known) {
+    return known
+  }
+
+  const pending = resolvePageCard(url, { fetchPicture: fetchCardPicture, fetchText: faviconIo.fetchText }).catch(() => EMPTY_CARD)
+
+  if (cardCache.size >= CARD_CACHE_LIMIT) {
+    cardCache.delete(cardCache.keys().next().value!)
+  }
+
+  cardCache.set(url, pending)
+  // A page that could not be read may answer later.
+  void pending.then(card => !card.title && setTimeout(() => cardCache.delete(url), 60_000).unref?.())
+
+  return pending
+}
+
+export { fetchLinkTitle, resolveFaviconCached, resolvePageCardCached }
