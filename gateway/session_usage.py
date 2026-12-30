@@ -124,6 +124,10 @@ def usage_stats(agent) -> dict:
                  model=str(getattr(agent, "model", "") or ""), provider=str(getattr(agent, "provider", "") or ""),
                  fallback_model=(str(getattr(agent, "model", "") or "") or None)
                  if getattr(agent, "_fallback_activated", False) is True else None)
+    from agent.speed_meter import fields as speed_fields  # hermes-local: the PRO panel
+
+    if (speed := speed_fields(agent)) is not None:
+        stats["speed"] = speed
     if (gauge := plan_gauge(agent)) is not None:  # absent off a window plan, as on the embedded path
         stats["plan_gauge"] = gauge
     if (warm_until := safe_warm_until(agent)) is not None:
@@ -248,6 +252,10 @@ def tui_usage(stats: dict) -> dict:
     for key, source_key in (("avg_latency_s", "avg_latency_s"), ("avg_tps", "tokens_per_s")):
         if isinstance(stats.get(source_key), (int, float)):
             usage[key] = round(float(stats[source_key]), 1)
+    if cache_read > 0:
+        usage["cache_read"] = cache_read
+    if isinstance(stats.get("speed"), dict):
+        usage["speed"] = stats["speed"]
     if isinstance(stats.get("active_subagents"), int):
         usage["active_subagents"] = stats["active_subagents"]
     if isinstance(stats.get("plan_gauge"), dict):
@@ -290,6 +298,10 @@ def publish_usage(turn, agent, *, record: bool = False) -> None:
     ``message.complete`` carries main's ``usage`` (``session_settlement_recovery.completion_payload``)."""
     if agent is None:
         return
+    if record:
+        from agent import speed_meter  # hermes-local: the PRO panel
+
+        speed_meter.turn_over(agent)
     with contextlib.suppress(Exception):
         stats = usage_stats(agent)
         turn._publish_execution("session.usage", usage_frame(stats))

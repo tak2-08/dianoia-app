@@ -10,6 +10,7 @@ import { noteLiveGrantConfig } from '@/lib/voice-live-grant'
 import { $busyInputConfig, busyInputOwnerKey, normalizeBusyInputMode } from '@/store/busy-input-mode'
 import { setDisplayTimestampsFromConfig } from '@/store/display-timestamps'
 import { setDrawingsFromConfig } from '@/store/drawings'
+import { setProModeFromConfig } from '@/store/pro-meter'
 import { $activeGatewayProfile } from '@/store/profile'
 import { localShowReasoning, setShowReasoningFromConfig } from '@/store/reasoning-disclosure'
 import { $connection } from '@/store/session'
@@ -163,6 +164,7 @@ export function useHermesConfig({ activeSessionIdRef }: HermesConfigOptions) {
         setDisplayTimestampsFromConfig(config.display?.timestamps)
         setShowReasoningFromConfig(localShowReasoning(config.display))
         setDrawingsFromConfig(config.display)
+        setProModeFromConfig(config.display)
         setShowToolActivityFromConfig(config.display?.tool_progress)
         setTerminalFontFamilyFromConfig(config.terminal?.font_family)
         setChatFontFamilyFromConfig(config.desktop?.font_family)

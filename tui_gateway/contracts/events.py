@@ -376,6 +376,9 @@ class SessionUsagePayload(Payload):
     compression_count: int | None = None
     avg_latency_s: float | None = None
     tokens_per_s: float | None = None
+    speed: dict[str, JsonValue] | None = None
+    # hermes-local: ``agent/speed_meter.py``, twice a second while the model works and PRO mode is on.
+    live: dict[str, JsonValue] | None = None
     last_turn_tokens: int | None = None
     rate_limit: dict[str, JsonValue] | None = None
     active_subagents: int | None = None

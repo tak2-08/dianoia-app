@@ -1,4 +1,4 @@
-import type { LocalCatalogModel, LocalHardware, LocalModelsStatus, LocalRuntimeJob } from '@/types/hermes'
+import type { LocalCatalogModel, LocalHardware, LocalModelsStatus, LocalRuntimeJob, MachineLoad } from '@/types/hermes'
 
 import { hermesApi, profileScoped } from './client'
 
@@ -15,6 +15,11 @@ export function getLocalModelsStatus(scope?: LocalModelsScope): Promise<LocalMod
     ...(scope ?? profileScoped()),
     path: '/api/local-models/status'
   })
+}
+
+/** The readings of the PRO panel. */
+export function getMachineLoad(scope?: LocalModelsScope): Promise<MachineLoad> {
+  return hermesApi<MachineLoad>({ ...(scope ?? profileScoped()), path: '/api/local-models/load' })
 }
 
 export function getLocalHardware(scope?: LocalModelsScope): Promise<LocalHardware> {

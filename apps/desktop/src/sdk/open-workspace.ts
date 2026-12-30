@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 
+import { DEVELOPER_TOOL_PANEL_WIDTH } from '@/app/redesign/developer-tool-panel'
 import {
   registerPaneCloser,
   removeTreePane,
@@ -43,7 +44,10 @@ export function openPluginWorkspace(id: string, options: PluginWorkspaceOptions)
       minWidth: options.minWidth ?? '22rem',
       placement: inToolPanel ? 'right' : 'main',
       tabLead: options.tabLead,
-      uncloseable: options.uncloseable
+      uncloseable: options.uncloseable,
+      // One width for whatever the tool panel shows. Without it a panel that holds this tab alone falls back to a share
+      // of the window, narrower than its own controls.
+      width: inToolPanel ? DEVELOPER_TOOL_PANEL_WIDTH : undefined
     },
     id: paneId,
     render: options.headerVeto

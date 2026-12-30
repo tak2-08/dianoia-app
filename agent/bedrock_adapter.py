@@ -1261,7 +1261,7 @@ def normalize_converse_stream_events(event_stream) -> SimpleNamespace:
 
 def stream_converse_with_callbacks(
     event_stream, on_text_delta=None, on_tool_start=None, on_reasoning_delta=None,
-    on_interrupt_check=None, on_event=None,
+    on_interrupt_check=None, on_event=None, on_tool_delta=None,
 ) -> SimpleNamespace:
     """boto3 ``converse_stream()`` response + callbacks → the ``normalize_converse_response()`` shape.
     ``on_text_delta`` only fires while no toolUse block has been seen (as on the Anthropic/chat_completions
@@ -1324,6 +1324,8 @@ def stream_converse_with_callbacks(
                     on_text_delta(text)
             elif "toolUse" in delta and current_tool is not None:
                 current_tool["input_json"] += delta["toolUse"].get("input", "")
+                if on_tool_delta:
+                    on_tool_delta(delta["toolUse"].get("input", ""))
             elif "reasoningContent" in delta:
                 reasoning = delta["reasoningContent"]
                 if isinstance(reasoning, dict) and (reasoning.get("text", "") or reasoning.get("signature") or _encode_redacted(reasoning.get("redactedContent"))):

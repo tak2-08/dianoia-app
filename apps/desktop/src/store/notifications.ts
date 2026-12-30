@@ -2,6 +2,7 @@ import { type GatewayFailureKind, gatewayFailureKind } from '@hermes/shared'
 import { atom } from 'nanostores'
 
 import { translateNow } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { offerCloudSignInRefusal } from '@/lib/browser-transport'
 import { cloudSignInNoticeId } from '@/lib/cloud-signin-refusal'
 import { errorPageText } from '@/lib/error-page-text'
@@ -70,9 +71,10 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>()
 
 export const $notifications = atom<AppNotification[]>([])
 
-function defaultDuration(kind: NotificationKind) {
+function defaultDuration({ action, kind, persistent }: NotificationInput) {
   if (kind === 'error' || kind === 'warning') {
-    return 0
+    // Ours leave by themselves too, later where there is something to press. What must stay says so.
+    return isOwnBuild() && !persistent ? (action ? 14_000 : 8_000) : 0
   }
 
   return 5_000
@@ -496,8 +498,60 @@ export function notify(input: NotificationInput): string {
   return showNotification(input, input.kind === 'error' ? 'other' : null)
 }
 
+const durations = new Map<string, number>()
+
+function expireAfter(id: string, duration: number) {
+  durations.set(id, duration)
+
+  if (duration > 0) {
+    timers.set(
+      id,
+      globalThis.setTimeout(() => dismissNotification(id), duration)
+    )
+  }
+}
+
+/** While the pointer rests on the pop-ups none of them leaves; afterwards each gets its time anew. */
+export function holdNotifications(hold: boolean): void {
+  for (const { id } of $notifications.get()) {
+    globalThis.clearTimeout(timers.get(id))
+    timers.delete(id)
+
+    if (!hold) {
+      expireAfter(id, durations.get(id) ?? 0)
+    }
+  }
+}
+
+const REPEAT_MS = 60_000
+const shownAt = new Map<string, { at: number; id: string }>()
+
+/** The pop-up that already said the very same thing within the last minute, seen or closed since. */
+function saidJustNow({ id, kind, message, title }: NotificationInput): string | undefined {
+  // One that names itself and still stands is brought up to date in its place.
+  if (!isOwnBuild() || (kind !== 'error' && kind !== 'warning') || (id && $notifications.get().some(item => item.id === id))) {
+    return undefined
+  }
+
+  const words = `${kind}\n${title ?? ''}\n${message}`
+  const now = Date.now()
+
+  for (const [key, { at }] of shownAt) {
+    if (now - at > REPEAT_MS) {
+      shownAt.delete(key)
+    }
+  }
+
+  return shownAt.get(words)?.id
+}
+
 function showNotification(input: NotificationInput, errorCategory: ErrorToastCategory | null): string {
   const kind = input.kind ?? 'info'
+  const said = saidJustNow(input)
+
+  if (said) {
+    return said
+  }
 
   if (errorCategory) {
     void recordFriction('error_toast', errorCategory)
@@ -522,19 +576,14 @@ function showNotification(input: NotificationInput, errorCategory: ErrorToastCat
     persistent: input.persistent
   }
 
+  shownAt.set(`${kind}\n${input.title ?? ''}\n${input.message}`, { at: Date.now(), id })
+
   globalThis.clearTimeout(timers.get(id))
   timers.delete(id)
   // Visual depth is capped by CardStack, not by discarding queued notifications.
   $notifications.set([notification, ...$notifications.get().filter(item => item.id !== id)])
 
-  const duration = input.durationMs ?? defaultDuration(kind)
-
-  if (duration > 0) {
-    timers.set(
-      id,
-      globalThis.setTimeout(() => dismissNotification(id), duration)
-    )
-  }
+  expireAfter(id, input.durationMs ?? defaultDuration({ ...input, kind }))
 
   return id
 }
@@ -590,6 +639,7 @@ export function notifyError(
 }
 
 export function dismissNotification(id: string) {
+  durations.delete(id)
   globalThis.clearTimeout(timers.get(id))
   timers.delete(id)
   const dismissed = $notifications.get().find(item => item.id === id)

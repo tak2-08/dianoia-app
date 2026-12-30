@@ -172,3 +172,16 @@ def test_the_turn_s_files_go_into_one_zip(work, tmp_path):
     assert len(list(out.glob("*.zip"))) == 5 and made[-1].exists()
     with pytest.raises(FileNotFoundError):
         file_undo.bundle(["none"], out)
+
+
+def test_a_file_reached_through_a_linked_folder_is_one_file(work):
+    linked = work.parent / "linked"
+    if file_undo.os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(str(work), str(linked))
+    else:
+        linked.symlink_to(work, target_is_directory=True)
+    write(linked / "a.txt", "first", "c1"), write(work / "a.txt", "second", "c2")
+    assert [(row["change"], row["state"]) for row in file_undo.status(["c1", "c2"])] == [("created", "changed")]
+    assert len(file_undo.restore(["c1", "c2"])["done"]) == 1 and not (work / "a.txt").exists()
+    assert len(file_undo.restore(["c1", "c2"], redo=True)["done"]) == 1 and (work / "a.txt").read_text() == "second"

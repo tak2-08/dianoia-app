@@ -67,7 +67,9 @@ export async function showCrashRecoveryNotices(): Promise<void> {
   }
 
   try {
-    const notices = await take()
+    // Switching the PC off or ending the app looks the same as a crash to the next start, and nothing was lost. It
+    // stays in the log; only a window that broke down while it was used is worth a word.
+    const notices = (await take()).filter(notice => !isOwnBuild() || notice.kind !== 'previous-run-unclean')
 
     if (notices.length) {
       await waitForLocalePack()

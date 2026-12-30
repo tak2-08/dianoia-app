@@ -47,6 +47,8 @@ class Usage(OpenModel):
     cache_write: int | None = None
     avg_latency_s: float | None = None
     avg_tps: float | None = None
+    # hermes-local: ``agent/speed_meter.py::fields``, the PRO panel's rates.
+    speed: dict[str, JsonValue] | None = None
     active_subagents: int | None = None
     dev_credits_spent_micros: int | None = None
     cost_usd: float | None = None

@@ -156,7 +156,7 @@ export function WorkView({ pip = false }: { pip?: boolean }) {
         style={pip ? ({ WebkitAppRegion: 'drag' } as CSSProperties) : undefined}
       >
         {agent && (
-          <span className={cn('size-2 shrink-0 rounded-full', need ? 'animate-pulse bg-amber-500' : held ? 'bg-sky-500' : 'animate-pulse bg-emerald-500')} />
+          <span className={cn('size-2 shrink-0 rounded-full', need ? 'animate-pulse bg-amber-500' : held ? 'bg-foreground' : 'animate-pulse bg-emerald-500')} />
         )}
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-(--ui-text-secondary)">
           {place}

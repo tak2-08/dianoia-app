@@ -57,6 +57,7 @@ from agent.repetition_guard import RunawayStreamWatch, is_repetition_dominated
 from agent.stream_single_writer import claim_stream_writer, stream_writer_is_current
 from agent.codex_persistent_turn import apply_codex_persistent_turn
 from agent.codex_responses_adapter import classify_responses_route, downgrade_persistent_reasoning_for_toolless_request
+from agent import speed_meter
 from agent.stream_diag import api_timed_open, api_timing_mark, note_first_output, note_refusal
 from terminal_backends.lifecycle import is_persistent_env
 from utils import base_url_host_matches, base_url_hostname, env_float, env_int
@@ -2539,6 +2540,7 @@ class _BedrockStream:
                 streamed_response = stream_converse_with_callbacks({"stream": stream},
                     on_text_delta=self._after_first(agent._fire_stream_delta) if agent._has_stream_consumers() else None,
                     on_tool_start=self._after_first(agent._fire_tool_gen_started),
+                    on_tool_delta=lambda text: speed_meter.wrote(agent, "tool", text),
                     on_reasoning_delta=self._after_first(agent._fire_reasoning_delta) if wants_reasoning else None,
                     on_interrupt_check=lambda: agent._interrupt_requested, on_event=_stamp_event)
             except EmptyStreamError:
@@ -3014,6 +3016,7 @@ class _StreamingCall(StreamingWaitMonitor):
                 continue
             model_name, response_id, upstream_provider = self._chunk_identity(
                 _diag, chunk, model_name, response_id, upstream_provider)
+            speed_meter.timings(self.agent, chunk)
             if not chunk.choices:
                 usage, finish_reason = self._choiceless_chunk(chunk, finish_reason)
                 usage_obj = usage or usage_obj
@@ -3037,6 +3040,7 @@ class _StreamingCall(StreamingWaitMonitor):
             # A profile-declared text carrier doubles as the readable reasoning.
             reasoning_text = carriers.feed(delta, reasoning_text)
             if reasoning_text:
+                speed_meter.wrote(self.agent, "thinking", None if llamacpp else reasoning_text, wire=True)
                 # Summary-part models omit the separator between markdown blocks; re-insert it.
                 reasoning_text = separate_glued_reasoning_blocks(
                     reasoning_parts[-1] if reasoning_parts else "", reasoning_text)
@@ -3083,6 +3087,7 @@ class _StreamingCall(StreamingWaitMonitor):
             # buffered until it can be judged.
             delta_content = flatten_message_text(getattr(delta, "content", None), sep="")
             if delta_content:
+                speed_meter.wrote(self.agent, "writing", None if llamacpp else delta_content, wire=True)
                 content_parts.append(delta_content)
                 if content_watch.feed(delta_content):
                     runaway = "content"
@@ -3103,6 +3108,9 @@ class _StreamingCall(StreamingWaitMonitor):
 
             delta_tool_calls = getattr(delta, "tool_calls", None)
             if delta_tool_calls:
+                speed_meter.wrote(self.agent, "tool", None if llamacpp else "".join(
+                    f"{getattr(call.function, 'name', None) or ''}{getattr(call.function, 'arguments', None) or ''}"
+                    for call in delta_tool_calls if getattr(call, "function", None)), wire=True)
                 _flush_pending_stream_text()
                 for tc_delta in delta_tool_calls:
                     name = tool_calls.feed(tc_delta)
@@ -3354,6 +3362,9 @@ class _StreamingCall(StreamingWaitMonitor):
                 elif event_type == "content_block_delta":
                     delta = getattr(event, "delta", None)
                     delta_type = getattr(delta, "type", None) if delta else None
+                    if part := {"text_delta": ("writing", "text"), "thinking_delta": ("thinking", "thinking"),
+                                "input_json_delta": ("tool", "partial_json")}.get(delta_type):
+                        speed_meter.wrote(self.agent, part[0], getattr(delta, part[1], "") or "", wire=True)
                     if delta_type == "text_delta":
                         text = getattr(delta, "text", "")
                         if text and not has_tool_use:

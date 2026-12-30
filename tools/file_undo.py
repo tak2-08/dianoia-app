@@ -43,6 +43,11 @@ def _name(call_id: str) -> str:
     return hashlib.sha256(call_id.split("|", 1)[0].strip().encode()).hexdigest()[:32]
 
 
+def _key(path: str) -> str:
+    """One file, one key: a folder reached through a link (a Windows junction, a symlink) is the same place."""
+    return os.path.normcase(os.path.realpath(path))
+
+
 def _digest(path: Path) -> Optional[str]:
     """Hash of the file's bytes; ``None`` when there is no such file."""
     try:
@@ -104,10 +109,10 @@ def _before(folder: Path, targets: list[Path], turn: str) -> Optional[Path]:
         _save(folder, {"at": time.time(), "turn": AMBIGUOUS, "files": []})
         return None
     rows = (known_record or {}).get("files", [])
-    known = {os.path.normcase(row["path"]) for row in rows}
+    known = {_key(row["path"]) for row in rows}
     for path in targets:
         index = len(rows)
-        if path.is_dir() or os.path.normcase(str(path)) in known:
+        if path.is_dir() or _key(str(path)) in known:
             continue
         exists = path.exists()
         if exists and path.stat().st_size > MAX_FILE:
@@ -188,7 +193,7 @@ def _turn(ids: list[str]) -> list[dict[str, Any]]:
         for row in record["files"]:
             if "after" not in row:
                 continue  # its tool never came back
-            key = os.path.normcase(row["path"])
+            key = _key(row["path"])
             first = files.setdefault(key, {"path": row["path"], "before": row["before"],
                                            "copy": folder / row["copy"] if row["copy"] else None, "forced": None})
             first["after"], first["home"] = row["after"], folder
@@ -241,12 +246,12 @@ def restore(ids: list[str], *, redo: bool = False, paths: Optional[list[str]] = 
             force: bool = False) -> dict[str, Any]:
     """Put the turn's files back (``redo``: forward again). A file edited since is left alone unless ``force``. What is
     replaced is kept first, so either way can be taken again."""
-    wanted = {os.path.normcase(p) for p in paths} if paths else None
+    wanted = {_key(p) for p in paths} if paths else None
     done, skipped, failed = [], [], []
     with _lock:
         for row in _turn(ids):
             path = Path(row["path"])
-            if wanted is not None and os.path.normcase(row["path"]) not in wanted:
+            if wanted is not None and _key(row["path"]) not in wanted:
                 continue
             # After "undo anyway", forward means the person's own words that were replaced, not the agent's.
             goal = (row["forced"] or row["after"]) if redo else row["before"]
@@ -300,6 +305,6 @@ def _mark(row: dict[str, Any], digest: Optional[str]) -> None:
     """Remember (or forget) which content of the person's an "undo anyway" replaced."""
     record = _load(row["home"]) or {"files": []}
     for kept in record["files"]:
-        if os.path.normcase(kept["path"]) == os.path.normcase(row["path"]):
+        if _key(kept["path"]) == _key(row["path"]):
             kept["forced"] = digest
     _save(row["home"], record)

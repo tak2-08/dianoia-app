@@ -263,6 +263,11 @@ def record_response_usage(
         ohist = getattr(agent, "_api_output_history", None)
         if ohist is not None:
             ohist.append(int(canonical_usage.output_tokens or 0))
+    from agent import speed_meter  # hermes-local: the PRO panel's rates
+
+    # Of a mixture of agents only the last model's stream was timed: its own figures, not the folded ones.
+    speed_meter.note(agent, api_duration, aggregator_usage.output_tokens, aggregator_usage.prompt_tokens,
+                     aggregator_usage.cache_read_tokens, aggregator_usage.reasoning_tokens)
 
     _cache_pct = ""
     if canonical_usage.cache_read_tokens and prompt_tokens:

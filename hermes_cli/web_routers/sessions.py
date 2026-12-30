@@ -1162,6 +1162,36 @@ async def get_session_message(
     }
 
 
+async def _discard_lost_turns(request, profile, session_id, expected_revision):
+    """Settle the turns of a chat whose outcome nobody knows, as its Discard button does; the fence for what follows, or
+    None where this process is not the chat's owner, the caller may not, or the chat has moved on since it was read."""
+    from gateway.session_contract import SessionRef
+    from gateway.session_persistence import authority_persistence
+    from hermes_cli.web_server_sessions import _session_mutation_context
+    from persistence.core.errors import AuthorityRefusal
+
+    authority, actor = _session_mutation_context(request, profile)
+    if authority is None:
+        return None
+    store = authority_persistence(authority)
+    row = await asyncio.to_thread(store.sessions.get, session_id)
+    if row is None or row.runtime_revision != expected_revision:
+        return None
+    try:
+        for target in dict.fromkeys((session_id, await asyncio.to_thread(store.bindings.lineage_owner, session_id))):
+            ref = SessionRef(authority.profile_id, target)
+            authority.authorize(actor, ref, 'session:control')
+            settled = set()
+            for lost in await asyncio.to_thread(functools.partial(store.admissions.list, session_id=target)):
+                if lost.status == 'unknown' and lost.generation not in settled:
+                    settled.add(lost.generation)  # one execution's rows settle together
+                    await authority.resolve_unknown_as_owner(ref, lost.admission_id, lost.generation)
+    except AuthorityRefusal:
+        return None
+    row = await asyncio.to_thread(store.sessions.get, session_id)
+    return None if row is None else (row.runtime_revision, row.runtime_generation)
+
+
 @manage_router.delete("/api/sessions/{session_id}")
 async def delete_session_endpoint(session_id: str, request: Request, profile: Optional[str] = None,
                                   request_id: Optional[str] = None, expected_revision: Optional[int] = None,
@@ -1169,11 +1199,22 @@ async def delete_session_endpoint(session_id: str, request: Request, profile: Op
     """``keep_pinned``: a bulk clean-up's delete, refused (409 ``session_pinned``) when any row it would remove is pinned."""
     from hermes_cli.web_server_sessions import _mutate_session_request
     from session_retention import remove_session_files
+
+    async def delete(revision, generation):
+        return await _mutate_session_request(request, profile, session_id, request_id=request_id, expected_revision=revision,
+            expected_generation=generation, operation='delete', payload={'keep_pinned': True} if keep_pinned else {})
+
     try:
-        result = await _mutate_session_request(request, profile, session_id,
-            request_id=request_id, expected_revision=expected_revision,
-            expected_generation=expected_generation, operation='delete',
-            payload={'keep_pinned': True} if keep_pinned else {})
+        try:
+            result = await delete(expected_revision, expected_generation)
+        except HTTPException as exc:
+            if exc.status_code != 409 or exc.detail != 'unknown_execution':
+                raise
+            # hermes-local: a turn was lost when the PC went off. Deleting the chat answers what became of it.
+            fence = await _discard_lost_turns(request, profile, session_id, expected_revision)
+            if fence is None:
+                raise
+            result = await delete(*fence)
     except HTTPException as exc:
         # Already-absent is an idempotent success: the desktop optimistically removes the row
         # and RESTORES it on any error, so a 404 resurrected ghost rows (a row deleted by

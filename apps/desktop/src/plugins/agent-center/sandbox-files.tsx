@@ -177,7 +177,7 @@ export function SandboxFiles({ startRoom = '' }: { startRoom?: string }) {
 
           return (
             <li className="group flex h-9 items-center gap-2.5 rounded-lg px-2 text-[0.8125rem] hover:bg-(--ui-bg-tertiary) max-sm:h-11" key={entry.name}>
-              <Codicon className={cn('shrink-0', entry.dir ? 'text-sky-500' : 'text-(--ui-text-tertiary)')} name={entry.dir ? 'folder' : 'file'} size="1rem" />
+              <Codicon className={cn('shrink-0', entry.dir ? 'text-(--color-primary)' : 'text-(--ui-text-tertiary)')} name={entry.dir ? 'folder' : 'file'} size="1rem" />
               <button
                 className="h-full min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-inherit"
                 onClick={() => (entry.dir ? setFolder(path) : setOpen(path))}

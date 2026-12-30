@@ -576,6 +576,8 @@ export interface HermesConfig {
     /** Pictures in answers (agent/pictures.py): drawn by the app, and pages the model writes. */
     drawings?: boolean
     drawn_pages?: boolean
+    /** The panel with speed, tokens, graphics card and times (store/pro-meter.ts). */
+    pro_mode?: boolean
     show_reasoning?: boolean | string
     /** Per-platform overrides; a local session's `/reasoning show|hide` saves `platforms.cli`. */
     platforms?: Record<string, { show_reasoning?: boolean | string } | undefined>
@@ -1027,6 +1029,8 @@ export interface SessionRuntimeInfo {
 export interface UsageStats {
   /** Rolling tokens-per-second over the last ~10 API calls (tui_gateway `_get_usage`). */
   avg_tps?: number
+  /** Tokens read from the provider's cache in this session. */
+  cache_read?: number
   /** Session prompt-cache hit rate, 0–100. Omitted (not 0) when the provider reports no cache reads. */
   cache_hit_pct?: number
   /** When the prompt cache goes cold, epoch seconds (a past value: cold now); absent while unknown. */
@@ -1044,6 +1048,25 @@ export interface UsageStats {
   output: number
   /** Window plans only (tui_gateway `_get_usage`): today's allowance (else the binding one), for the status bar. */
   plan_gauge?: { id: string; label: string; resets_at_ms?: null | number; used_bp: number }
+  /** Everything sent to the model, cached or not. */
+  prompt?: number
+  /** Rates of the writing alone, thinking and tool calls included (agent/speed_meter.py); seconds and tokens a second. */
+  speed?: {
+    /** Of the backend's counter: another one means that it began anew. */
+    id?: string
+    /** How long the agent's finished turns took. */
+    active_s?: number
+    avg_tps?: number
+    calls: number
+    last_cache_pct?: number
+    last_out?: number
+    last_tps?: number
+    /** The output `avg_tps` was measured on. */
+    out?: number
+    ttft_s?: number
+    wait_s?: number
+    write_s?: number
+  }
   total: number
 }
 
@@ -1611,6 +1634,20 @@ export interface LocalHardware {
   gpu_name: string | null
   gpu_util_percent: number | null
   vram_used_bytes: number | null
+}
+
+/** How busy the PC is right now (hermes_cli/machine_load.py); no graphics fields without an NVIDIA card. */
+export interface MachineLoad {
+  cpu_percent: number
+  cpu_threads: null | number
+  gpu_name?: string
+  gpu_percent?: null | number
+  gpu_temp_c?: null | number
+  gpu_watts?: null | number
+  ram_total_bytes: number
+  ram_used_bytes: number
+  vram_total_bytes?: number
+  vram_used_bytes?: number
 }
 
 export interface LocalCatalogModel {

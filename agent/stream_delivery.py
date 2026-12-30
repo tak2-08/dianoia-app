@@ -13,6 +13,7 @@ from session_rules.turns import (
     _HANDOFF_MARKER_PREFIX, _MERGED_PRIOR_CONTEXT_HEADER, flatten_message_text, sanitize_context,
 )
 from agent.history_commentary import COMMENTARY_WITHHELD, commentary_items, visible_commentary
+from agent import speed_meter
 from agent.stream_diag import note_first_output
 
 # Model-only compaction frames a reply must never open with: the handoff and the merged carrier's header.
@@ -472,6 +473,7 @@ class StreamDeliveryMixin:
         if not text:
             return
         note_first_output(self, "text")  # after the think/context scrubbers: hidden text never counts
+        speed_meter.wrote(self, "writing", text)
         delivered = self._deliver_to_stream_callbacks(text)
         self._enqueue_stream_hook("on_stream_delta", delta=text, kind="text")
         if delivered:
@@ -491,6 +493,7 @@ class StreamDeliveryMixin:
             return
         if not inline or getattr(self, "reasoning_callback", None) is not None:  # inline <think>: only where shown
             note_first_output(self, "reasoning")
+        speed_meter.wrote(self, "thinking", text)
         self._call_quietly(self.reasoning_callback, text)
         # Resolve the opt-in once per stream, not per token: each lookup took _CONFIG_LOCK and
         # serialized every streaming thread in the process behind a config cache hit.
@@ -510,6 +513,7 @@ class StreamDeliveryMixin:
     def _fire_tool_gen_started(self, tool_name: str) -> None:
         """Notify the display layer that the model is generating tool call arguments (spinner for large payloads)."""
         note_first_output(self, "tool")
+        speed_meter.wrote(self, "tool", tool_name or "")
         self._call_quietly(self.tool_gen_callback, tool_name)
 
     def _has_stream_consumers(self) -> bool:

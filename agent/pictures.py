@@ -155,7 +155,7 @@ KINDS: tuple[Kind, ...] = (
        tip="Write each equation as text. The app finds and marks where they meet."),
     _k("function", r"\b[yf]\s*(?:\(\s*x\s*\))?\s*=\s*\S|\b(?:sin|cos|tan|log|ln|exp|sqrt)\s*\(?\s*[\dxθ(]|[이삼일1-3]차\s*(?:함수|방정식)|(?:삼각|지수|로그|유리|무리)\s*함수|함수.{0,12}(?:그래프|그려)|그래프.{0,12}함수|quadratic|parabola|function\s*graph|graph\s*of\s+(?:the\s+function|[yf]\b|[\d.]*x\b)",
        '{"type":"function","title":"","series":["a*x^2+b"],"params":{"a":[1,-3,3],"b":[0,-5,5]}}',
-       tip="Each formula is text. Leave params out unless there are values to play with; each is [start, min, max]. The app marks roots, vertex and crossings itself."),
+       tip="Each formula is text. Leave params out unless there are values to play with; each is [start, min, max]. The app marks roots, vertex and crossings and says which way a parabola opens: do not repeat those in the text."),
     _k("calc", r"[가-힣]의\s*(?:제?\s*\d\s*)?법칙|(?:의|계산|수학|물리)\s*공식(?!\s*(?:사이트|홈|문서|유튜브|채널|계정|발표|입장))|방정식|복리|원리금|(?<![가-힣])이자(?:를|가|는|율|\s*계산)|환율\s*계산|bmi|단위\s*환산|계산기|\bformula\s+(?:for|of)|compound\s*interest|\b(?:ohm|newton|boyle|charles|coulomb|gas)(?:'?s)?\s+(?:\w+\s+)?law\b|calculator\s+(?:for|that)",
        '{"type":"calc","title":"옴의 법칙","params":{"V":[12,0,24,"전압 V"],"R":[6,1,50,"저항 Ω"]},"results":{"I":"V/R"},"units":{"I":"A"}}',
        '{"type":"calc","title":"Ohm\'s law","params":{"V":[12,0,24,"Voltage V"],"R":[6,1,50,"Resistance Ω"]},"results":{"I":"V/R"},"units":{"I":"A"}}',

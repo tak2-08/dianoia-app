@@ -17,7 +17,7 @@ type SummaryKey = keyof AgentSettingsLayoutCopy['summaries']
 // The primary cards each agent page draws (Figma 895:*); every other field of the section goes
 // under the page's Advanced disclosure.
 const PRIMARY_GROUPS: Record<string, readonly { label: GroupLabel; keys: readonly string[]; voice?: true }[]> = {
-  chat: [{ label: 'responses', keys: ['display.personality', 'display.show_reasoning', 'display.drawings', 'display.drawn_pages'] }],
+  chat: [{ label: 'responses', keys: ['display.personality', 'display.show_reasoning', 'display.drawings', 'display.drawn_pages', 'display.pro_mode'] }],
   memory: [
     { label: 'memory', keys: ['memory.memory_enabled', 'memory.user_profile_enabled', 'memory.provider'] },
     { label: 'longChats', keys: ['context.engine', 'compression.enabled'] }

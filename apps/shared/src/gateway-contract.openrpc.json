@@ -44131,6 +44131,19 @@
             "default": null,
             "title": "Tokens Per S"
           },
+          "speed": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Speed"
+          },
           "last_turn_tokens": {
             "title": "Last Turn Tokens",
             "type": "integer"
@@ -44686,6 +44699,32 @@
             "default": null,
             "title": "Tokens Per S"
           },
+          "speed": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Speed"
+          },
+          "live": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Live"
+          },
           "last_turn_tokens": {
             "anyOf": [
               {
@@ -44960,6 +44999,19 @@
             ],
             "default": null,
             "title": "Avg Tps"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Speed"
           },
           "active_subagents": {
             "anyOf": [
@@ -51653,6 +51705,19 @@
             ],
             "default": null,
             "title": "Avg Tps"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Speed"
           },
           "active_subagents": {
             "anyOf": [

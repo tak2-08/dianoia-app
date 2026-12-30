@@ -702,6 +702,9 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
             agent.clarify_context_callback = None
             agent.thinking_progress = False
         ctx.agent_holder[0] = agent  # interrupt support
+        # hermes-local: the PRO panel's live readout; agent/speed_meter.py asks whether the panel is on.
+        agent.speed_listener = lambda live: self._publish_execution("session.usage", {"live": live})
+        agent._speed_turn_since = None  # a muted turn before this one left its clock running
         if self._approval_owner is not None:
             authority, owner_id, generation = self._approval_owner
             authority.adopt_agent(owner_id, generation, agent)

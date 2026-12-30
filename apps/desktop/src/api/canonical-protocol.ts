@@ -89,7 +89,10 @@ export function slashMutation(command: string): { operation: string; payload: Re
 // config.yaml from it), so `--session` carries no extra meaning; any other flag has no canonical
 // field and stays on config.set for the authority to refuse explicitly.
 export function pickerModelMutation(value: unknown): { model: string; provider: string } | null {
-  const [model, ...flags] = String(value ?? '').trim().split(/\s+/)
+  // A model's name may have spaces in it ("Dianoia-1.4 35B-A3B"): it goes on to the first flag.
+  const words = String(value ?? '').trim().split(/\s+/)
+  const end = words.findIndex(word => word.startsWith('--'))
+  const [model, ...flags] = end > 0 ? [words.slice(0, end).join(' '), ...words.slice(end)] : words
   const sessionOnly = flags.at(-1) === '--session'
   const rest = sessionOnly ? flags.slice(0, -1) : flags
 

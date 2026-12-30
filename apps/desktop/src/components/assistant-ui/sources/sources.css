@@ -28,7 +28,7 @@
 .source-pill:focus-visible,
 .source-mark:focus-visible,
 .source-tile:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--dt-primary);
   outline-offset: 2px;
 }
 
@@ -84,7 +84,7 @@
 
 .source-mark:hover,
 .source-mark[data-state='open'] {
-  background: color-mix(in srgb, var(--primary) 20%, transparent);
+  background: color-mix(in srgb, var(--dt-primary) 20%, transparent);
   color: var(--foreground);
 }
 
@@ -233,7 +233,7 @@
 }
 
 .source-shot:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--dt-primary);
   outline-offset: 2px;
 }
 

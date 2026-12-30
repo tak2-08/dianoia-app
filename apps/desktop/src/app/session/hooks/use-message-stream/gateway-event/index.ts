@@ -10,6 +10,7 @@ import {
 } from '@/lib/gateway-events'
 import { reconcileSessionCompacting } from '@/store/compaction'
 import { $gateway, activeGatewayConnectionId } from '@/store/gateway'
+import { endProLive } from '@/store/pro-meter'
 import { $activeGatewayProfile, normalizeProfileKey } from '@/store/profile'
 import { notePromptSuggestionFrame } from '@/store/prompt-suggestion'
 import { replayPendingApproval } from '@/store/prompts'
@@ -283,6 +284,10 @@ export function useGatewayEventHandler(deps: GatewayEventDeps) {
       // whole turn to complete.
       if (sessionId && COMPACTION_RESUME_EVENT_TYPES.has(event.type) && compactedTurnRef.current.has(sessionId)) {
         reconcileSessionCompacting(sessionId, 'resumed')
+      }
+
+      if (sessionId && (event.type === 'message.complete' || event.type === 'error')) {
+        endProLive(sessionId)
       }
 
       if (sessionId && DRAFT_SUPERSEDING_EVENT_TYPES.has(event.type)) {

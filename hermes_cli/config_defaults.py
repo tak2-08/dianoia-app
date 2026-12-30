@@ -836,6 +836,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # hermes-local: pictures in answers (agent/pictures.py). drawings = the app draws charts, maths, figures and boards
         # from a short block; drawn_pages = small interactive pages the model writes itself.
         "drawings": True, "drawn_pages": True,
+        # hermes-local: the panel with speed, tokens, graphics card and times beside the chat (store/pro-meter.ts).
+        "pro_mode": False,
         # Post-response "Reasoning" recap collapses to 10 lines; true prints it all (live streaming
         # is always full).
         "reasoning_full": False,

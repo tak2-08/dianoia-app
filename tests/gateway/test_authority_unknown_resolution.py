@@ -205,3 +205,28 @@ async def test_discarded_lost_turn_is_closed_and_never_merged_into_the_follower_
         provider.shutdown()
         await viewer.close()
         store.close_all_db_handles()
+
+
+@pytest.mark.asyncio
+async def test_deleting_a_chat_answers_for_the_turn_that_was_lost(tmp_path, monkeypatch):
+    """hermes-local: the PC went off mid-turn; Delete used to answer ``unknown_execution`` for good."""
+    from hermes_cli import web_server_sessions
+    from hermes_cli.web_routers.sessions import _discard_lost_turns
+
+    executed = []
+    _store, authority, _ref, unknown, _follower = await _restarted_owner_with_unknown_head(tmp_path, monkeypatch, executed)
+    actor = AuthorityConnection(authority, Peer(), {'user_id': 'human'}).actor
+    monkeypatch.setattr(web_server_sessions, '_session_mutation_context', lambda request, profile: (authority, actor))
+    from gateway.session_persistence import authority_persistence
+    rows = authority_persistence(authority)
+    authority._schedule = lambda ref: None
+    try:
+        before = rows.sessions.get('s').runtime_revision
+        assert await _discard_lost_turns(None, None, 's', before + 7) is None  # read before something else changed it
+        revision, generation = await _discard_lost_turns(None, None, 's', before)
+        assert revision == rows.sessions.get('s').runtime_revision > before
+        assert generation == rows.sessions.get('s').runtime_generation
+        assert 'unknown' not in [row.status for row in rows.admissions.list(session_id='s', pending_only=False)]
+        assert executed == []
+    finally:
+        await authority.close() if hasattr(authority, 'close') else None

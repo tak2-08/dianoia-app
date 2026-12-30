@@ -1050,6 +1050,8 @@ class GatewayACPAgent(GatewayReplyMixin, acp.Agent):
         return kind == "message.delta"
 
     async def _project_session_state(self, kind, sid, editor_id, payload, event):
+        if kind == "session.usage" and "live" in payload:
+            return  # hermes-local: the PRO panel's readout carries no counters
         if kind == "session.usage":
             await self._project_usage(sid, editor_id, payload)
             return

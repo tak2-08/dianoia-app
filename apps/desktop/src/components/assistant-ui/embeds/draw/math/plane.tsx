@@ -15,7 +15,7 @@ const HEIGHT = 340
 const PAD = 10
 const PER_CURVE = 14
 
-type Mark = { at: Dot; kind: 'cross' | 'given' | 'high' | 'low' | 'root' | 'start' | 'vertex'; label?: string; /** Shares its place with a mark before it: said in words, not drawn twice. */ twin?: boolean }
+type Mark = { at: Dot; kind: 'cross' | 'given' | 'high' | 'low' | 'root' | 'start' | 'vertex'; label?: string; /** Of a parabola's vertex. */ opens?: 'down' | 'up'; /** Shares its place with a mark before it: said in words, not drawn twice. */ twin?: boolean }
 
 interface Drawn {
   color: string
@@ -427,8 +427,8 @@ function findMarks(spec: PlaneSpec, drawn: readonly Drawn[], values: Values, box
 
     const marks: Mark[] = [
       ...roots.map((x): Mark => ({ at: [x, 0], kind: 'root' })),
-      ...maxima.map((at): Mark => ({ at, kind: quadratic ? 'vertex' : 'high' })),
-      ...minima.map((at): Mark => ({ at, kind: quadratic ? 'vertex' : 'low' })),
+      ...maxima.map((at): Mark => (quadratic ? { at, kind: 'vertex', opens: 'down' } : { at, kind: 'high' })),
+      ...minima.map((at): Mark => (quadratic ? { at, kind: 'vertex', opens: 'up' } : { at, kind: 'low' })),
       ...(explicit.length === 1 && Number.isFinite(zero) ? [{ at: [0, settle(zero)] as Dot, kind: 'start' as const }] : [])
     ]
 
@@ -486,6 +486,13 @@ function describe(marks: readonly Mark[], ko: boolean, wave: boolean): [string, 
   add(say(ko, '만나는 점', 'Crossings'), of('cross'), mark => pair(mark.at, wave))
   add(say(ko, '근 x =', 'Roots x ='), of('root'), mark => (wave ? showPi(mark.at[0]) : show(mark.at[0]).replace(/-/g, '−')))
   add(say(ko, '꼭짓점', 'Vertex'), of('vertex'), mark => pair(mark.at, wave))
+  // Which way it opens is what a model gets wrong most easily; here it is worked out.
+  const [top, another] = of('vertex')
+
+  if (top?.opens && !another) {
+    add(top.opens === 'up' ? say(ko, '아래로 볼록, 최솟값', 'Opens upward, minimum') : say(ko, '위로 볼록, 최댓값', 'Opens downward, maximum'), [top], mark => show(mark.at[1]).replace(/-/g, '−'))
+  }
+
   add(say(ko, '극대', 'Maxima'), of('high'), mark => pair(mark.at, wave))
   add(say(ko, '극소', 'Minima'), of('low'), mark => pair(mark.at, wave))
   add(say(ko, 'y절편', 'y-intercept'), of('start'), mark => show(mark.at[1]).replace(/-/g, '−'))

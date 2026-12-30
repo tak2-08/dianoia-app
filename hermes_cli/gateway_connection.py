@@ -216,6 +216,8 @@ class SessionState:
                 self.title = payload["title"]
         elif kind == "todo.updated" and isinstance(payload, dict):
             self.todo_state = {"todos": list(payload.get("todos") or []), "revision": payload.get("revision")}
+        elif kind == "session.usage" and isinstance(payload, dict) and "live" in payload:
+            pass  # hermes-local: the PRO panel's readout carries no counters
         elif kind == "session.usage" and isinstance(payload, dict):
             # The gateway's frame carries the flat counters next to a nested TUI ``usage`` view this
             # reader can't map (``session_usage.usage_frame``): the counters win when present.

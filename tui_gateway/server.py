@@ -1297,6 +1297,12 @@ def _get_usage(agent) -> dict:
             for _key, _val in (("avg_latency_s", _total_lat / _n), ("avg_tps", _avg_vel)):
                 if _val is not None and _val == _val and 0 < _val < 1e6:  # guard NaN/negative/absurd provider timings
                     usage[_key] = round(float(_val), 1)
+    from agent.speed_meter import fields as _speed_fields  # hermes-local: the PRO panel
+
+    if (_speed := _speed_fields(agent)) is not None:
+        usage["speed"] = _speed
+    if _read := int(getattr(agent, "session_cache_read_tokens", 0) or 0):
+        usage["cache_read"] = _read
     # The window plan's allowance and the prompt cache's live/cold end, as the canonical feed carries them.
     from gateway.session_usage import status_bar_extras
     usage.update(status_bar_extras(agent))

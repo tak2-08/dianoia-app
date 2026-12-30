@@ -447,6 +447,7 @@ export const FIELD_LABELS: Record<string, string> = defineFieldCopy({
     personality: 'Personality',
     drawings: 'Drawings in Answers',
     drawnPages: 'Interactive Pages in Answers',
+    proMode: 'PRO Mode',
     showReasoning: 'Reasoning Blocks'
   },
   desktop: {
@@ -661,6 +662,7 @@ export const FIELD_DESCRIPTIONS: Record<string, string> = defineFieldCopy({
     personality: 'Default assistant style for new sessions.',
     drawings: 'The app draws charts, maths, figures, tables and comparisons inside answers. Works with small models.',
     drawnPages: 'The model writes small pages of its own to try things out. Needs a capable model.',
+    proMode: 'A panel beside the chat with writing speed, tokens, cache, graphics card, CPU and working time.',
     showReasoning: 'Show reasoning sections when the backend provides them.'
   },
   desktop: {
@@ -805,7 +807,7 @@ export const SECTIONS: DesktopConfigSection[] = [
     id: 'chat',
     label: 'Chat',
     icon: MessageCircle,
-    keys: ['display.personality', 'timezone', 'display.show_reasoning', 'display.drawings', 'display.drawn_pages', 'agent.image_input_mode']
+    keys: ['display.personality', 'timezone', 'display.show_reasoning', 'display.drawings', 'display.drawn_pages', 'display.pro_mode', 'agent.image_input_mode']
   },
   {
     id: 'appearance',

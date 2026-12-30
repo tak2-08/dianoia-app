@@ -23,7 +23,9 @@ import {
 } from 'react'
 
 import { ShellMenuItems } from '@/app/context-menu/shell-menu-items'
+import { ProSlot } from '@/app/pro/pro-slot'
 import { $widthClass } from '@/app/redesign/breakpoints'
+import { $toolColumnZone } from '@/app/redesign/developer-tool-panel'
 import { PORTAL_CHAT_BAR_HEIGHT, TITLEBAR_DRAG_HANDLE_WIDTH } from '@/app/shell/titlebar'
 import { ActionsContextMenu, type MenuKit, renderActionItem } from '@/components/ui/actions-menu'
 import { Codicon } from '@/components/ui/codicon'
@@ -750,6 +752,9 @@ export function TreeGroup({
 
   const active = paneFor(activeId)
   const isEmpty = shown.length === 0
+  // The chat's zone and the tool panel's are the two places for the PRO readings.
+  const toolColumn = useStore($toolColumnZone)
+  const proPlace = !portal ? null : node.panes.includes('workspace') ? 'side' : node.id === toolColumn ? 'below' : null
   const sidebarGroup = !node.panes.some(id => id === 'workspace' || paneChrome(paneFor(id)).placement === 'main')
 
   const { compactTabs, tabStripHeight, tabsBelowControls, tabsInTitlebar, titlebarHeight } = useZoneHeaderLayout({
@@ -1222,6 +1227,13 @@ export function TreeGroup({
           The body carries the zone's right-click menu too: a pane without a
           header (no strip showing) otherwise has no Close anywhere on screen
           (#92500) — same ZoneMenu the strip and the edit veil already serve. */}
+      {/* hermes-local: the PRO readings share the body's room (app/pro). The wrapper is always there, so that a pane is
+          never mounted anew when they come or go; a folded zone has it out of the layout. */}
+      <div
+        className={cn('relative flex min-h-0 min-w-0 flex-1', node.minimized && 'contents', proPlace !== 'side' && 'flex-col')}
+        data-pro-column={proPlace === 'below' && !node.minimized ? '' : undefined}
+        data-pro-stage={proPlace === 'side' && !node.minimized ? '' : undefined}
+      >
       {(!node.minimized || mountedPanes.length > 0 || hostedPanes.length > 0) && (
         <PaneBody
           hidden={Boolean(node.minimized)}
@@ -1299,6 +1311,8 @@ export function TreeGroup({
           )}
         </PaneBody>
       )}
+      {proPlace && <ProSlot place={proPlace} shown={!node.minimized && !isEmpty} />}
+      </div>
 
       {/* Edit-mode veil: the BODY is a drag handle for the active pane. It
           starts below the header so tabs/headers stay directly interactive

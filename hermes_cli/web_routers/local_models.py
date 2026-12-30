@@ -613,6 +613,14 @@ def local_models_hardware():
     return out
 
 
+@router.get("/api/local-models/load")
+def local_models_load():
+    """hermes-local: how busy the PC is right now (hermes_cli/machine_load.py), for the PRO panel."""
+    from hermes_cli import machine_load
+
+    return machine_load.read()
+
+
 # ── catalog: priced for THIS machine before download ─────────
 _QUANT_REASONS = {
     "best-large-window": ("Recommended build ({quant}) — the quant class this engine is optimized for; "

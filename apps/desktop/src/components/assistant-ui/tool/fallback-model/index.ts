@@ -12,6 +12,7 @@ import { extractToolErrorMessage, formatToolResultSummary } from '@/lib/tool-res
 
 import { skillActivityTitle } from '../skill-activity'
 
+import { agentStepTitle } from './agent-step-title'
 import { browserActTitle } from './browser-act-title'
 import {
   browserExecStepLabel,
@@ -1384,6 +1385,12 @@ function dynamicTitle(
 
   if (skillTitle) {
     return { title: skillTitle }
+  }
+
+  const step = agentStepTitle(part.toolName, args)
+
+  if (step) {
+    return { title: step }
   }
 
   const verb = (gerund: string, past: string) => (part.result === undefined ? gerund : past)

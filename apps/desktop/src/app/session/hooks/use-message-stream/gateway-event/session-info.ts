@@ -9,6 +9,7 @@ import { reconcileSessionCompacting } from '@/store/compaction'
 import { refreshBackgroundProcesses } from '@/store/composer-status'
 import { requestDesktopOnboardingForCredentialWarning } from '@/store/onboarding'
 import { pendingSnapshotFence, reconcilePendingSubmissions } from '@/store/pending-submissions'
+import { endProLive, noteProLive } from '@/store/pro-meter'
 import { followActiveSessionCwd } from '@/store/projects'
 import { clearAllPrompts } from '@/store/prompts'
 import {
@@ -882,6 +883,14 @@ export function handleSessionInfoEvent(ctx: GatewayEventContext): boolean {
     return true
   }
 
+  if (event.type === 'session.usage' && payload && 'live' in payload) {
+    if (sessionId) {
+      noteProLive(sessionId, payload.live)
+    }
+
+    return true
+  }
+
   if (event.type === 'session.usage') {
     // Live usage tick emitted while a turn is mid-flight (see tui_gateway
     // _start_usage_ticker) so the status-bar context window tracks growth
@@ -889,6 +898,7 @@ export function handleSessionInfoEvent(ctx: GatewayEventContext): boolean {
     const usage = usageFromTick(payload)
 
     if (usage && sessionId) {
+      endProLive(sessionId) // the call it stood for is in these counters
       // Per-session twin first: a focused secondary tile reads this cache,
       // while the primary-only global mirrors the active session.
       updateSessionState(sessionId, state => ({

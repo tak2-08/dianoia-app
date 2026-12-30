@@ -152,7 +152,7 @@ export function ControlBar({ agent, held, className }: { agent: AgentPresence | 
       className={cn(
         'pointer-events-auto grid max-w-full min-w-0 gap-1.5 rounded-[1.375rem] bg-(--ui-bg-elevated,var(--color-popover)) p-1.5 text-foreground shadow-[0_8px_28px_rgb(0_0_0/0.28)] ring-1',
         open && 'w-[26rem]',
-        need ? 'ring-amber-500/60' : held || together ? 'ring-sky-500/50' : 'ring-(--ui-stroke-secondary)',
+        need ? 'ring-amber-500/60' : held || together ? 'ring-foreground/40' : 'ring-(--ui-stroke-secondary)',
         className
       )}
       data-slot="control-bar"
@@ -161,7 +161,7 @@ export function ControlBar({ agent, held, className }: { agent: AgentPresence | 
         {need ? (
           <Codicon className="shrink-0 text-amber-500" name="bell-dot" size="0.95rem" />
         ) : (
-          <span className={cn('size-2 shrink-0 rounded-full', held || together ? 'bg-sky-500' : 'animate-pulse bg-emerald-500')} />
+          <span className={cn('size-2 shrink-0 rounded-full', held || together ? 'bg-foreground' : 'animate-pulse bg-emerald-500')} />
         )}
         <span className="grid min-w-0 flex-1 leading-tight">
           <span className="truncate text-xs font-semibold">{title}</span>
@@ -179,7 +179,7 @@ export function ControlBar({ agent, held, className }: { agent: AgentPresence | 
         {!held && !need && live.data?.together_allowed && (
           <button
             aria-pressed={together}
-            className={cn(ACTION, 'border border-(--ui-stroke-secondary) px-3', together ? 'bg-sky-500/20 text-sky-500' : 'bg-transparent text-(--ui-text-secondary) hover:text-foreground')}
+            className={cn(ACTION, 'border border-(--ui-stroke-secondary) px-3', together ? 'bg-(--color-primary)/15 text-(--color-primary)' : 'bg-transparent text-(--ui-text-secondary) hover:text-foreground')}
             onClick={() => void setJoined(!together)}
             title={together ? copy.togetherOffTitle : copy.togetherOnTitle}
             type="button"
@@ -193,7 +193,7 @@ export function ControlBar({ agent, held, className }: { agent: AgentPresence | 
           </button>
         )}
         <button
-          className={cn(ACTION, held ? 'bg-sky-500 text-white hover:bg-sky-600' : 'bg-(--color-primary) text-(--color-primary-foreground) hover:opacity-90')}
+          className={cn(ACTION, held ? 'bg-foreground text-background hover:bg-foreground/85' : 'bg-(--color-primary) text-(--color-primary-foreground) hover:opacity-90')}
           disabled={busy}
           onClick={() => void (held ? submit() : takeOver())}
           type="button"

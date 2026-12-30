@@ -47,7 +47,7 @@ export function ScreenViewer({
         className={cn(
           'relative overflow-hidden rounded-lg bg-(--ui-bg-tertiary) outline-none ring-1 transition-shadow',
           fit && 'grid h-full min-h-0 place-items-center',
-          held ? 'ring-2 ring-sky-500/60' : 'ring-(--ui-stroke-tertiary)'
+          held ? 'ring-2 ring-foreground/45' : 'ring-(--ui-stroke-tertiary)'
         )}
         onKeyDown={event => {
           if (!held || event.target !== event.currentTarget) {

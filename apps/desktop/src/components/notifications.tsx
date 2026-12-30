@@ -17,6 +17,7 @@ import {
   type AppNotification,
   clearNotifications,
   dismissNotification,
+  holdNotifications,
   type NotificationKind
 } from '@/store/notifications'
 import { usePortalShell } from '@/store/shell-variant'
@@ -143,6 +144,8 @@ function TopCenterStack({
         'left-1/2 top-[calc(var(--titlebar-band-height)+0.75rem)] w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 flex-col p-1',
         expanded && 'max-h-[70vh] overflow-y-auto overscroll-contain'
       )}
+      onPointerEnter={() => holdNotifications(true)}
+      onPointerLeave={() => holdNotifications(false)}
       role="region"
     >
       <NotificationDeck expanded={expanded} notifications={notifications} />
@@ -202,6 +205,8 @@ function BottomRightStack({
         'w-[min(24rem,calc(100%-2rem))] flex-col-reverse p-1',
         expanded && 'max-h-[70vh] overflow-y-auto overscroll-contain'
       )}
+      onPointerEnter={() => holdNotifications(true)}
+      onPointerLeave={() => holdNotifications(false)}
       role="region"
     >
       {older.length > 0 && (

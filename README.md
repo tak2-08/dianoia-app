@@ -5,16 +5,19 @@
 **A desktop app that gives an AI agent a computer and a browser of its own, lets you watch it work, and lets you take over at any moment.**
 You choose the model. Everything also works with a local model on your own PC.
 
-![The agent looks something up in its own browser while its screen is shown live on the right](docs/dianoia/images/browser.png)
+[![The agent looks up two mountains in its own browser while its screen is shown live on the right](docs/dianoia/images/en/demo.webp)](https://github.com/tak2-08/dianoia-app/blob/main/docs/dianoia/videos/dianoia-demo-en.mp4)
+
+**Watch it**: [the whole tour (about 3 and a half minutes)](https://github.com/tak2-08/dianoia-app/blob/main/docs/dianoia/videos/dianoia-demo-en.mp4) · [a short vertical film (about 70 seconds)](https://github.com/tak2-08/dianoia-app/blob/main/docs/dianoia/videos/dianoia-short-en.mp4)
 
 This is an independent, unofficial project: a modified version of
 [Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT) by Nous Research. It is not made, supported or endorsed
-by Nous Research. The pictures show the Korean interface; English is built in.
+by Nous Research. English is built in; a few of the pictures below show the Korean interface.
 
 - [What it does](#what-it-does)
 - [Jobs we actually gave it](#jobs-we-actually-gave-it)
 - [Compared with similar services](#compared-with-similar-services)
 - [Safeguards and limits](#safeguards-and-limits)
+- [What PC it needs](#what-pc-it-needs)
 - [Getting started](#getting-started)
 
 ## What it does
@@ -157,6 +160,23 @@ often got the facts of a timeline or a table of planets wrong.
 
 Download the files an answer made one by one or all together; PDF and Markdown open beside the chat.
 
+### 10. PRO mode
+
+Speed and the state of your PC, beside the chat. Search the settings for `PRO` to turn it on. It is off at first.
+
+| Beside the chat | Under the work screen |
+|---|---|
+| ![Speed, graphics card, CPU, memory, cache, tokens and active time beside the chat](docs/dianoia/images/en/pro.png) | ![The same figures moved under the panel on the right](docs/dianoia/images/en/pro-below.png) |
+
+- **Speed**: tokens a second right now, the average of this chat, and how long the first token took. Tokens spent on thinking and
+  on tool calls count too. The average carries on after a restart.
+- **This PC**: graphics card load and memory, CPU, memory. The graphics card figures need an NVIDIA card.
+- **The chat**: context used, share read from cache, tokens, and how long the agent has worked.
+- **Place**: drag it beside the chat or under the work screen, resize it, fold it.
+
+Where a server does not report its speed, it is estimated from the letters. Where a model hides its thinking, only the tokens that
+arrived are timed.
+
 ### Inherited from Hermes Agent
 
 Subagents, scheduled jobs, skills, memory, MCP and app connections, voice, web access, and messengers such as Telegram, Discord
@@ -164,6 +184,22 @@ and Slack are features of Hermes Agent. See the [original README](README.hermes.
 [documentation](https://hermes-agent.nousresearch.com/docs/).
 
 ## Jobs we actually gave it
+
+### The jobs in the film (Claude Sonnet 5.6)
+
+Timed on 30 December 2026 while filming. We filmed several takes and kept good ones, so this says nothing about how often it succeeds.
+Times are from the Korean takes.
+
+| Job | What it did | Time |
+|---|---|---|
+| Look up Hallasan and Seoraksan on Wikipedia and compare their heights | Typed two searches, read the articles, made a table | 36 s |
+| Draw a fractal tree on your own Linux computer and bring it over | Wrote and ran Python, showed the picture on its screen, copied the file | 23 s |
+| Work out 128 × 46 with the calculator on my PC | Opened the app, pressed the buttons, read 5,888 | 30 s |
+| Tell me which book to return first at the demo library | Handed the sign-in page to a person, took it back, read the loans | 37 s, including the person's sign-in |
+
+There were failures too: asked for a rose curve, it drew one with four petals and said it had eight. Check the results yourself.
+
+### With a local model (Dianoia 1.1)
 
 Run on 29 December 2026 on a Windows 11 PC with an 8 GB GPU and a local model (Dianoia 1.1, a 35B mixture-of-experts model).
 This is a demonstration of what such jobs look like, not a benchmark.
@@ -249,6 +285,45 @@ What this does not stop:
 - Off-limits folders are a fence for an agent that follows its instructions, not a wall against a program built to get around it.
 - Web pages can hide instructions meant to mislead an agent. Check payments, contracts and important accounts yourself.
 
+## What PC it needs
+
+It depends on where the model runs. **Measured** figures come from our own PC; the rest are estimates based on them.
+
+### With an API (the model runs elsewhere)
+
+| | Minimum | Recommended |
+|---|---|---|
+| System | Windows 11, 64-bit | Windows 11, 64-bit |
+| CPU | 4 cores | 6 cores or more |
+| Memory | 8 GB | 16 GB |
+| Graphics card | not needed | not needed |
+| Disk space | 7 GB | 15 GB on an SSD |
+| Also | internet, and an API key or subscription from the model's company | the same |
+
+- Measured: the window and the server take about 1.4 GB of memory. The app takes 4.5 GB of disk, the agent computer about 2 GB at first.
+- The agent computer takes 1 GB of memory more while it is on. With 8 GB, switch it on only when you need it.
+- Chats and file contents go to the model's company, and use may cost money.
+
+### With the model on your own PC
+
+| | Minimum (small models, around 4B) | Recommended (a 35B mixture-of-experts model) |
+|---|---|---|
+| CPU | 6 cores | 6 cores or more (measured: Ryzen 5 5600X) |
+| Memory | 16 GB | 32 GB |
+| Graphics card | can do without | NVIDIA with 8 GB of its own memory or more (measured: RTX 3070) |
+| Disk space | 12 GB | 30 GB or more on an SSD |
+| Good for | short chats, pictures in answers | agent jobs with the browser and the computer |
+
+- Measured on the recommended PC: a 35B mixture-of-experts model (a 13.7 GB file, about 16 GB with the files for vision and speed-up)
+  wrote 33 to 37 tokens a second. The first question took 25 to 40 seconds to start because the instructions are read first; the next
+  ones started after about 4 seconds. It was slower while the screen was being filmed.
+- Measured: without a graphics card, a 4B model took 2 to 20 seconds for a short answer with a picture. We did not try long agent jobs
+  with small models.
+- The agent's instructions and tool descriptions alone are over 10,000 tokens. Give the model a context of 64k or more.
+- Web search and the browsers need the internet here too. AMD and Intel graphics cards were not tried.
+
+These changes were not tried on macOS or Linux.
+
 ## Getting started
 
 There is no ready-made download yet. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the toolchain, then from the repository root:
@@ -277,7 +352,8 @@ have not been tested with these changes.
 The first commit is Hermes Agent at `364f6582` without its `.github` folder; the commits after it are the changes. Internal names
 (`hermes` commands, `~/.hermes`) are unchanged so existing data keeps working.
 
-The pictures come from a clean demo profile. The sales figures, travel plan and demo library are made up. The space
+The pictures and films come from a clean demo profile. The answers in the films are by Claude Sonnet 5.6; in the
+PRO scene it is Dianoia 1.4 running on our own PC. Waiting was cut, and sped-up parts show by how much. The vertical film, and a few scenes of the tour (the replay and the wall of drawings), are redrawn after the real app. The sales figures, travel plan and demo library are made up. The space
 pictures are NASA's. Text on the Wikipedia
 screens is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its authors are listed in each
 article's history.

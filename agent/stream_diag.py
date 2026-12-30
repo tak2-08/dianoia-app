@@ -19,6 +19,8 @@ from collections import OrderedDict
 from contextvars import ContextVar
 from typing import Any, Dict, List, Optional
 
+from agent import speed_meter
+
 logger = logging.getLogger(__name__)
 
 # Lowercased upstream headers captured per attempt for post-hoc analysis.
@@ -89,6 +91,7 @@ def _best_effort(default: Any = None):
 def api_timing_start(agent: Any) -> dict:
     """The request is about to be sent: open a fresh attempt clock (returned, and current on the agent)."""
     timing = agent._api_timing = {"send": time.monotonic()}
+    speed_meter.begin(agent)  # hermes-local: the PRO panel's clock
     return timing
 
 

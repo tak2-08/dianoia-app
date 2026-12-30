@@ -460,8 +460,8 @@ export function PageView({
         />
       )}
       {info?.loading && (
-        <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-sky-500/20">
-          <div className="h-full w-1/3 animate-[page-loading_1.1s_ease-in-out_infinite] bg-sky-500" />
+        <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-(--color-primary)/20">
+          <div className="h-full w-1/3 animate-[page-loading_1.1s_ease-in-out_infinite] bg-(--color-primary)" />
           <style>{'@keyframes page-loading{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}'}</style>
         </div>
       )}

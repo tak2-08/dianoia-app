@@ -165,6 +165,17 @@ function toolPanel(tree: LayoutNode): GroupNode | null {
   return panel
 }
 
+/** The one zone the PRO readings can stand under: the tool panel, or the overview alone beside the chat. */
+export const $toolColumnZone = computed([$layoutTree, $portalShell], (tree, portal) => {
+  if (!tree || !portal) {
+    return null
+  }
+
+  const alone = findGroupOfPane(tree, OVERVIEW_PANE_ID)
+
+  return toolPanel(tree)?.id ?? (alone && !alone.panes.includes('workspace') && !isOutsideChatRow(tree, OVERVIEW_PANE_ID) ? alone.id : null)
+})
+
 // Where the tools are one docked panel: the redesign on a wide window. Below wide they are sheets.
 const panelDocked = () => $portalShell.get() && !$narrowViewport.get()
 

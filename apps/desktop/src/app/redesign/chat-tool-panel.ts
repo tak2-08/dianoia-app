@@ -273,7 +273,7 @@ export function bindChatToolPanels(): () => void {
 }
 
 /** True while the route shows something other than a chat (a page, or an overlay over one). */
-const $chatToolsOffRoute = atom(false)
+export const $chatToolsOffRoute = atom(false)
 
 export function setChatToolsOffRoute(off: boolean): void {
   $chatToolsOffRoute.set(off)

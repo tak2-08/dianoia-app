@@ -70,7 +70,8 @@ export function cacheHitLabel(usage: UsageStats): string {
 
 /** `42 t/s` for the rolling throughput; '' before the first completed call. */
 export function tokensPerSecondLabel(usage: UsageStats): string {
-  const tps = usage.avg_tps
+  // The writing alone where it was measured: a long prompt is not slow writing.
+  const tps = usage.speed?.avg_tps ?? usage.avg_tps
 
   return typeof tps === 'number' && Number.isFinite(tps) && tps > 0 ? `${Math.round(tps)} t/s` : ''
 }

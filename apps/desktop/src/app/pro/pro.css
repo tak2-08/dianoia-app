@@ -1,0 +1,298 @@
+/* A column of figures on the chat's own ground: no boxes, no badges. Order comes from type, space and hairlines, and the
+   hairline under a figure is its gauge. The accent colour appears once, on the line of the speed. */
+.pro-panel {
+  --pro-dim: color-mix(in srgb, var(--foreground) 56%, transparent);
+  --pro-hair: color-mix(in srgb, var(--foreground) 9%, transparent);
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.pro-panel[data-place='side'] {
+  /* The window's own buttons stand over this corner. */
+  padding-block-start: 3.6rem;
+  border-inline-start: 1px solid var(--pro-hair);
+}
+
+.pro-panel[data-place='below'] {
+  border-block-start: 1px solid var(--pro-hair);
+}
+
+.pro-resizer {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+
+[data-place='side'] > .pro-resizer {
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 6px;
+  cursor: ew-resize;
+}
+
+[data-place='below'] > .pro-resizer {
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 6px;
+  cursor: ns-resize;
+}
+
+.pro-resizer:focus-visible {
+  background: var(--pro-dim);
+  outline: none;
+}
+
+.pro-head {
+  display: flex;
+  align-items: center;
+  padding: 0.7rem 0.7rem 0 1.25rem;
+}
+
+.pro-grip {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0.25rem 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--pro-dim);
+  font: inherit;
+  font-size: 0.72rem;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+}
+
+.pro-grip:active {
+  cursor: grabbing;
+}
+
+.pro-tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--pro-dim);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 140ms;
+}
+
+.pro-tool svg {
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+}
+
+.pro-panel:hover .pro-tool,
+.pro-tool:focus-visible,
+[data-folded] .pro-tool {
+  opacity: 1;
+}
+
+.pro-tool:hover {
+  color: var(--foreground);
+}
+
+.pro-grip:focus-visible,
+.pro-tool:focus-visible {
+  outline: 1.5px solid var(--dt-primary);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+.pro-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.6rem;
+  min-block-size: 0;
+  padding: 0.9rem 1.25rem 1.4rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.pro-speed p {
+  margin: 0;
+  color: var(--pro-dim);
+}
+
+.pro-speed b {
+  margin-inline-end: 0.15rem;
+  color: var(--foreground);
+  font-size: 2.1rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.pro-speed b[data-empty] {
+  opacity: 0.35;
+}
+
+.pro-speed small {
+  display: block;
+  min-block-size: 1.4em;
+  color: var(--pro-dim);
+  font-size: 0.72rem;
+}
+
+.pro-curve {
+  display: block;
+  inline-size: 100%;
+  block-size: 1.6rem;
+  margin-block: 0.55rem 0.5rem;
+}
+
+.pro-curve path {
+  fill: none;
+  stroke: var(--dt-primary);
+  stroke-linejoin: round;
+  stroke-width: 1.25;
+}
+
+.pro-figures {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0;
+}
+
+.pro-line {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.46rem;
+  border-block-end: 1px solid var(--pro-hair);
+}
+
+.pro-line:last-child:not(:has(i)) {
+  border-block-end-color: transparent;
+}
+
+.pro-line dt {
+  overflow: hidden;
+  color: var(--pro-dim);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pro-line dd {
+  flex: none;
+  margin: 0;
+  font-weight: 450;
+}
+
+.pro-line > i {
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-start: 0;
+  block-size: 1px;
+  background: color-mix(in srgb, var(--foreground) 62%, transparent);
+  transition: inline-size 600ms ease-out;
+}
+
+/* Under the tool panel there is width: the two groups stand side by side. */
+.pro-panel[data-place='below'] .pro-body {
+  gap: 1rem;
+  padding-block-start: 0.5rem;
+}
+
+.pro-panel[data-place='below'] .pro-figures {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Folded: three figures one glances at. */
+.pro-brief {
+  display: flex;
+  gap: 1.1rem;
+  padding: 0.5rem 1.25rem;
+}
+
+.pro-brief span {
+  color: var(--pro-dim);
+  font-size: 0.68rem;
+}
+
+.pro-brief b {
+  margin-inline-end: 0.15rem;
+  color: var(--foreground);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+[data-folded][data-place='side'] {
+  inline-size: 4rem;
+}
+
+[data-folded][data-place='side'] .pro-head {
+  justify-content: center;
+  padding-inline: 0.25rem;
+}
+
+[data-folded][data-place='side'] .pro-grip {
+  display: none;
+}
+
+[data-folded][data-place='side'] .pro-brief {
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 0.2rem;
+}
+
+[data-folded][data-place='side'] .pro-brief span {
+  display: grid;
+  justify-items: center;
+}
+
+[data-folded][data-place='side'] .pro-brief b {
+  margin: 0;
+}
+
+.pro-panel[data-folded][data-place='below'] {
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+}
+
+[data-folded][data-place='below'] .pro-head {
+  padding: 0.3rem 0.7rem 0.3rem 0;
+}
+
+[data-folded][data-place='below'] .pro-grip {
+  display: none;
+}
+
+.pro-drop {
+  position: fixed;
+  z-index: 200;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  pointer-events: none;
+  transition: all 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-line > i,
+  .pro-drop {
+    transition: none;
+  }
+}

@@ -22,6 +22,7 @@ from agent.redact_phone_policy import redact_assistant_reply
 from agent.stream_single_writer import claim_stream_writer, stream_writer_is_current
 from agent.transports.hermes_tools_mcp_server import HERMES_TOOLS_MCP_SERVER_NAME
 from agent.sdk_transform_bypass import bypass_sdk_request_transform
+from agent import speed_meter
 from agent.stream_diag import api_timed_open, api_timing_mark, buffer_connect_exhausted_notice, note_first_output
 from agent.usage_anchor import set_usage_anchor
 from persistence.workers.vocabulary import CODEX_THREAD_ID_MODEL_CONFIG_KEY
@@ -1324,6 +1325,8 @@ def run_codex_stream(agent, api_kwargs: dict, client: Any = None, on_first_delta
         has_progress = _codex_event_has_content(event)
         if kind := _codex_wire_output_kind(event):  # text/reasoning/commentary stamp at delivery
             note_first_output(agent, kind)
+        if _event_field(event, "type") == "response.function_call_arguments.delta":
+            speed_meter.wrote(agent, "tool", str(_event_field(event, "delta") or ""))  # text and thinking count where delivered
         first_event = first_progress = False
         if watchdog_state is not None:
             with watchdog_state.lock:

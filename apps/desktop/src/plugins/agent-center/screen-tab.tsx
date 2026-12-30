@@ -186,7 +186,7 @@ function Run({ run }: { run: SandboxRun }) {
   return (
     <li className="grid gap-0.5">
       <p className="flex items-start gap-2">
-        <span className={cn('shrink-0 select-none', run.running ? 'animate-pulse text-sky-400' : run.code === 0 ? 'text-emerald-400' : 'text-red-400')}>❯</span>
+        <span className={cn('shrink-0 select-none', run.running ? 'animate-pulse text-(--color-primary)' : run.code === 0 ? 'text-emerald-400' : 'text-red-400')}>❯</span>
         <span className="min-w-0 flex-1 break-words whitespace-pre-wrap text-zinc-100">{run.cmd}</span>
         {!run.running && run.code !== 0 && run.code !== null && <span className="shrink-0 text-red-400/80">{copy.exitCode(run.code)}</span>}
       </p>

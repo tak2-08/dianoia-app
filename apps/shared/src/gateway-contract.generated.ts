@@ -602,6 +602,7 @@ export interface Usage {
   cache_write?: number | null
   avg_latency_s?: number | null
   avg_tps?: number | null
+  speed?: Record<string, unknown> | null
   active_subagents?: number | null
   dev_credits_spent_micros?: number | null
   cost_usd?: number | null
@@ -3894,6 +3895,7 @@ export interface SessionUsageResult {
   cache_write?: number | null
   avg_latency_s?: number | null
   avg_tps?: number | null
+  speed?: Record<string, unknown> | null
   active_subagents?: number | null
   dev_credits_spent_micros?: number | null
   cost_usd?: number | null
@@ -5294,6 +5296,7 @@ export interface SessionStats {
   compression_count: number
   avg_latency_s?: number | null
   tokens_per_s?: number | null
+  speed?: Record<string, unknown> | null
   last_turn_tokens: number
   rate_limit?: Record<string, unknown> | null
   active_subagents: number
@@ -6589,6 +6592,8 @@ export interface SessionUsagePayload {
   compression_count?: number | null
   avg_latency_s?: number | null
   tokens_per_s?: number | null
+  speed?: Record<string, unknown> | null
+  live?: Record<string, unknown> | null
   last_turn_tokens?: number | null
   rate_limit?: Record<string, unknown> | null
   active_subagents?: number | null
