@@ -7,6 +7,7 @@ import {
   graftRefreshedTailOntoBackfill,
   olderPageReader
 } from '@/app/chat/transcript-backfill'
+import { registerContinueHandler } from '@/app/mode/continue-in'
 import { defaultNewSessionTarget, prepareDefaultNewSession } from '@/app/session/new-session-route'
 import { revealTreePane } from '@/components/pane-shell/tree/store'
 import { setWorkspaceScope } from '@/components/pane-shell/workspace-scope'
@@ -93,6 +94,7 @@ import {
   setYoloActive
 } from '@/store/session'
 import { $focusedStoredSessionId } from '@/store/session-focus'
+import { $appMode, $knownSessionModes, rememberSessionMode, type SessionMode } from '@/store/session-mode'
 import { isSessionOwnerResolutionError } from '@/store/session-owner-resolution'
 import { endSessionMutation, isSessionRemovalPending } from '@/store/session-removal'
 import {
@@ -104,6 +106,7 @@ import {
   type SessionProfileRoute
 } from '@/store/session-request-router'
 import {
+  $focusedRuntimeId,
   $sessionTiles,
   closeSessionTile,
   dropSessionState,
@@ -2439,7 +2442,8 @@ export function useSessionActions({
       profile?: null | string,
       branchCount?: number,
       ownerRoute?: SessionOwnerRoute,
-      idempotencyKey?: string
+      idempotencyKey?: string,
+      mode?: SessionMode
     ): Promise<boolean> => {
       creatingSessionRef.current = true
 
@@ -2485,6 +2489,7 @@ export function useSessionActions({
           branchCount,
           branchMessages,
           cwd,
+          mode,
           ownerRoute,
           parentStoredId,
           profile,
@@ -2500,6 +2505,7 @@ export function useSessionActions({
             // Stable per-attempt key: a lost-response retry of session.branch /
             // session.branch_whole returns the SAME child (#65410).
             idempotency_key: key,
+            ...(mode ? { mode } : {}),
             ...(branchCount !== undefined
               ? { count: branchCount, through_message_id: branchThroughRowId(branchMessages) }
               : {})
@@ -2511,6 +2517,7 @@ export function useSessionActions({
             ...(cwd && { cwd }),
             ...(profile ? { profile } : {}),
             ...(parentStoredId && { parent_session_id: parentStoredId }),
+            ...(mode ? { mode } : {}),
             // Stable per-attempt key: a backend retry after a lost response
             // returns the SAME child instead of spawning a duplicate (#65410).
             idempotency_key: key
@@ -2588,6 +2595,11 @@ export function useSessionActions({
         const rows = $sessions.get()
         const parent = parentStoredId ? rows.find(session => sessionMatchesStoredId(session, parentStoredId)) : null
 
+        rememberSessionMode(
+          routedSessionId,
+          mode ?? parent?.mode ?? (parentStoredId ? $knownSessionModes.get()[parentStoredId] : null)
+        )
+
         const siblings = parentStoredId
           ? rows.filter(session => session.parent_session_id?.trim() === parentStoredId).length
           : 0
@@ -2604,12 +2616,18 @@ export function useSessionActions({
         upsertOptimisticSession(
           branched,
           routedSessionId,
-          copy.branchTitle(siblings + 1).toLowerCase(),
+          (mode && parent?.title) || copy.branchTitle(siblings + 1).toLowerCase(),
           preview,
           parentStoredId,
           parent ? parent.last_active || parent.started_at : undefined,
           ownerRoute ?? null, effectiveBranchMessages.filter(({ source }) => !source.hidden).length
         )
+
+        if (mode) {
+          // Before it opens: the sidebar already lists the side the chat goes to.
+          $appMode.set(mode)
+        }
+
         ensureSessionState(branched.session_id, routedSessionId)
         const branchOwner = runtimeOwner(ownerRoute, profile)
         updateSessionState(
@@ -2682,7 +2700,8 @@ export function useSessionActions({
                 profile,
                 branchCount,
                 ownerRoute,
-                key
+                key,
+                mode
               )
             }
           }
@@ -2718,6 +2737,7 @@ export function useSessionActions({
       historyRowId,
       messageId,
       messages,
+      mode,
       owner,
       runtimeId,
       storedSessionId
@@ -2795,7 +2815,9 @@ export function useSessionActions({
         cwd?.trim(),
         profile,
         messageId ? branchMessages.length : undefined,
-        ownerRoute
+        ownerRoute,
+        undefined,
+        mode
       )
     },
     [copy, forkBranch]
@@ -2816,6 +2838,7 @@ export function useSessionActions({
           historyRowId,
           messageId,
           messages: state?.messages ?? [],
+          mode: target.mode,
           owner: target.owner,
           runtimeId: target.runtimeId,
           storedSessionId: target.storedSessionId ?? state?.storedSessionId ?? null
@@ -2845,6 +2868,7 @@ export function useSessionActions({
         historyRowId,
         messageId,
         messages: $messages.get(),
+        mode: target?.mode,
         runtimeId,
         storedSessionId
       })
@@ -2862,7 +2886,12 @@ export function useSessionActions({
   // transcript directly (no resume/active-session dependency), so it works on
   // right-click and nests under its parent.
   const branchStoredSession = useCallback(
-    async (storedSessionId: string, sessionProfile?: string | null, ownerRow?: SessionInfo): Promise<boolean> => {
+    async (
+      storedSessionId: string,
+      sessionProfile?: string | null,
+      ownerRow?: SessionInfo,
+      mode?: SessionMode
+    ): Promise<boolean> => {
       clearNotifications()
 
       // Right-clicking a session outside the paginated sidebar window is a cache
@@ -2898,7 +2927,9 @@ export function useSessionActions({
           stored?.cwd?.trim(),
           profile,
           undefined,
-          ownerRoute
+          ownerRoute,
+          undefined,
+          mode
         )
       } catch (err) {
         notifyError(err, copy.branchFailed)
@@ -2907,6 +2938,27 @@ export function useSessionActions({
       }
     },
     [copy, forkBranch]
+  )
+
+  useEffect(
+    () =>
+      registerContinueHandler(async mode => {
+        const storedSessionId = $focusedStoredSessionId.get()
+        const runtimeId = $focusedRuntimeId.get()
+
+        if (!storedSessionId) {
+          return false
+        }
+
+        if (!runtimeId) {
+          return branchStoredSession(storedSessionId, undefined, undefined, mode)
+        }
+
+        const owner = sessionStateByRuntimeIdRef.current.get(runtimeId)?.owner
+
+        return branchCurrentSession(undefined, { mode, owner, runtimeId, storedSessionId })
+      }),
+    [branchCurrentSession, branchStoredSession, sessionStateByRuntimeIdRef]
   )
 
   const removeSession = useCallback(

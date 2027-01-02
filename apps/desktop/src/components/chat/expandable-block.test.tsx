@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { installBrand } from '@/lib/brand'
 
 import { ExpandableBlock } from './expandable-block'
 
@@ -155,5 +157,34 @@ describe('ExpandableBlock', () => {
     const toggle = screen.getByRole('button', { name: 'Collapse' })
     expect(toggle.className).toContain('items-center')
     expect(toggle.className).not.toContain('items-end')
+  })
+})
+
+describe('ExpandableBlock by lines (our build)', () => {
+  beforeEach(() => installBrand())
+  afterEach(() => installBrand(false))
+
+  it('shows code of 24 lines whole and folds longer code behind a counted button', () => {
+    const { container, rerender } = render(
+      <ExpandableBlock lines={24}>
+        <pre>code</pre>
+      </ExpandableBlock>
+    )
+
+    expect(screen.queryByRole('button')).toBeNull()
+
+    rerender(
+      <ExpandableBlock lines={25}>
+        <pre>code</pre>
+      </ExpandableBlock>
+    )
+
+    const toggle = screen.getByRole('button', { name: 'Expand (25 lines)' })
+    expect(container.querySelector<HTMLElement>('.scrollbar-overlay')?.style.maxHeight).toContain('16lh')
+
+    fireEvent.click(toggle)
+
+    expect(screen.getByRole('button', { name: 'Collapse' }).getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector<HTMLElement>('.scrollbar-overlay')?.style.maxHeight).toBe('')
   })
 })

@@ -23,6 +23,9 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from agent.project_kit import (
+    KIT_BEGIN, KIT_DIR, KIT_END, KNOWLEDGE_DIR, instructions_file, knowledge_files, read_text, strip_block,
+)
 from hermes_cli.web_routers._common import client_error, config_scoped_to_thread, scoped_to_thread
 from hermes_constants import get_hermes_home
 from utils import atomic_write_text
@@ -811,13 +814,8 @@ async def import_skill(body: SkillImport, profile: Optional[str] = None):
 # <folder>/.hermes/memory.md. A two-line managed block in the instructions file tells the agent where they are;
 # the files themselves are read on demand, so a project costs no prompt tokens until something is used.
 
-_KIT_BEGIN = "<!-- hermes-project-kit -->"
-_KIT_END = "<!-- /hermes-project-kit -->"
-_KIT_DIR = ".hermes"
-_KNOWLEDGE_DIR = "knowledge"
 _MAX_KNOWLEDGE_FILE = 2 * 1024 * 1024
 _MAX_KNOWLEDGE_FILES = 200
-_INSTRUCTION_FILES = (".hermes.md", "AGENTS.md", "CLAUDE.md")
 _TEXT_SUFFIXES = {
     ".md", ".txt", ".csv", ".tsv", ".json", ".yaml", ".yml", ".toml", ".xml", ".html", ".htm", ".css", ".js", ".ts",
     ".tsx", ".jsx", ".py", ".rs", ".go", ".java", ".c", ".cpp", ".h", ".sh", ".sql", ".log", ".ini", ".cfg", ".rst",
@@ -858,29 +856,14 @@ def _kit_root(path: str) -> Path:
     raise HTTPException(status_code=403, detail="This folder does not belong to a project.")
 
 
-def _instructions_file(root: Path) -> Path:
-    for name in _INSTRUCTION_FILES:
-        candidate = root / name
-        if candidate.is_file():
-            return candidate
-    return root / ".hermes.md"
-
-
 def _knowledge_dir(root: Path) -> Path:
-    return root / _KIT_DIR / _KNOWLEDGE_DIR
+    return root / KIT_DIR / KNOWLEDGE_DIR
 
 
 def _knowledge_file(root: Path, name: str) -> Path:
     if not name or name != Path(name).name or name.startswith(".") or "\\" in name or "/" in name:
         raise HTTPException(status_code=400, detail="Use a plain file name.")
     return _knowledge_dir(root) / name
-
-
-def _read_text(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8-sig")
-    except (OSError, UnicodeDecodeError):
-        return ""
 
 
 _TOKEN_CACHE: dict[tuple[str, float, int], int] = {}
@@ -892,7 +875,7 @@ def _file_tokens(path: Path, stat) -> int:
     if key not in _TOKEN_CACHE:
         from agent.model_metadata import estimate_tokens_rough
 
-        _TOKEN_CACHE[key] = estimate_tokens_rough(_read_text(path)) if stat.st_size <= _MAX_KNOWLEDGE_FILE else stat.st_size // 3
+        _TOKEN_CACHE[key] = estimate_tokens_rough(read_text(path)) if stat.st_size <= _MAX_KNOWLEDGE_FILE else stat.st_size // 3
     return _TOKEN_CACHE[key]
 
 
@@ -910,51 +893,40 @@ def _context_length() -> int:
 
 def _analysis_info(root: Path, knowledge: list[dict]) -> dict:
     """The model-written index of the reference files (.hermes/analysis.md) and whether it still matches them."""
-    target = root / _KIT_DIR / "analysis.md"
+    target = root / KIT_DIR / "analysis.md"
     if not target.is_file():
         return {"exists": False, "stale": bool(knowledge), "modified": None, "content": ""}
     modified = target.stat().st_mtime
-    text = _read_text(target)
+    text = read_text(target)
     stale = any(row["modified"] > modified for row in knowledge) or any(row["name"] not in text for row in knowledge)
     return {"exists": True, "stale": stale, "modified": modified, "content": text}
 
 
 def _knowledge_list(root: Path) -> list[dict]:
-    folder = _knowledge_dir(root)
     rows = []
-    if folder.is_dir():
-        for item in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
-            if item.is_file() and not item.name.startswith(".") and not item.is_symlink():
-                stat = item.stat()
-                rows.append({"name": item.name, "size": stat.st_size, "modified": stat.st_mtime, "tokens": _file_tokens(item, stat)})
+    for item in knowledge_files(root):
+        stat = item.stat()
+        rows.append({"name": item.name, "size": stat.st_size, "modified": stat.st_mtime, "tokens": _file_tokens(item, stat)})
     return rows
-
-
-def _strip_block(text: str) -> str:
-    start = text.find(_KIT_BEGIN)
-    end = text.find(_KIT_END)
-    if start == -1 or end == -1 or end < start:
-        return text.strip("\n")
-    return (text[:start].rstrip("\n") + "\n" + text[end + len(_KIT_END):].lstrip("\n")).strip("\n")
 
 
 def _kit_block(root: Path) -> str:
     lines = []
     if _knowledge_list(root):
-        lines.append(f"Reference files for this project are in {_KIT_DIR}/{_KNOWLEDGE_DIR}/ - list them and read what the task needs.")
-        if (root / _KIT_DIR / "analysis.md").is_file():
-            lines.append(f"{_KIT_DIR}/analysis.md is an index of those files (summary, key points, links) - read it before opening a file.")
-    memory = root / _KIT_DIR / "memory.md"
-    if memory.is_file() and _read_text(memory).strip():
-        lines.append(f"Project notes are in {_KIT_DIR}/memory.md - read them first; add durable facts there (short bullets).")
-    return f"{_KIT_BEGIN}\n" + "\n".join(lines) + f"\n{_KIT_END}" if lines else ""
+        lines.append(f"Reference files for this project are in {KIT_DIR}/{KNOWLEDGE_DIR}/ - list them and read what the task needs.")
+        if (root / KIT_DIR / "analysis.md").is_file():
+            lines.append(f"{KIT_DIR}/analysis.md is an index of those files (summary, key points, links) - read it before opening a file.")
+    memory = root / KIT_DIR / "memory.md"
+    if memory.is_file() and read_text(memory).strip():
+        lines.append(f"Project notes are in {KIT_DIR}/memory.md - read them first; add durable facts there (short bullets).")
+    return f"{KIT_BEGIN}\n" + "\n".join(lines) + f"\n{KIT_END}" if lines else ""
 
 
 def _sync_kit_block(root: Path) -> None:
     """Keep the pointer block of the instructions file in step with what the project holds."""
-    target = _instructions_file(root)
-    existing = _read_text(target) if target.is_file() else ""
-    body = _strip_block(existing)
+    target = instructions_file(root)
+    existing = read_text(target) if target.is_file() else ""
+    body = strip_block(existing)
     block = _kit_block(root)
     text = (body + ("\n\n" if body and block else "") + block).strip("\n")
     if text == existing.strip("\n"):
@@ -966,25 +938,64 @@ def _sync_kit_block(root: Path) -> None:
 
 
 def _kit_info(root: Path) -> dict:
-    target = _instructions_file(root)
-    memory = root / _KIT_DIR / "memory.md"
+    target = instructions_file(root)
+    memory = root / KIT_DIR / "memory.md"
     knowledge = _knowledge_list(root)
     return {
         "path": str(root),
-        "instructions": {"file": target.name, "exists": target.is_file(), "content": _strip_block(_read_text(target)) if target.is_file() else ""},
+        "instructions": {"file": target.name, "exists": target.is_file(), "content": strip_block(read_text(target)) if target.is_file() else ""},
         "knowledge": knowledge,
-        "memory": {"content": _read_text(memory) if memory.is_file() else ""},
+        "memory": {"content": read_text(memory) if memory.is_file() else ""},
         "analysis": _analysis_info(root, knowledge),
         "usage": {"tokens": sum(row["tokens"] for row in knowledge), "context_length": _context_length()},
         "limits": {"file_bytes": _MAX_KNOWLEDGE_FILE, "files": _MAX_KNOWLEDGE_FILES},
     }
 
 
+class FolderName(BaseModel):
+    name: str
+
+
+_RESERVED_NAMES = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+
+
+def _folder_name(name: str) -> str:
+    """*name* as a folder name that Windows, macOS and Linux all accept. Hangul stays."""
+    text = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", name)
+    text = re.sub(r"\s+", " ", text).strip(" .")[:60].strip(" .")
+    return f"{text} project" if text.split(".")[0].strip().lower() in _RESERVED_NAMES else text or "project"
+
+
+@router.post("/project/folder")
+async def create_project_folder(body: FolderName, profile: Optional[str] = None):
+    """Make a new, empty folder for a project inside the work folder; a taken name gets a number."""
+
+    def _run():
+        from agent.workspace_guard import default_work_dir
+
+        parent = default_work_dir() / "projects"
+        name = _folder_name(body.name)
+        try:
+            parent.mkdir(parents=True, exist_ok=True)
+            for number in range(1, 1000):
+                folder = parent / (name if number == 1 else f"{name} {number}")
+                try:
+                    folder.mkdir()
+                except FileExistsError:
+                    continue
+                return {"path": str(folder)}
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=f"Could not make the folder: {exc.strerror or exc}")
+        raise HTTPException(status_code=409, detail="Too many folders with this name.")
+
+    return await scoped_to_thread(profile, _run)
+
+
 @router.get("/project/kit")
 async def project_kit(path: str, profile: Optional[str] = None):
     def _run():
         root = _kit_root(path)
-        if (root / _KIT_DIR / "analysis.md").is_file():
+        if (root / KIT_DIR / "analysis.md").is_file():
             _sync_kit_block(root)  # the model wrote the analysis itself; make the pointer follow
         return _kit_info(root)
 
@@ -997,7 +1008,7 @@ async def write_project_instructions(body: KitWrite, profile: Optional[str] = No
         root = _kit_root(body.path)
         if len(body.content.encode("utf-8")) > 200_000:
             raise HTTPException(status_code=400, detail="Instructions are too long.")
-        target = _instructions_file(root)
+        target = instructions_file(root)
         if target.is_file():
             shutil.copy2(target, target.with_name(target.name + ".bak"))
         atomic_write_text(target, body.content.strip("\n") + "\n" if body.content.strip() else "")
@@ -1013,7 +1024,7 @@ async def write_project_memory(body: KitWrite, profile: Optional[str] = None):
         root = _kit_root(body.path)
         if len(body.content.encode("utf-8")) > 200_000:
             raise HTTPException(status_code=400, detail="Notes are too long.")
-        target = root / _KIT_DIR / "memory.md"
+        target = root / KIT_DIR / "memory.md"
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.is_file():
             shutil.copy2(target, target.with_name(target.name + ".bak"))

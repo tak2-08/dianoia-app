@@ -1,0 +1,298 @@
+/* The side panel's own page. Every row's text starts on one line: 1rem of room, a 1rem icon, .5rem of gap. */
+.this-chat {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  color: var(--ui-text-primary);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.this-chat-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.25rem;
+  overflow: hidden auto;
+  padding: 0.25rem 0.5rem 1.5rem;
+  scrollbar-width: thin;
+}
+
+/* The row of the chat's own controls beside it; it also moves the window, like the strip it stands in for. */
+.this-chat-title {
+  display: flex;
+  min-height: 3rem;
+  flex-shrink: 0;
+  align-items: center;
+  padding-inline: 1rem 3rem;
+}
+
+@media (min-width: 640px) {
+  :root[data-shell='portal']:not([data-portal-sheet])
+    [data-tree-group][data-window-top]:not([data-zone-header])
+    .this-chat-title {
+    -webkit-app-region: drag;
+  }
+}
+
+/* Under a tab strip the tab already names the page. */
+[data-tree-group][data-zone-header] .this-chat-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-tree-group][data-zone-header] .this-chat-body {
+  padding-block-start: 0.875rem;
+}
+
+.this-chat-title h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.this-chat-section {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+}
+
+.this-chat-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 0.5rem 0.25rem;
+  color: var(--ui-text-tertiary);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.this-chat-aside,
+.this-chat-meta {
+  flex-shrink: 0;
+  color: var(--ui-text-tertiary);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.this-chat-meta {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.this-chat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.this-chat-row,
+.this-chat-step,
+.this-chat-more {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.this-chat-row,
+.this-chat-more {
+  padding-inline: 0.5rem;
+}
+
+.this-chat-row > :first-child,
+.this-chat-step > :first-child {
+  display: grid;
+  width: 1rem;
+  flex-shrink: 0;
+  place-items: center;
+}
+
+.this-chat-row > .codicon {
+  color: var(--ui-text-tertiary);
+}
+
+.this-chat-row:not(:disabled),
+.this-chat-more,
+.this-chat-fold,
+.this-chat-dots {
+  cursor: pointer;
+}
+
+.this-chat-row:not(:disabled):hover,
+.this-chat-more:hover,
+.this-chat-fold:hover,
+.this-chat-dots:is(:hover, [data-state='open']) {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+.this-chat :is(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--portal-focus-ring-color, currentColor);
+  outline-offset: -2px;
+}
+
+.this-chat-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.this-chat-more {
+  color: var(--ui-text-tertiary);
+  font-size: 0.75rem;
+  /* On the line of the names above it. */
+  padding-inline-start: 2rem;
+}
+
+/* A step may take several lines; its mark stays on the first. */
+.this-chat-step {
+  min-height: 1.75rem;
+  align-items: flex-start;
+  padding-block: 0.25rem;
+  padding-inline-end: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.this-chat-list {
+  padding-inline-start: 0.5rem;
+}
+
+.this-chat-step > .codicon {
+  margin-block-start: 0.15rem;
+  color: var(--ui-text-tertiary);
+}
+
+.this-chat-step[data-state='now'] > .codicon {
+  color: var(--portal-text-brand);
+}
+
+.this-chat-step[data-state='now'] {
+  font-weight: 500;
+}
+
+.this-chat-step:is([data-state='done'], [data-state='skipped']) {
+  color: var(--ui-text-tertiary);
+}
+
+.this-chat-step[data-state='skipped'] {
+  text-decoration: line-through;
+}
+
+.this-chat-fold {
+  padding-inline-start: 0.5rem;
+}
+
+.this-chat-file {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.this-chat-file .this-chat-row {
+  flex: 1;
+  padding-inline-end: 2.25rem;
+}
+
+.this-chat-file .this-chat-row:only-child {
+  padding-inline-end: 0.5rem;
+}
+
+.this-chat-dots {
+  position: absolute;
+  inset-inline-end: 0.125rem;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ui-text-tertiary);
+  opacity: 0;
+  place-items: center;
+}
+
+.this-chat-file:is(:hover, :focus-within) .this-chat-dots,
+.this-chat-dots[data-state='open'] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .this-chat-dots {
+    opacity: 1;
+  }
+}
+
+.this-chat-note {
+  margin: 0;
+  padding: 0 0.5rem 0.5rem 2rem;
+  color: var(--ui-text-tertiary);
+  font-size: 0.75rem;
+}
+
+.this-chat-note button {
+  border: 0;
+  background: none;
+  color: var(--ui-text-primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.this-chat-gauge {
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 8px;
+  padding-inline: 0.5rem;
+}
+
+.this-chat-bar {
+  height: 0.1875rem;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.this-chat-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ui-text-secondary);
+  transition: width 240ms ease-out;
+}
+
+.this-chat-empty {
+  margin: 0;
+  padding-inline: 0.5rem;
+  color: var(--ui-text-tertiary);
+}
+
+/* From one kind's width to another's (developer-tool-panel.ts): only while the tab in front changes, so a drag and a
+   window resize follow the pointer at once. */
+:root[data-panel-shift] [data-tool-track] {
+  transition:
+    flex-basis 220ms cubic-bezier(0.2, 0, 0, 1),
+    min-width 220ms cubic-bezier(0.2, 0, 0, 1);
+}

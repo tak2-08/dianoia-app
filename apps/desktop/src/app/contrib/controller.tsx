@@ -51,6 +51,7 @@ import { registry } from '@/contrib/registry'
 import { discoverRuntimePlugins } from '@/contrib/runtime-loader'
 import { isOwnBuild } from '@/lib/brand'
 import { LocalizedTabTitle, translateNow } from '@/i18n'
+import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { NEW_SESSION_TITLE, sessionTitle as storedSessionTitle } from '@/lib/chat-runtime'
 import {
   Download,
@@ -161,6 +162,9 @@ import { WorkspacePageHeaderHostContext } from './workspace-page-header'
 // the contribution (new title) and a fresh closure would remount the chat.
 // The host context marks this subtree as the one whose zone paints
 // WORKSPACE_PAGE_HEADER_AREA; route tiles and the HUD render outside it.
+const overviewTitle = () =>
+  isOwnBuild() ? (getRuntimeI18nLocale().startsWith('ko') ? '이 대화' : 'This chat') : 'Overview'
+
 const renderWorkspacePane = () => (
   <WorkspacePageHeaderHostContext.Provider value={true}>
     <WiredPane part="chatRoutes" />
@@ -278,8 +282,8 @@ const toolPanes = (portal: boolean) => [
         ? developerToolSizing('17.5rem')
         : { width: FILE_BROWSER_DEFAULT_WIDTH, minWidth: FILE_BROWSER_MIN_WIDTH, maxWidth: FILE_BROWSER_MAX_WIDTH }),
       tabLead: portal ? () => <Codicon name="dashboard" size="0.8125rem" /> : undefined,
-      tabTitle: () => 'Overview',
-      tabTitleText: () => 'Overview'
+      tabTitle: () => <LocalizedTabTitle select={overviewTitle} />,
+      tabTitleText: () => overviewTitle()
     },
     render: renderOverviewPane
   },

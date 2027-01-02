@@ -668,6 +668,42 @@ DESKTOP_REPLY_HINT = (
     "inline, others as cards with Download and preview. Remote images: ![alt](url)."
 )
 
+# hermes-local: a chat created for questions and writing (gateway/session_mode.py) has web, memory and clarify only, and
+# this instead of the guidance for an agent at work.
+CHAT_MODE_GUIDANCE = (
+    "This chat is for questions, explanations and writing. You have no access here to the user's files, computer, apps "
+    "or browser, and you cannot run code: never say or imply that you did. When a request needs any of that, say so in a "
+    "sentence and suggest continuing this chat in Work (\"작업\" in the Korean app), where you can do it. Write texts, "
+    "code and drawings straight into your answer."
+)
+CHAT_MODE_WEB_GUIDANCE = (
+    " Look things up with web_search when the answer depends on recent or exact facts, and say so when you could not "
+    "confirm something."
+)
+CHAT_MODE_REPLY_HINT = (
+    "The user reads your answer in a desktop chat app. GitHub Markdown renders (tables, highlighted code, $...$ math, "
+    "tasks, callouts). Remote images: ![alt](url)."
+)
+
+
+def chat_mode_guidance(valid_tool_names=(), memory_enabled: bool = True, profile_enabled: bool = True) -> str:
+    """What a chat-mode agent is told instead of the working agent's guidance, for the tools it has."""
+    names = valid_tool_names or ()
+    text = CHAT_MODE_GUIDANCE + (CHAT_MODE_WEB_GUIDANCE if "web_search" in names else "")
+    if "memory" in names and (memory_enabled or profile_enabled):
+        text += (" Your memory carries over between chats: save only lasting facts about the user, as short statements, "
+                 "with the memory tool" + ("." if memory_enabled else " (target='user')."))
+    return text
+
+
+# hermes-local: added to the coding brief (agent/coding_context.py, git or project folders) and the only such text in any
+# other folder.
+CODE_MODE_GUIDANCE = (
+    "This chat is for work on code in the current folder. Look at the code before you change it, make small changes, and "
+    "check each one: run the project's own tests, type check or build where it has them. In the end say what changed, "
+    "what you ran with its result, and what you did not check."
+)
+
 # Hints for core surfaces only. A messaging platform's hint ships with its plugin
 # (``PlatformEntry.platform_hint``, read by agent/system_prompt._default_platform_hint).
 PLATFORM_HINTS = {

@@ -34,6 +34,7 @@ import {
   setWorkspaceCwdOwner,
   setYoloActive
 } from '@/store/session'
+import { rememberSessionMode } from '@/store/session-mode'
 import { reportInstallMethodWarning } from '@/store/updates'
 
 import type { ClientSessionState } from '../../../../types'
@@ -159,6 +160,8 @@ function reconcileSessionInfoPendingSubmissions(ctx: GatewayEventContext): void 
   if (sessionId) {
     const storedId =
       payload?.stored_session_id ?? deps.sessionStateByRuntimeIdRef.current.get(sessionId)?.storedSessionId ?? sessionId
+
+    rememberSessionMode(storedId, (payload as { mode?: null | string } | undefined)?.mode)
 
     // A canonical frame's own place in the session's event order fences absence-based retirement.
     reconcilePendingSubmissions(

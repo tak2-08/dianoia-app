@@ -23,6 +23,7 @@ import {
 } from 'use-stick-to-bottom'
 
 import { useComposerSurfaceId } from '@/app/chat/composer/scope'
+import { isOwnBuild } from '@/lib/brand'
 import { usePaneLifecycle, usePaneVisible } from '@/components/pane-shell/pane-visibility'
 import { useI18n } from '@/i18n'
 import { messagePaintWeight } from '@/lib/render-weight'
@@ -740,13 +741,22 @@ function useThreadScrollStorageKey(sessionKey: string | null | undefined, scroll
 function useThreadRunStartSnap(
   cancelRestoreRef: RefObject<(() => void) | null>,
   scrollRef: RefObject<HTMLElement | null>,
-  scrollToBottomUnlessSelecting: (...args: Parameters<ScrollToBottom>) => unknown
+  scrollToBottomUnlessSelecting: (...args: Parameters<ScrollToBottom>) => unknown,
+  hold: ReaderHold
 ): void {
   useAuiEvent('thread.runStart', () => {
     cancelRestoreRef.current?.()
     const el = scrollRef.current
 
-    if (el && shouldSnapOnRunStart(el.scrollHeight - el.scrollTop - el.clientHeight)) {
+    // A message just sent from the box is shown, also when it was typed while reading further up.
+    const justSent = isOwnBuild() && Boolean(document.activeElement?.closest('[data-slot="composer-root"]'))
+
+    if (el && (justSent || shouldSnapOnRunStart(el.scrollHeight - el.scrollTop - el.clientHeight))) {
+      // Reading further up holds the view in place; the send ends that.
+      if (justSent) {
+        hold.set(false)
+      }
+
       scrollToBottomUnlessSelecting('instant')
     }
   })
@@ -1040,7 +1050,7 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
     scrollToBottomUnlessSelecting
   })
   useThreadEditHold(scrollRef, stopScroll)
-  useThreadRunStartSnap(cancelRestoreRef, scrollRef, scrollToBottomUnlessSelecting)
+  useThreadRunStartSnap(cancelRestoreRef, scrollRef, scrollToBottomUnlessSelecting, hold)
 
   // Live scroll state of the CURRENT session, updated on every scroll event
   // AND on content height changes (ResizeObserver). The RO leg is what keeps

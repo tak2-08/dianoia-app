@@ -1,3 +1,4 @@
+import { skillInvocationText } from '@hermes/shared'
 import { useState } from 'react'
 
 import { StatusRow } from '@/components/chat/status-row'
@@ -32,7 +33,7 @@ interface QueuePanelProps {
 const entryPreview = (entry: QueuedPromptEntry, c: Translations['composer']) =>
   entry.displayKind === 'hidden'
     ? c.hiddenQueued
-    : (entry.displayText ?? entry.text).trim() || (entry.attachments.length > 0 ? c.attachmentOnly : c.emptyTurn)
+    : (entry.displayText ?? skillInvocationText(entry.text) ?? entry.text).trim() || (entry.attachments.length > 0 ? c.attachmentOnly : c.emptyTurn)
 
 /** A preview long enough (or multiline enough) that two lines may still hide
  *  part of it — the entry gets an in-place expand/collapse toggle (#45664). */

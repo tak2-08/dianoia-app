@@ -117,3 +117,5 @@ tests/fixtures/prompt_surface/** text eol=lf
 /tools/write_approval.py linguist-generated=true
 /toolsets.py linguist-generated=true
 # END shims
+
+*.cmd       text eol=crlf

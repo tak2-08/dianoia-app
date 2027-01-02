@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -125,6 +127,31 @@ def test_project_kit_keeps_an_existing_agents_file_and_refuses_strangers(client,
     assert bad.status_code == 400
     exe = client.put("/api/local/project/knowledge", json={"path": str(folder), "name": "tool.exe", "content": "x"})
     assert exe.status_code == 400
+
+
+def test_new_project_folder_is_inside_the_work_folder_and_never_reuses_one(client):
+    from hermes_constants import get_hermes_home
+
+    home = get_hermes_home() / "workspace" / "projects"
+    made = [client.post("/api/local/project/folder", json={"name": "논문 정리"}).json()["path"] for _ in range(2)]
+    assert made == [str(home / "논문 정리"), str(home / "논문 정리 2")] and (home / "논문 정리 2").is_dir()
+    for bad in ("../../out", "a/b\\c", "nul", " . ", "x" * 300):
+        path = client.post("/api/local/project/folder", json={"name": bad}).json()["path"]
+        assert Path(path).parent == home and Path(path).is_dir(), bad
+
+
+def test_a_chat_in_a_new_project_folder_reads_its_instructions(client):
+    from agent.prompt_builder import build_context_files_prompt
+    from hermes_cli import projects_db
+
+    folder = client.post("/api/local/project/folder", json={"name": "규칙"}).json()["path"]
+    with projects_db.connect_closing() as conn:
+        projects_db.create_project(conn, name="규칙", primary_path=folder)
+    client.put("/api/local/project/instructions", json={"path": folder, "content": "항상 표로 답한다."})
+    client.put("/api/local/project/knowledge", json={"path": folder, "name": "a.md", "content": "A"})
+    client.put("/api/local/project/memory", json={"path": folder, "content": "- 마감은 금요일"})
+    prompt = build_context_files_prompt(cwd=folder, skip_soul=True)
+    assert "항상 표로 답한다." in prompt and ".hermes/knowledge/" in prompt and ".hermes/memory.md" in prompt
 
 
 def test_project_kit_usage_and_analysis_state(client, tmp_path):

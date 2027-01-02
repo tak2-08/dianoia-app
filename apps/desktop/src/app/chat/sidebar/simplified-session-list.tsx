@@ -43,6 +43,7 @@ import { calendarBucket, coarseElapsed, sessionBucketLabel } from '@/lib/time'
 import { useStoreSelector, useStoresSelector } from '@/lib/use-session-slice'
 import { recordIaAction } from '@/store/ia-metrics'
 import { $interfaceMode, type InterfaceMode } from '@/store/interface-mode'
+import { $pageOpen } from '@/store/page-open'
 import { $activeGatewayProfile, defaultAgentDisplayName } from '@/store/profile'
 import { $projectOwnerBySessionId, $projects } from '@/store/projects'
 import { $activeSessionId, $freshDraftReady, $messages, knownSessionOwner, ownerLookupSessionRows, sessionPinId } from '@/store/session'
@@ -468,7 +469,7 @@ function BranchArrow({ branchParent }: { branchParent?: SessionInfo | null }) {
   )
 }
 
-function formatRowAge(row: SessionInfo, now: number, t: Translations): { absolute: string; age: string; iso: string } {
+export function formatRowAge(row: SessionInfo, now: number, t: Translations): { absolute: string; age: string; iso: string } {
   const timestamp = new Date((row.last_active || row.started_at) * 1000)
   const { unit, value } = coarseElapsed(now - timestamp.getTime())
   const units = { day: t.sidebar.row.ageDay, hour: t.sidebar.row.ageHour, minute: t.sidebar.row.ageMin }
@@ -1163,6 +1164,9 @@ export function SimplifiedSessionList({
 
     return row.id === NEW_SESSION_DRAFT_ID ? mainDraftSelected : row.id === activeSessionId
   }
+  // The open chat keeps its place past the fold, but while a page is on screen the page's row is the selected one.
+  const pageOpen = useStore($pageOpen)
+  const paintsSelected = (row: SessionInfo) => !pageOpen && isRowSelected(row)
   // Rows paint their own dot; the list reads live status for its fold alone, as one letter per
   // session, so it re-renders when a chat's fold standing changes and not on every other flip.
   const foldStatus = useStoreSelector($sessionDotStateById, states =>
@@ -1369,7 +1373,7 @@ export function SimplifiedSessionList({
           onMove={rowSortable ? moveRow : undefined}
           row={cluster.parent}
           searchContextParent={cluster.searchContextParent}
-          selected={isRowSelected(cluster.parent)}
+          selected={paintsSelected(cluster.parent)}
           surface={surface}
         />
       )
@@ -1408,7 +1412,7 @@ export function SimplifiedSessionList({
                 key={sessionRowKey(branch)}
                 now={now}
                 row={branch}
-                selected={isSelected(branch)}
+                selected={paintsSelected(branch)}
                 surface={surface}
               />
             ))}

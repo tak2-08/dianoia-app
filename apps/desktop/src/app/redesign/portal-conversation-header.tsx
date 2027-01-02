@@ -3,6 +3,8 @@ import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 import { hudTargetSessionId } from '@/app/hud/handoff'
+import { ContinueMenu } from '@/app/mode/code-continue-menu'
+import { CodeTools } from '@/app/mode/code-tools'
 import { toggleTerminalPane } from '@/app/right-sidebar/terminal/reveal-focus'
 import { $workspaceIsPage, appViewForPath, isOverlayView, SETTINGS_ROUTE } from '@/app/routes'
 import { $openSheet, toggleShellSheet } from '@/app/shell/shell-sheet'
@@ -42,6 +44,7 @@ import { canUseHud, toggleHud } from '@/store/hud'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { $sidebarOpen, CHAT_SIDEBAR_PANE_ID, toggleSidebarOpen } from '@/store/layout'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
+import { modesEnabled } from '@/store/session-mode'
 import { usePortalShell } from '@/store/shell-variant'
 import { $tabStripDefault } from '@/store/tabstrip-prefs'
 
@@ -383,6 +386,7 @@ function PortalSimpleFloatingToggle({ groupId, paneId }: { groupId: string; pane
         ref={publishHost}
       />
       <PortalChatsToggle variant="simple" />
+      <PortalModeTools paneId={paneId} />
       <PortalSimplePanelToggle />
     </div>
   )
@@ -424,10 +428,21 @@ function PortalSimpleStackedTools({ paneId }: { paneId: string }) {
 
   return (
     <div className="portal-chat-bar-tools" data-slot="portal-simple-stacked-tools">
+      <PortalModeTools paneId={paneId} />
       <PortalChatsToggle />
       <PortalSidePanelToggle />
     </div>
   )
+}
+
+/** What the chat's side offers in its header: the coding panes, or the way to a side that can do more. */
+function PortalModeTools({ paneId }: { paneId: string }) {
+  return modesEnabled() ? (
+    <div className="code-band-tools flex min-w-0 items-center gap-1">
+      <ContinueMenu paneId={paneId} />
+      <CodeTools paneId={paneId} />
+    </div>
+  ) : null
 }
 
 /** Chrome stays outside the chat host, so mode/theme changes cannot discard its draft.
@@ -443,6 +458,7 @@ export function PortalConversationHeader({ paneId }: { paneId: string }) {
 
   return (
     <div className="portal-chat-bar-tools" data-slot="portal-chat-bar-tools">
+      <PortalModeTools paneId={paneId} />
       <PortalChatsToggle />
       <PortalSidePanelToggle />
       <PortalViewMenu />

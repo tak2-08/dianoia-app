@@ -1,0 +1,78 @@
+/* The projects page. Its column is the page stage contract's (app/redesign/portal-pages.css). */
+
+.projects-page {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.projects-stage {
+  min-height: 0;
+  flex: 1;
+  padding-block: var(--portal-page-top) var(--portal-page-end-space);
+}
+
+/* The breadcrumb sits in the page's top band, so the title lands where the list's does. */
+.projects-stage:has(.project-detail > .portal-page-header[data-breadcrumb]) {
+  padding-block-start: var(--portal-page-top-breadcrumb);
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.project-card {
+  position: relative;
+  display: flex;
+  min-height: 7.5rem;
+  flex-direction: column;
+  border-radius: var(--portal-radius-card);
+  background: var(--ui-bg-card);
+  transition: background-color 120ms;
+}
+
+.project-card:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.project-card:has(.project-card-open:focus-visible) {
+  outline: 2px solid var(--ui-stroke-primary);
+  outline-offset: 2px;
+}
+
+/* The whole card opens the project; its menu button sits above this. */
+.project-card-open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.project-card-menu {
+  position: relative;
+  z-index: 1;
+}
+
+/* The page, not the window, decides when the side column folds under: a side panel narrows the page alone. */
+.project-detail {
+  container: project-detail / inline-size;
+}
+
+.project-columns {
+  display: grid;
+  align-items: start;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container project-detail (min-width: 850px) {
+  .project-columns {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: 2rem;
+  }
+}

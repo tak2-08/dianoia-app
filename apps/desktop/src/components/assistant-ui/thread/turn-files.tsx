@@ -1,9 +1,15 @@
 import { useAuiState } from '@assistant-ui/react'
+import { useStore } from '@nanostores/react'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { type ReactNode, use, useMemo, useState } from 'react'
 
 import { getTurnFiles, type TurnFile, undoTurnFiles, zipTurnFiles } from '@/api/file-undo'
+import { useComposerScope } from '@/app/chat/composer/scope'
+import { useSessionView } from '@/app/chat/session-view'
+import { useViewMode } from '@/app/mode/code-chat-mode'
+import { useCodeCopy } from '@/app/mode/code-copy'
 import { Button } from '@/components/ui/button'
+import { Codicon } from '@/components/ui/codicon'
 import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
@@ -12,8 +18,10 @@ import { Download } from '@/lib/icons'
 import { localPreviewTarget } from '@/lib/local-preview'
 import { downloadGatewayFileWithFeedback } from '@/lib/media'
 import { cn } from '@/lib/utils'
+import { repoStatusForCwd } from '@/store/coding-status'
 import { notifyError } from '@/store/notifications'
 import { openPreview } from '@/store/preview'
+import { openReviewForPath, revealReview } from '@/store/review'
 
 const KOREAN = {
   title: (n: number) => `파일 ${n}개`,
@@ -89,9 +97,27 @@ export function TurnFiles({ ids }: { ids: readonly string[] }): ReactNode {
   return client && signature ? <TurnFilesCard signature={signature} /> : null
 }
 
+/** In a code chat whose folder git tracks: opens the changes beside the chat, at one file or at the list. */
+function useShowChanges(): ((path?: string) => void) | null {
+  const view = useSessionView()
+  const cwd = useStore(view.$cwd)
+  const { target } = useComposerScope()
+  const tracked = Boolean(useStore(repoStatusForCwd(cwd)))
+
+  if (useViewMode() !== 'code' || !tracked) {
+    return null
+  }
+
+  const scope = view.kind === 'primary' ? null : cwd || null
+
+  return path => (path ? void openReviewForPath(path, scope, target) : revealReview(scope, target))
+}
+
 function TurnFilesCard({ signature }: { signature: string }) {
   const { locale } = useI18n()
   const copy = locale.startsWith('ko') ? KOREAN : ENGLISH
+  const codeCopy = useCodeCopy()
+  const showChanges = useShowChanges()
   const calls = useMemo(() => signature.split('\n'), [signature])
   const [busy, setBusy] = useState(false)
   const [skipped, setSkipped] = useState(0)
@@ -156,6 +182,11 @@ function TurnFilesCard({ signature }: { signature: string }) {
     <div className="turn-files" data-slot="aui_turn-files">
       <div className="turn-files-head">
         <span className="flex-1">{copy.title(files.length)}</span>
+        {showChanges && !undone && (
+          <Button onClick={() => showChanges(files.length === 1 ? files[0]!.path : undefined)} size="xs" type="button" variant="ghost">
+            {codeCopy.viewChanges}
+          </Button>
+        )}
         {files.filter(there).length > 1 && (
           <Tip label={copy.downloadHint}>
             <Button disabled={busy} onClick={() => void downloadAll()} size="xs" type="button" variant="ghost">
@@ -187,6 +218,18 @@ function TurnFilesCard({ signature }: { signature: string }) {
                 <span className="turn-files-state">{label(file)}</span>
               </button>
             </Tip>
+            {showChanges && file.state !== 'undone' && (
+              <Tip label={codeCopy.viewChanges}>
+                <button
+                  aria-label={codeCopy.viewChangesOf(file.name)}
+                  className="turn-files-get"
+                  onClick={() => showChanges(file.path)}
+                  type="button"
+                >
+                  <Codicon name="git-compare" size="0.9375rem" />
+                </button>
+              </Tip>
+            )}
             {there(file) && (
               <Tip label={copy.download}>
                 <button

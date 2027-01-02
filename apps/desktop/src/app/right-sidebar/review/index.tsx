@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
 
+import { useCodeCopy } from '@/app/mode/code-copy'
 import { FileDiffPanel } from '@/components/chat/diff-lines'
 import { DiffSkeleton, TreeSkeleton } from '@/components/chat/skeletons'
 import { Button } from '@/components/ui/button'
@@ -9,9 +10,12 @@ import { DiffCount } from '@/components/ui/diff-count'
 import { Tip } from '@/components/ui/tooltip'
 import { useDelayedTrue } from '@/hooks/use-delayed-true'
 import { useI18n } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { sessionTitle } from '@/lib/chat-runtime'
 import { displayPath } from '@/lib/display-path'
+import { useStoresSelector } from '@/lib/use-session-slice'
 import { cn } from '@/lib/utils'
+import { $repoStatusByCwd } from '@/store/coding-status'
 import { $panesFlipped } from '@/store/layout'
 import { notifyError } from '@/store/notifications'
 import { $projectTree } from '@/store/project-tree'
@@ -24,6 +28,7 @@ import {
   $reviewPinnedChatId,
   $reviewRevertTarget,
   $reviewScope,
+  $reviewScopeCwd,
   $reviewSelectedPath,
   $reviewTreeMode,
   cancelRevert,
@@ -32,16 +37,17 @@ import {
   confirmRevert,
   refreshReview,
   requestRevert,
+  reviewRepoCwd,
   stageReviewFile,
   toggleReviewTreeMode,
   unstageReviewFile
 } from '@/store/review'
-import { $cronSessions, $messagingSessions, $sessions, $unlistedSessionOwnerRows } from '@/store/session'
+import { $cronSessions, $currentCwd, $messagingSessions, $sessions, $unlistedSessionOwnerRows } from '@/store/session'
 import { loadedSessionRow } from '@/store/session-states'
 import { usePortalShell } from '@/store/shell-variant'
 
 import { SidebarPanelLabel } from '../../shell/sidebar-label'
-import { PaneEmptyState, RightSidebarSectionHeader } from '../index'
+import { EmptyState, PaneEmptyState, RightSidebarSectionHeader } from '../index'
 
 import { ReviewFileTree } from './file-tree'
 import { ReviewScopeRow } from './scope-row'
@@ -60,6 +66,11 @@ function useReviewDiffSize(): string {
 export function ReviewPane() {
   const { t } = useI18n()
   const c = t.statusStack.coding
+  // Known to have no git, as opposed to not read yet.
+  const untracked = useStoresSelector(
+    [$repoStatusByCwd, $reviewScopeCwd, $currentCwd],
+    () => isOwnBuild() && $repoStatusByCwd.get()[reviewRepoCwd() ?? ''] === null
+  )
   const panesFlipped = useStore($panesFlipped)
   const files = useStore($reviewFiles)
   const loading = useStore($reviewLoading)
@@ -172,11 +183,11 @@ export function ReviewPane() {
         ) : loading ? (
           <div className="min-h-0 flex-1" />
         ) : (
-          <PaneEmptyState label={t.rightSidebar.noDiffs} />
+          <ReviewEmpty untracked={untracked} />
         )
       ) : (
         // No repo at all → same terse empty state, just without the chrome.
-        <PaneEmptyState label={t.rightSidebar.noDiffs} />
+        <ReviewEmpty untracked={untracked} />
       )}
 
       {/* Selected file's diff — reuses the shiki-highlighted FileDiffPanel. */}
@@ -262,6 +273,13 @@ export function ReviewPane() {
       />
     </aside>
   )
+}
+
+function ReviewEmpty({ untracked }: { untracked: boolean }) {
+  const { t } = useI18n()
+  const copy = useCodeCopy()
+
+  return untracked ? <EmptyState body={copy.notGit} /> : <PaneEmptyState label={t.rightSidebar.noDiffs} />
 }
 
 /** Names the chat this Review belongs to while another chat is focused: the pane keeps its chat's

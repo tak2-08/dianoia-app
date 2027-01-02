@@ -48,6 +48,7 @@ import {
   setWorkspaceCwdOwner,
   setYoloActive
 } from '@/store/session'
+import { $knownSessionModes, rememberSessionMode } from '@/store/session-mode'
 import {
   $removedSessionIds,
   captureSessionTombstoneGenerations,
@@ -1671,6 +1672,10 @@ function buildOptimisticSession(
   const profileKey = normalizeProfileKey(owner ? owner.targetProfile || owner.profile : $activeGatewayProfile.get())
   const connectionId = owner?.connectionId.trim() || ''
 
+  // What the owner created, not what was asked for: one that knows no modes gave the chat every tool.
+  rememberSessionMode(id, created.info?.mode)
+  const mode = $knownSessionModes.get()[id]
+
   const session: SessionInfo = {
     // Seed cwd so the grouped sidebar can place the new row in its repo/worktree
     // lane immediately (the overlay groups by path); fall back to the workspace
@@ -1683,6 +1688,7 @@ function buildOptimisticSession(
     is_default_profile: profileKey === 'default',
     last_active: now,
     message_count: created.message_count ?? created.messages?.length ?? 0,
+    ...(mode ? { mode } : {}),
     model: created.info?.model ?? null,
     output_tokens: 0,
     parent_session_id: parentSessionId,
@@ -2179,6 +2185,7 @@ export function applyRuntimeInfo(
   }
 
   reportRuntimeInfoAppState(info, owner)
+  rememberSessionMode(info.stored_session_id, info.mode)
 
   const sessionState: SessionRuntimeStatePatch = sessionInfoStatePatch(info as GatewayEventPayload)
 

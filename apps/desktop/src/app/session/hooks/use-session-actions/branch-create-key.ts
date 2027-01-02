@@ -1,3 +1,4 @@
+import type { SessionMode } from '@/store/session-mode'
 import type { SessionOwnerRoute } from '@/store/session-request-router'
 
 import type { BranchMessage } from './utils'
@@ -6,6 +7,7 @@ interface BranchCreateKeyInput {
   branchCount?: number
   branchMessages: BranchMessage[]
   cwd?: string
+  mode?: SessionMode
   ownerRoute?: SessionOwnerRoute
   parentStoredId: null | string
   profile?: null | string
@@ -23,6 +25,7 @@ export function branchCreateKey({
   branchCount,
   branchMessages,
   cwd,
+  mode,
   ownerRoute,
   parentStoredId,
   profile,
@@ -32,6 +35,7 @@ export function branchCreateKey({
     branchCount: branchCount ?? null,
     connectionId: ownerRoute?.connectionId || null,
     cwd: cwd?.trim() || null,
+    ...(mode ? { mode } : {}),
     messages: sourceSessionId ? null : branchMessagesFingerprint(branchMessages),
     ownerProfile: ownerRoute?.profile || null,
     parentStoredId,

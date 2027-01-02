@@ -1,6 +1,7 @@
 import { SLASH_COMMAND_RE } from '@hermes/shared'
 import { type RefObject, useLayoutEffect, useRef } from 'react'
 
+import { setPlanFirst, takePlanFirst } from '@/app/mode/code-plan-store'
 import { usePaneVisible } from '@/components/pane-shell/pane-visibility'
 import { translateNow, useI18n } from '@/i18n'
 import { isSlashCommandText } from '@/lib/chat-runtime'
@@ -684,8 +685,15 @@ export function useComposerSubmit({
     // setup card that just closed for this message ends its turn the same way.
     const blockingPrompt = !queueEdit && (parked === 'yielded' || hasBlockingPromptRequest(sessionId))
 
+    // "Plan first": this message leaves as /plan, now or, during a turn, as the next one.
+    const planned = queueEdit ? null : takePlanFirst(scope.target, text)
+
     if (queueEdit) {
       exitQueuedEdit('save')
+    } else if (busy && planned) {
+      void Promise.resolve(queueCurrentDraft(undefined, planned)).then(
+        queued => !queued && setPlanFirst(scope.target, true)
+      )
     } else if (busy) {
       if (!submitWhileBusy(text, payloadPresent, blockingPrompt)) {
         return
@@ -693,7 +701,7 @@ export function useComposerSubmit({
     } else if (!payloadPresent && queuedPrompts.length > 0) {
       void drainNextQueued()
     } else if (payloadPresent) {
-      sendDraftNow(text)
+      sendDraftNow(planned ?? text)
     }
 
     refocusAfterSend(editorHadFocus)

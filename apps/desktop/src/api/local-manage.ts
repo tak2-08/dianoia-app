@@ -147,13 +147,18 @@ export interface ProjectKit {
   limits: { file_bytes: number; files: number }
 }
 
-const kitCall = <T>(method: string, route: string, body?: unknown, query = ''): Promise<T> =>
-  window.hermesDesktop.api<T>({ ...capabilityScoped(), path: `/api/local/project/${route}${query}`, method, body })
+const kitCall = <T>(method: string, route: string, body?: unknown, query = '', scope?: ProfileScope): Promise<T> =>
+  window.hermesDesktop.api<T>({ ...capabilityScoped(scope), path: `/api/local/project/${route}${query}`, method, body })
 
-export const getProjectKit = (path: string) => kitCall<ProjectKit>('GET', 'kit', undefined, `?path=${encodeURIComponent(path)}`)
+/** A new, empty folder for a project in the work folder. */
+export const createProjectFolder = (name: string, scope?: ProfileScope) =>
+  kitCall<{ path: string }>('POST', 'folder', { name }, '', scope)
 
-export const saveProjectInstructions = (path: string, content: string) =>
-  kitCall<ProjectKit>('PUT', 'instructions', { path, content })
+export const getProjectKit = (path: string, scope?: ProfileScope) =>
+  kitCall<ProjectKit>('GET', 'kit', undefined, `?path=${encodeURIComponent(path)}`, scope)
+
+export const saveProjectInstructions = (path: string, content: string, scope?: ProfileScope) =>
+  kitCall<ProjectKit>('PUT', 'instructions', { path, content }, '', scope)
 
 export const saveProjectMemory = (path: string, content: string) => kitCall<ProjectKit>('PUT', 'memory', { path, content })
 

@@ -1,12 +1,14 @@
 import { useStore } from '@nanostores/react'
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 
+import { NewProjectDialog } from '@/app/local-manage/new-project-dialog'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { PathText } from '@/components/ui/path-text'
 import { useI18n } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { notify } from '@/store/notifications'
 import {
@@ -32,6 +34,22 @@ import { usePortalProjectsCopy } from './portal-projects-copy'
  * Both show a toast with Undo that deletes the project (and returns the chat to loose chats).
  */
 export function PortalCreateProjectDialog() {
+  return isOwnBuild() ? <OwnCreateProjectDialog /> : <UpstreamCreateProjectDialog />
+}
+
+/** hermes-local: every "New project…" opens the one window of the projects page. */
+function OwnCreateProjectDialog() {
+  const request = useStore($portalCreateProjectDialog)
+
+  return request ? (
+    <NewProjectDialog
+      onClose={closePortalCreateProjectDialog}
+      request={{ owner: request.owner, ...(request.session ? { session: request.session } : {}) }}
+    />
+  ) : null
+}
+
+function UpstreamCreateProjectDialog() {
   const { t } = useI18n()
   const copy = usePortalProjectsCopy()
   const request = useStore($portalCreateProjectDialog)

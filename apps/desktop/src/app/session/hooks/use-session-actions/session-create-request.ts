@@ -17,6 +17,7 @@ import {
   getComposerModelSelection,
   getComposerSelectionScope
 } from '@/store/session'
+import { $appMode, modesEnabled } from '@/store/session-mode'
 import type { SessionCreateResponse } from '@/types/hermes'
 
 type RequestGateway = <T>(method: string, params?: Record<string, unknown>) => Promise<T>
@@ -27,10 +28,11 @@ type RequestGateway = <T>(method: string, params?: Record<string, unknown>) => P
  *  updates from main (#128971). Each field below is safe to drop for them:
  *  - `cwd_explicit` (#122899): those backends always honoured the client `cwd`.
  *  - `service_tier` (Ultrafast): `fast` still rides, so they get Priority.
+ *  - `mode` (own build): the chat then has every tool, as before modes existed.
  *  Matched on the stable prefix, not `isOutOfSyncRpcParams`: v0.21.3 already
  *  rejects but predates the "out of sync" suffix.
  *  Delete a field once no supported backend predates it. */
-const DROPPABLE_CREATE_FIELDS = ['cwd_explicit', 'service_tier', 'project_id'] as const
+const DROPPABLE_CREATE_FIELDS = ['cwd_explicit', 'service_tier', 'project_id', 'mode'] as const
 
 export type DroppableCreateField = (typeof DROPPABLE_CREATE_FIELDS)[number]
 
@@ -174,6 +176,8 @@ export async function desktopSessionCreateParams(
   // model. Omit model/provider unless the source is 'manual'.
   const picked = composerPickForCreate(capturedRoute)
   const isManualSelection = picked.source === 'manual'
+  // The side of the app it is sent from. A bot's chat takes nothing from the composer and has no side.
+  const mode = includeComposerSelection && modesEnabled() ? $appMode.get() : null
 
   const selection = {
     effort: $currentReasoningEffort.get().trim(),
@@ -205,6 +209,7 @@ export async function desktopSessionCreateParams(
     // workspace must not override the target profile's configured terminal.cwd.
     ...(cwd && { cwd_explicit: $currentCwdExplicit.get() }),
     ...(profile ? { profile: capturedRoute?.targetProfile || profile } : {}),
+    ...(mode ? { mode } : {}),
     ...(includeComposerSelection
       ? {
           ...(selection.model

@@ -45,6 +45,7 @@ import {
 import { $routeCollapsedPanes } from '@/components/pane-shell/tree/store-route-collapse'
 import { $workspaceMode, $workspaceOwnerKey } from '@/components/pane-shell/workspace-scope'
 import { registry } from '@/contrib/registry'
+import { isOwnBuild } from '@/lib/brand'
 import { Codecs, persistentAtom } from '@/lib/persisted'
 import { $interfaceMode } from '@/store/interface-mode'
 import { $rightRailActiveTabId } from '@/store/layout'
@@ -68,6 +69,54 @@ export const $developerToolPanelWidth = persistentAtom<null | number>(
   null,
   Codecs.json<null | number>(value => (typeof value === 'number' && value > 0 ? value : null))
 )
+
+/** What the panel shows, as far as its width goes. This build keeps a width for each. */
+export type PanelKind = 'code' | 'files' | 'overview' | 'page' | 'work'
+
+export function panelKindOf(paneId: string): PanelKind {
+  switch (paneId) {
+    case OVERVIEW_PANE_ID:
+      return 'overview'
+    case 'files':
+      return 'files'
+    case 'review':
+    case 'terminal':
+      return 'code'
+    default:
+      return paneId.startsWith(`${PREVIEW_TILE_PREFIX}:`) ? 'page' : 'work'
+  }
+}
+
+type PanelWidths = Partial<Record<PanelKind, number>>
+
+/** The widths the person dragged to, in px; a kind without one opens at its own default. */
+export const $toolPanelWidths = persistentAtom<PanelWidths>(
+  'dianoia.toolPanelWidths.v1',
+  {},
+  Codecs.json<PanelWidths>(value =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).filter(([, width]) => typeof width === 'number' && width > 0))
+      : {}
+  )
+)
+
+/** Lists and the chat's own page are narrow; something to look at takes up to half the room. As a sheet (below wide)
+ *  it covers the chat, so it may take more. */
+export function toolPanelWidth(kind: PanelKind, saved: PanelWidths, sheet = false): string {
+  const own = saved[kind]
+
+  if (own) {
+    return `${own}px`
+  }
+
+  return kind === 'overview' || kind === 'files' ? '20rem' : sheet ? '40rem' : 'min(50%, 64rem)'
+}
+
+/** The least the chat keeps beside the panel, less only where the window has no room for both. */
+export const CHAT_BESIDE_PANEL_MIN = 'clamp(20rem, 100vw - 38.5rem, 27.5rem)'
+
+/** How long the panel takes from one kind's width to the next, with a little to spare (this-chat.css). */
+const PANEL_SHIFT_MS = 260
 
 /** The width every tool pane declares in the redesign. */
 export const DEVELOPER_TOOL_PANEL_WIDTH = `var(${WIDTH_PROPERTY}, var(--portal-tool-panel-width))`
@@ -98,13 +147,32 @@ export function developerToolSizing(minWidth: string): PaneSizing {
 /** Mirror the shared width onto the document, and fold a sash resize of whichever tool is showing
  *  (the pane shell writes it to that pane alone) into the one width every tool reads. */
 export function installDeveloperToolPanelWidth(root: HTMLElement = document.documentElement): () => void {
-  const stopWidth = $developerToolPanelWidth.subscribe(width => {
-    if (width === null) {
-      root.style.removeProperty(WIDTH_PROPERTY)
-    } else {
-      root.style.setProperty(WIDTH_PROPERTY, `${width}px`)
-    }
-  })
+  const own = isOwnBuild()
+  let shifting: ReturnType<typeof setTimeout> | undefined
+
+  const paintOwn = () =>
+    root.style.setProperty(WIDTH_PROPERTY, toolPanelWidth($panelKind.get(), $toolPanelWidths.get(), $narrowViewport.get()))
+
+  const stopKind = own
+    ? $panelKind.listen(() => {
+        root.dataset.panelShift = ''
+        clearTimeout(shifting)
+        shifting = setTimeout(() => delete root.dataset.panelShift, PANEL_SHIFT_MS)
+        paintOwn()
+      })
+    : () => {}
+
+  const stopNarrow = own ? $narrowViewport.listen(paintOwn) : () => {}
+
+  const stopWidth = own
+    ? $toolPanelWidths.subscribe(paintOwn)
+    : $developerToolPanelWidth.subscribe(width => {
+        if (width === null) {
+          root.style.removeProperty(WIDTH_PROPERTY)
+        } else {
+          root.style.setProperty(WIDTH_PROPERTY, `${width}px`)
+        }
+      })
 
   const absorb = () => {
     if (!$portalShell.get()) {
@@ -113,7 +181,14 @@ export function installDeveloperToolPanelWidth(root: HTMLElement = document.docu
 
     for (const [paneId, state] of Object.entries($paneStates.get())) {
       if (isTool(paneId) && state.widthOverride !== undefined) {
-        $developerToolPanelWidth.set(Math.round(state.widthOverride))
+        const width = Math.round(state.widthOverride)
+
+        if (own) {
+          $toolPanelWidths.set({ ...$toolPanelWidths.get(), [$panelKind.get()]: width })
+        } else {
+          $developerToolPanelWidth.set(width)
+        }
+
         setPaneWidthOverride(paneId, undefined)
       }
     }
@@ -122,12 +197,22 @@ export function installDeveloperToolPanelWidth(root: HTMLElement = document.docu
   const stopStates = $paneStates.subscribe(absorb)
   const stopShell = $portalShell.listen(absorb)
   const stopReset = onPaneWidthReset(paneId => {
-    if ($portalShell.get() && (paneId === null || isTool(paneId))) {
+    if (!$portalShell.get() || (paneId !== null && !isTool(paneId))) {
+      return
+    }
+
+    if (own) {
+      const { [$panelKind.get()]: _reset, ...others } = $toolPanelWidths.get()
+      $toolPanelWidths.set(paneId === null ? {} : others)
+    } else {
       $developerToolPanelWidth.set(null)
     }
   })
 
   return () => {
+    clearTimeout(shifting)
+    stopKind()
+    stopNarrow()
     stopWidth()
     stopStates()
     stopShell()
@@ -492,6 +577,30 @@ const shownTools = (): string[] => {
 const $paneRegistrations = atom(0)
 registry.subscribeArea('panes', () => $paneRegistrations.set($paneRegistrations.get() + 1))
 
+/** The kind of the tab in front: of the docked panel, or of the sheet below wide. */
+export const $panelKind = computed(
+  [
+    $layoutTree,
+    $hiddenTreePanes,
+    $routeCollapsedPanes,
+    $narrowViewport,
+    $narrowOverlayPaneIds,
+    $workspaceMode,
+    $workspaceOwnerKey,
+    $paneRegistrations
+  ],
+  (tree, _hidden, _collapsed, narrow, sheet): PanelKind => {
+    const zone = tree && (toolPanel(tree) ?? findGroupOfPane(tree, OVERVIEW_PANE_ID))
+    const front = narrow ? [...sheet][0] : zone && displayedPaneInGroup(zone)
+
+    return front && isTool(front) ? panelKindOf(front) : 'overview'
+  }
+)
+
+/** The tab whose own least width the side panel follows in this build; null for any other zone. */
+export const panelFront = (zone: GroupNode): null | string =>
+  isOwnBuild() && $portalShell.get() && isSidePanelZone(zone.panes) ? displayedPaneInGroup(zone) : null
+
 export const $developerToolShown = computed(
   [
     $portalShell,
@@ -747,14 +856,19 @@ export function toggleOverviewPane(targetPaneId?: string): boolean {
     return true
   }
 
+  showOverviewPanel()
+
+  return true
+}
+
+/** The docked panel with the chat's own page in front. */
+export function showOverviewPanel(): void {
   openOverviewPane()
   setTreeSideCollapsed('right', false)
   prepareDeveloperToolPanel(OVERVIEW_PANE_ID)
   revealTreePane(OVERVIEW_PANE_ID)
   restoreTreePane(OVERVIEW_PANE_ID)
   prepareDeveloperToolPanel(OVERVIEW_PANE_ID)
-
-  return true
 }
 
 registerToolPanelPreparer(prepareDeveloperToolPanel)

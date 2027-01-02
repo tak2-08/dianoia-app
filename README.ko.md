@@ -9,6 +9,8 @@
 
 **영상으로 보기**: [전체 시연 (약 3분 30초)](https://github.com/tak2-08/dianoia-app/blob/main/docs/dianoia/videos/dianoia-demo-ko.mp4) · [짧은 세로 영상 (약 1분 10초)](https://github.com/tak2-08/dianoia-app/blob/main/docs/dianoia/videos/dianoia-short-ko.mp4)
 
+**설치** (Windows 11): [압축 파일을 받아](https://github.com/tak2-08/dianoia-app/releases/latest) 풀고, `Install Dianoia.cmd`를 두 번 누른 뒤 **설치**를 누르면 됩니다. [자세히](#시작하기)
+
 Nous Research의 [Hermes Agent](https://github.com/NousResearch/hermes-agent)(MIT)를 고쳐 만든 개인 비공식 프로젝트입니다.
 Nous Research가 만들거나 지원하거나 보증하지 않습니다.
 
@@ -166,6 +168,28 @@ Nous Research가 만들거나 지원하거나 보증하지 않습니다.
 
 서버가 속도를 직접 알려 주지 않는 모델은 글자 수로 어림합니다. 사고를 보여 주지 않는 모델은 화면에 온 토큰만으로 속도를 냅니다.
 
+### 11. 채팅, 작업, 코드
+
+왼쪽 위에서 다음 대화를 어떤 방식으로 할지 고릅니다. Alt+1, 2, 3으로도 바뀝니다.
+
+| 채팅 | 코드 |
+|---|---|
+| ![채팅 모드의 첫 화면](docs/dianoia/images/mode-chat.png) | ![대화 옆에 미리보기가 열린 코드 모드](docs/dianoia/images/mode-code.png) |
+
+- **채팅**: 묻고 답하고 글을 쓸 때 씁니다. 도구를 19개 대신 4개만 불러와서 첫 요청이 48,186자에서 12,235자로 줄고, 로컬 모델은 그만큼 답을
+  빨리 시작합니다. (저희 시험 환경에서 잰 값입니다. 켜 둔 도구에 따라 달라집니다.)
+- **작업**: 컴퓨터, 브라우저, 앱까지 쓰는 에이전트 전체입니다.
+- **코드**: 폴더, 바뀐 파일, 터미널, 미리보기를 씁니다. **계획 먼저**를 켜면 계획을 쓰고, 승인하기 전에는 아무것도 바꾸지 않습니다.
+- 다른 방식으로 시작했다면 **이어가기**로 나눈 이야기를 그대로 둔 채 옮깁니다.
+- 오른쪽의 **이 대화** 패널에 그 대화의 단계, 파일, 출처가 모입니다.
+
+### 12. 프로젝트
+
+![지침, 파일, 메모가 있는 프로젝트 화면](docs/dianoia/images/project.png)
+
+한 가지 일에 대한 대화를 모으고, 지침과 파일과 메모를 함께 씁니다. 프로젝트 안의 대화는 모두 그 지침을 알고 시작합니다. 프로젝트는 내 PC의 보통
+폴더이고, 세 방식이 함께 씁니다.
+
 ### 원본 Hermes Agent에서 물려받은 기능
 
 하위 에이전트, 예약 작업, 스킬, 기억, MCP와 앱 연결, 음성, 웹 접속, Telegram·Discord·Slack 같은 메신저 연결은 Hermes Agent의
@@ -308,7 +332,20 @@ macOS와 Linux에서는 이 변경을 시험하지 않았습니다.
 
 ## 시작하기
 
-바로 받는 설치 파일은 아직 없습니다. 도구 준비는 [CONTRIBUTING.md](CONTRIBUTING.md)를 따르고, 저장소 맨 위 폴더에서 실행합니다.
+**빠른 설치 (Windows 11)**
+
+1. [릴리스](https://github.com/tak2-08/dianoia-app/releases/latest)에서 `Dianoia-for-Hermes-Agent-….zip`을 받아 압축을 풉니다.
+2. `Install Dianoia.cmd`를 두 번 누릅니다. 서명하지 않은 파일이라 Windows가 막으면 "추가 정보 > 실행"을 누릅니다.
+3. **설치**를 누릅니다. 끝나면 바탕 화면에 Dianoia가 생깁니다.
+
+- PC에 Hermes Agent 1.0.7이 있으면 복사해서 쓰고, 없으면 Nous Research의 공식 파일(1.7GB)을 받아 서명을 확인합니다.
+- 원래 Hermes Agent는 바꾸지 않습니다. Dianoia는 프로그램 폴더, 대화, 설정을 따로 두고, 쓰던 대화와 설정을 가져올 수도 있습니다.
+- 업데이트는 새 압축 파일로 똑같이 설치하면 됩니다. 제거는 Windows 설정 > 앱에서 합니다.
+- 빈 공간 5GB가 필요합니다. 내려받을 때는 7GB입니다.
+- 저희가 해 본 것: PC 한 대에서 Hermes Agent를 복사해 설치하고, 실행하고, 업데이트하고, 제거했습니다. 공식 파일을 내려받는 길은 처음부터 끝까지
+  해 보지 않았습니다.
+
+**소스에서 실행**: 도구 준비는 [CONTRIBUTING.md](CONTRIBUTING.md)를 따르고, 저장소 맨 위 폴더에서 실행합니다.
 
 ```
 pnpm install --frozen-lockfile
@@ -317,14 +354,16 @@ pnpm run dev      # 개발용
 pnpm run pack     # 설치 없이 쓰는 앱
 ```
 
-저희는 Windows 11에 설치된 Hermes Agent 앱 위에 빌드 결과를 덮어 쓰고 있습니다. 이 변경을 넣은 전체 설치 파일 빌드와 macOS·Linux는
-시험하지 않았습니다.
+설치 프로그램의 소스는 `packaging/dianoia`에 있습니다. macOS와 Linux에서는 시험하지 않았습니다.
+
+**설치한 다음**
 
 1. **모델 연결**: 설정에서 OpenAI 호환 서버(예: `llama-server`)의 주소를 넣습니다. Dianoia 언어 모델과 지식베이스는 이 저장소에 들어 있지
    않습니다.
 2. **에이전트 컴퓨터**: 에이전트 > 컴퓨터에서 설치를 누르면 QEMU와 데비안을 공식 주소에서 받아 체크섬을 확인하고 준비합니다.
 3. **Windows 앱 조작**: [agent-desktop](https://github.com/vercel-labs/agent-desktop)(Apache-2.0)이 필요합니다. `npm install -g agent-desktop`
-4. **한국어 화면**: `extras/ko/ko.desktop.yaml`을 Hermes 폴더의 `locales`에 넣고 한국어를 고릅니다.
+4. **한국어 화면**: 빠른 설치에는 들어 있으니 설정에서 한국어를 고르면 됩니다. 소스에서 실행할 때는 `extras/ko/ko.desktop.yaml`을 먼저 Hermes 폴더의
+   `locales`에 넣습니다.
 5. **지식 지도**(선택): 따로 설치한 Dianoia가 있으면 `DIANOIA_HOME`을 정하거나 Hermes 폴더의 `dianoia-home.txt`에 그 위치를 적습니다. 없으면
    메뉴에 나타나지 않습니다.
 

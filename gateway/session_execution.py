@@ -72,7 +72,8 @@ class GatewaySessionAgentMixin:
         from gateway.session_policy import policy_for_source
         policy = policy_for_source(self._runner, self._ctx.source)
         if policy:
-            return policy.ignore_rules
+            from gateway.session_mode import policy_mode
+            return policy.ignore_rules or policy_mode(policy) == 'chat'  # a chat has no folder to read rules from
         platforms_cfg = (self._ctx.user_config.get("gateway") or {}).get("platforms") or {}
         # ``hermes gateway setup`` writes ``gateway.platforms`` as a LIST of enabled platform names,
         # not a dict; treat any non-dict shape as "no per-platform overrides" rather than crashing.
@@ -189,6 +190,7 @@ class GatewaySessionAgentMixin:
         src = ctx.source
         from gateway.session_authorities import active_authority
         from gateway.session_policy import policy_for_source
+        from gateway.session_mode import policy_mode
         from gateway.session_worker_construct import session_prefill
         policy = policy_for_source(runner, src)
         agent = ctx.AIAgent(
@@ -218,6 +220,7 @@ class GatewaySessionAgentMixin:
             # A local session's frozen budget (`--run-budget` / its profile's agent.run_budget_seconds);
             # None leaves the agent reading the owner's config, as before.
             run_budget_seconds=policy.run_budget_seconds if policy else None,
+            **({'session_mode': mode} if (mode := policy_mode(policy)) else {}),
         )
         if policy is not None and policy.credential_ref is not None:
             from gateway.session_policy import launch_key
@@ -234,7 +237,10 @@ class GatewaySessionAgentMixin:
         skip_context_files = self._skip_context_files(platform_key)
         # The session's user computer (gateway/user_device_bridge.py): its tools and prompt block are
         # built into the agent, so turning it on/off or another device attaching rebuilds it.
-        device = turn_device(self)
+        from gateway.session_mode import policy_mode
+        from gateway.session_policy import policy_for_source
+        chat = policy_mode(policy_for_source(runner, ctx.source)) == 'chat'
+        device = None if chat else turn_device(self)
         cache_keys = runner._extract_cache_busting_config(ctx.user_config)
         if device:
             cache_keys = {**cache_keys, "user_device.fingerprint": device_fingerprint(device)}

@@ -22,7 +22,7 @@ import { codiconIcon } from '@/components/ui/codicon'
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { HighlightMatches } from '@/components/ui/highlight-matches'
 import { KbdCombo } from '@/components/ui/kbd'
-import { getHermesConfigRecord, listAllProfileSessions } from '@/hermes'
+import { getHermesConfigRecord, listAllProfileSessions, type SessionInfo } from '@/hermes'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { type Translations, useI18n } from '@/i18n'
 import { sessionTitle } from '@/lib/chat-runtime'
@@ -90,6 +90,7 @@ import {
 } from '@/store/projects'
 import { $cronSessions, $gatewayState, $messagingSessions, $sessions } from '@/store/session'
 import { $unconfirmedPinWrites } from '@/store/session-pin-sync'
+import { $knownSessionModes, modesEnabled, rememberSessionMode } from '@/store/session-mode'
 import { $removedSessionIds } from '@/store/session-removal'
 import { $setupGuideOnboarding } from '@/store/shell-policy'
 import { usePortalShell } from '@/store/shell-variant'
@@ -103,6 +104,8 @@ import { isUserTheme, resolveTheme } from '@/themes/user-themes'
 import { drawableProjectIcon } from '../chat/sidebar/projects/project-appearance'
 import type { SidebarProjectTree } from '../chat/sidebar/projects/workspace-groups'
 import { buildSessionByAnyId, resolvePinnedSessions } from '../chat/sidebar/session-index'
+import { useSimplifiedSessionSearch } from '../chat/sidebar/use-simplified-session-search'
+import { useModeCopy } from '../mode/copy'
 import { openSessionFromPicker, openSessionIntentFromModifiers } from '../open-session'
 import {
   AGENTS_ROUTE,
@@ -111,6 +114,7 @@ import {
   COMMAND_CENTER_ROUTE,
   CONNECTIONS_ROUTE,
   CRON_ROUTE,
+  INBOX_ROUTE,
   MESSAGING_ROUTE,
   navigateToWorkspacePage,
   NEW_CHAT_ROUTE,
@@ -124,6 +128,7 @@ import { type SettingsSearchEntry, settingsSearchTargetQuery } from '../settings
 import { useSettingsSearchCatalog } from '../settings/use-settings-search'
 
 import { useAgentSettingsItems } from './agent-settings-items'
+import { chatRows, foldChats, mergeChats, RECENT_CHATS } from './chat-rows'
 import { type PaletteContributionRow, usePaletteContributions } from './contrib'
 import { HighlightWatcher } from './highlight-watcher'
 import { interfaceModePaletteRow } from './interface-mode-rows'
@@ -159,7 +164,7 @@ function runProjectRow(
   goToProject(project.id, { newSession: Boolean(event?.metaKey || event?.ctrlKey) })
 }
 
-interface PaletteItem {
+export interface PaletteItem {
   /** Keybind action id — its live combo renders as a hotkey hint. */
   action?: string
   /** Renders a trailing check: this row IS the current setting (theme, mode). */
@@ -195,9 +200,13 @@ interface PaletteItem {
   run?: () => void
   /** Open a nested palette page (VS Code-style "choose X → options"). */
   to?: string
+  /** Quiet note at the end of the row: a chat's side and age. */
+  trailing?: string
 }
 
 interface PaletteGroup {
+  /** Stays above better matches of other groups while typing: the chats. */
+  lead?: boolean
   /** Optional: a headingless group renders as a bare action row (e.g. the
    *  "Install theme…" entry pinned atop the theme picker). */
   heading?: string
@@ -339,7 +348,7 @@ const rankGroups = (groups: PaletteGroup[], search: string): PaletteGroup[] => {
       return { group: { ...group, items: scored.map(entry => entry.item) }, max: scored[0]?.score ?? 0 }
     })
     .filter(entry => entry.max > 0)
-    .sort((a, b) => b.max - a.max)
+    .sort((a, b) => Number(b.group.lead ?? false) - Number(a.group.lead ?? false) || b.max - a.max)
     .map(entry => entry.group)
 }
 
@@ -465,6 +474,9 @@ const PaletteRow = memo(function PaletteRow({
       )}
       {item.detail && (
         <span className={cn(HUD_NOTE, HUD_NOTE_VARIANT[item.detailVariant ?? 'muted'])}>{item.detail}</span>
+      )}
+      {item.trailing && (
+        <span className="ml-auto shrink-0 pl-3 text-muted-foreground/80">{item.trailing}</span>
       )}
       {combo && (
         <KbdCombo className={cn('ml-auto', modPreview ? 'opacity-90' : 'opacity-55')} combo={combo} size="sm" />
@@ -863,6 +875,47 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
 
   const go = useCallback((path: string) => () => navigateToWorkspacePage(navigate, path), [navigate])
 
+  // With sides: one list of chats, each with its side and age, over every other result. Older chats and words said
+  // inside a chat come from the server.
+  const sides = modesEnabled()
+  const sideCopy = useModeCopy()
+  const knownModes = useStore($knownSessionModes)
+  const older = useSimplifiedSessionSearch(sides && !page ? search.trim() : '')
+  const [allChatsFor, setAllChatsFor] = useState<null | string>(null)
+  const [openedAt] = useState(Date.now)
+
+  const chats = useMemo(
+    () => (sides ? mergeChats(liveSessions, liveMessagingSessions, liveRows).filter(row => !removedSessionIds.has(row.id)) : []),
+    [liveMessagingSessions, liveRows, liveSessions, removedSessionIds, sides]
+  )
+
+  const openChat = useCallback(
+    (row: SessionInfo & { mode?: null | string }) =>
+      (event?: { ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean }) => {
+        rememberSessionMode(row.id, row.mode)
+        openSessionFromPicker(row.id, navigate, openSessionIntentFromModifiers(event, 'stack'))
+      },
+    [navigate]
+  )
+
+  const sideGroups = useMemo<PaletteGroup[]>(() => {
+    if (!sides) {
+      return []
+    }
+
+    const look = { known: knownModes, names: sideCopy.names, now: openedAt, open: openChat, t }
+
+    if (!search.trim()) {
+      const items = chatRows(chats.slice(0, RECENT_CHATS), look)
+
+      return items.length > 0 ? [{ heading: sideCopy.palette.recent, items }] : []
+    }
+
+    return [
+      { heading: sideCopy.palette.chats, items: chatRows(mergeChats(chats, older.rows), look, search, older.rows), lead: true }
+    ]
+  }, [chats, knownModes, older.rows, openChat, openedAt, search, sideCopy, sides, t])
+
   // The active agent's own settings pages: ⌘K is the settings search everywhere.
   const agentSettingsItems = useAgentSettingsItems(go, locale, t, portal)
 
@@ -970,6 +1023,31 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
             label: cc.nav.newChat.title,
             run: go(NEW_CHAT_ROUTE)
           },
+          ...(sides
+            ? [
+                {
+                  icon: codiconIcon('folder-library'),
+                  id: 'nav-projects',
+                  keywords: ['project', 'projects', '프로젝트'],
+                  label: sideCopy.projects,
+                  run: go('/projects')
+                },
+                {
+                  icon: codiconIcon('checklist'),
+                  id: 'nav-activity',
+                  keywords: ['tasks', 'activity', 'inbox', '작업', '진행'],
+                  label: sideCopy.activity,
+                  run: go(INBOX_ROUTE)
+                },
+                {
+                  icon: codiconIcon('globe'),
+                  id: 'nav-browser-space',
+                  keywords: ['browser', 'web', '브라우저'],
+                  label: sideCopy.browser,
+                  run: go('/browser-space')
+                }
+              ]
+            : []),
           ...(canOpenNewWindow()
             ? [
                 {
@@ -1203,6 +1281,8 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
     portal,
     projectTree,
     selectTick,
+    sideCopy,
+    sides,
     t,
     updateVersionLabel
   ])
@@ -1364,7 +1444,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
 
     // Pinned before Sessions: rankGroups' stable sort keeps source order on
     // equal scores, so a pin wins a tie with an unpinned row of the same name.
-    if (pinnedSessions.length > 0) {
+    if (!sides && pinnedSessions.length > 0) {
       result.push({
         heading: t.sidebar.pinned,
         items: pinnedSessions.map(session => ({
@@ -1377,7 +1457,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
       })
     }
 
-    if (sessions.length > 0) {
+    if (!sides && sessions.length > 0) {
       result.push({
         heading: t.commandCenter.sections.sessions,
         items: sessions.map(session => ({
@@ -1472,6 +1552,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
     setTheme,
     settingsCatalog,
     settingsEntryItem,
+    sides,
     t,
     themeName
   ])
@@ -1484,8 +1565,8 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
   const oldNameGroups = useOldNameRows(search, portal && !page, go)
 
   const groups = useMemo(
-    () => [...oldNameGroups, ...baseGroups, ...searchGroups, ...branchGroup],
-    [baseGroups, branchGroup, oldNameGroups, searchGroups]
+    () => [...sideGroups, ...oldNameGroups, ...baseGroups, ...searchGroups, ...branchGroup],
+    [baseGroups, branchGroup, oldNameGroups, searchGroups, sideGroups]
   )
 
   // Settings-scoped page (⌘K on the Settings overlay, or its search pill):
@@ -1666,8 +1747,23 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
 
   const activePage = page ? subPages[page] : null
   const unrankedGroups = activePage ? activePage.groups : groups
-  const visibleGroups = useMemo(() => rankGroups(unrankedGroups, search), [unrankedGroups, search])
-  const placeholder = activePage ? activePage.placeholder : t.commandCenter.searchPlaceholder
+  const visibleGroups = useMemo(() => {
+    const ranked = rankGroups(unrankedGroups, search)
+
+    return allChatsFor === search
+      ? ranked
+      : ranked.map(group =>
+          group.lead
+            ? { ...group, items: foldChats(group.items, sideCopy.palette.more, () => setAllChatsFor(search)) }
+            : group
+        )
+  }, [allChatsFor, search, sideCopy, unrankedGroups])
+
+  const placeholder = activePage
+    ? activePage.placeholder
+    : sides
+      ? sideCopy.palette.placeholder
+      : t.commandCenter.searchPlaceholder
 
   // The HighlightWatcher inside <Command> reports the highlighted row (arrows
   // or hover) from the cmdk store. Resolve it back to its PaletteItem so
@@ -1762,7 +1858,8 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
         className={cn(
           HUD_POSITION,
           HUD_SURFACE,
-          'z-(--z-over-modal-content) w-[min(34rem,calc(100vw-2rem))] overflow-hidden duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:zoom-in-95'
+          'z-(--z-over-modal-content) w-[min(34rem,calc(100vw-2rem))] overflow-hidden duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-2 data-[state=open]:zoom-in-95',
+          sides && 'top-[min(12vh,7rem)] w-[min(38rem,calc(100vw-2rem))] max-[44rem]:top-[calc(var(--titlebar-band-height)+0.375rem)]'
         )}
         // The close animation finishing is what retires this whole subtree —
         // the CSS owns the duration, not a hardcoded timer. Guarded on the
@@ -1816,7 +1913,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
             right={page === 'pets' ? <PetInlineToggle /> : undefined}
             value={search}
           />
-          <CommandList className="dt-portal-scrollbar max-h-[min(20rem,56vh)]">
+          <CommandList className={cn('dt-portal-scrollbar max-h-[min(20rem,56vh)]', sides && 'max-h-[min(26rem,56vh)]')}>
             {/* Server-driven pages render their own list; the rest show groups. */}
             {page === 'pets' ? (
               <PetPalettePage
@@ -1833,7 +1930,7 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
                 bindings={bindings}
                 groups={visibleGroups}
                 modHeld={modHeld}
-                noResultsLabel={t.commandCenter.noResults}
+                noResultsLabel={older.pending ? sideCopy.palette.searching : t.commandCenter.noResults}
                 onSelectItem={handleSelect}
                 onSelectMods={noteSelectMods}
                 search={search}

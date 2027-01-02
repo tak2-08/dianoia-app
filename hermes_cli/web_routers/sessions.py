@@ -28,6 +28,7 @@ from tui_gateway import git_probe
 
 from hermes_cli.session_listing import subagent_listing_scope
 from hermes_cli.web_deps import late
+from gateway.session_mode import stamp_modes
 from hermes_cli.web_server_gateway import _strip_session_list_rows
 from hermes_cli.web_server_sessions import _session_count, _session_latest_descendant, _session_rows
 from hermes_cli.web_models import (
@@ -332,6 +333,7 @@ def get_sessions(
                 compact_rows=not full,
                 include_pinned=True,
                 **scope)
+            stamp_modes(store, sessions)
             total = _session_count(store, **scope)
             now = time.time()
             row_profile = profile_name or _cron_default_profile()
@@ -729,6 +731,7 @@ async def get_session_detail(session_id: str, profile: Optional[str] = None):
             if record is None:
                 raise HTTPException(status_code=404, detail=_NOT_FOUND)
             session = record.as_session_row()
+        stamp_modes(store, [session])
         # Always stamp the owner: unowned default-profile rows made multi-profile
         # clients resolve them to whichever gateway happened to be active.
         session["profile"] = _serving_profile(profile)

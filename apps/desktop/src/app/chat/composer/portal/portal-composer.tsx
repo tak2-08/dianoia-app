@@ -3,6 +3,9 @@ import { useStore } from '@nanostores/react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { useSessionView } from '@/app/chat/session-view'
+import { useViewMode } from '@/app/mode/code-chat-mode'
+import { PlanFirstChip } from '@/app/mode/code-plan'
+import { ComposerContextChip } from '@/app/mode/context-chip'
 import { sessionCreatedThisRun } from '@/app/session/hooks/use-session-actions/created-this-run'
 import { Slot as ContribSlot } from '@/contrib/react/slot'
 import { useI18n } from '@/i18n'
@@ -10,6 +13,7 @@ import { iconSize, Loader2 } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { isFreshDraftScope } from '@/store/composer'
 import { $interfaceMode } from '@/store/interface-mode'
+import { modesEnabled } from '@/store/session-mode'
 
 import { AttachmentList } from '../attachments'
 import { COMPOSER_AREAS } from '../contrib'
@@ -167,7 +171,13 @@ export function PortalComposer(props: PortalComposerProps) {
     dictation.status === 'transcribing' ? selector.composer.text.length : -1
   )
   const getDraftLength = useCallback(() => aui.composer().getState().text.length, [aui])
-  const grown = usePortalComposerExpanded(editorRef, attachments.length)
+  const measured = usePortalComposerExpanded(editorRef, attachments.length)
+  // The chips need the lane under the text, so with them the card always has its two rows.
+  const chips = modesEnabled() && !hideModelPill
+  const grown = measured || chips
+  // A code chat under way names its folder in the line over the box.
+  const started = Boolean(useStore(useSessionView().$storedId))
+  const folderNamed = useViewMode() === 'code' && started
   const agent = useAgentName(effectiveProfile, effectiveConnectionId)
   const [touched, setTouched] = useState(false)
   const dictating = dictation.status !== 'idle'
@@ -235,6 +245,7 @@ export function PortalComposer(props: PortalComposerProps) {
   return (
     <div
       className="portal-composer-body"
+      data-chips={chips ? '' : undefined}
       data-dictating={dictating ? '' : undefined}
       data-empty={empty ? '' : undefined}
       data-expanded={grown || dictating ? '' : undefined}
@@ -261,6 +272,12 @@ export function PortalComposer(props: PortalComposerProps) {
             onPickImages={onPickImages}
           />
           <ContribSlot area={COMPOSER_AREAS.leading} />
+          {chips && (
+            <div className="portal-composer-chips">
+              {!folderNamed && <ComposerContextChip />}
+              <PlanFirstChip disabled={disabled} scopeKey={scopeKey} />
+            </div>
+          )}
         </div>
       <div
         className={cn('portal-composer-field')}

@@ -39,6 +39,7 @@ import {
   sessionOwnerRouteFromRow,
   sessionPinId
 } from '@/store/session'
+import { $appMode, $knownSessionModes, modesEnabled, sessionModeOf } from '@/store/session-mode'
 import { $sessionDotStateById, type SessionDotState } from '@/store/session-dot-state'
 import { $unconfirmedPinWrites } from '@/store/session-pin-sync'
 import { $removedSessionIds } from '@/store/session-removal'
@@ -47,6 +48,8 @@ import { markSessionUnread } from '@/store/session-unread-remote'
 import { $sessionWindows } from '@/store/session-windows'
 import { $archivedSessions, $archivedSessionsLoading, loadArchivedSessions } from '@/store/sidebar-archive'
 import { $sidebarEffectiveHideMessaging, $sidebarMessagingEligible } from '@/store/sidebar-messaging'
+
+import { useFillSide } from '../../mode/use-fill-side'
 
 import { byChatActivity } from './portal/agent-chat-order'
 import { fullWindowConnections, messagingPageOwners } from './portal/agent-paging'
@@ -155,6 +158,16 @@ export function useAgentSidebar(props: ComponentProps<typeof ChatSidebar>) {
   const setExpanded = (value: SetStateAction<Record<string, boolean>>) => {
     $sidebarAgentExpanded.set(typeof value === 'function' ? value($sidebarAgentExpanded.get()) : value)
   }
+
+  // Each side lists its own chats; a search looks through all of them, and the archive is one for all.
+  const side = useStore($appMode)
+  const knownModes = useStore($knownSessionModes)
+  const sided = modesEnabled() && !query.trim() && !showArchived
+
+  const inSide = useCallback(
+    (row: SessionInfo) => !sided || Boolean(row.provisional) || sessionModeOf(row, knownModes) === side,
+    [knownModes, side, sided]
+  )
 
   const [revealSession, setRevealSession] = useState<{ key: string } | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -294,6 +307,7 @@ export function useAgentSidebar(props: ComponentProps<typeof ChatSidebar>) {
         (showArchived
           ? Boolean(row.archived)
           : isSearching || (!row.archived && normalizeSessionSource(row.source) !== 'cron')) &&
+        inSide(row) &&
         !removed.has(row.id) &&
         !removed.has(sessionRowKey(row))
     )
@@ -315,6 +329,7 @@ export function useAgentSidebar(props: ComponentProps<typeof ChatSidebar>) {
   }, [
     dotStates,
     hideMessaging,
+    inSide,
     isSearching,
     matches,
     provisionalChats,
@@ -513,12 +528,22 @@ export function useAgentSidebar(props: ComponentProps<typeof ChatSidebar>) {
   const pinned = useMemo(
     () =>
       onePinnedRowPerChat(
-        pinnedBase.filter(row => matches(row) && (query.trim() || !hiddenAgents.includes(sessionAgentKey(row, owner)))),
+        pinnedBase.filter(row => inSide(row) && matches(row) && (query.trim() || !hiddenAgents.includes(sessionAgentKey(row, owner)))),
         gateway,
         owner
       ).map(row => (isSearching ? withReportedActivity(row, search.reportedActivity) : row)),
-    [gateway, hiddenAgents, isSearching, matches, owner, pinnedBase, query, search.reportedActivity]
+    [gateway, hiddenAgents, inSide, isSearching, matches, owner, pinnedBase, query, search.reportedActivity]
   )
+
+  const fill = useFillSide({
+    active: sided,
+    busy: loading || loadingMore,
+    count: rows.length,
+    hasMore: sided && agents.agents.some(agent => agentHasMore(agent)),
+    loadMore,
+    loaded: sessions.length,
+    side
+  })
 
   return {
     t,
@@ -535,7 +560,10 @@ export function useAgentSidebar(props: ComponentProps<typeof ChatSidebar>) {
     loading: loading || (showArchived && archivedLoading),
     error,
     loadingMore,
-    loadMore,
+    loadMore: fill,
+    inSide,
+    sided,
+    side,
     resumePinned,
     ordering,
     turnActivity,

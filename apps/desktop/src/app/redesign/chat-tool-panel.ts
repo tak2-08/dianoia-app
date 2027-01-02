@@ -16,6 +16,7 @@ import { registerToolOpenState } from '@/store/tool-panel-panes'
 import { $terminalTakeover } from '../right-sidebar/store'
 
 import { evacuateToolsFromSessions, isTool, moveHiddenPanel } from './developer-tool-panel'
+
 /**
  * The redesign's right-hand panel belongs to the chat on screen (design review 2026-11-17): no page
  * shows it, and every chat comes back to the panel it had.
@@ -125,7 +126,7 @@ const isChatPaneId = (paneId?: string): boolean => paneId === 'workspace' || Boo
  *  pane is on screen at once, they share the window's right-hand tool panel: hovering or clicking
  *  between visible split panes must not open/close that panel and shift the split divider under
  *  the pointer (which causes a rapid open/close feedback loop and closes Terminal mid-reach). */
-function visibleChatPaneCount(): number {
+export function visibleChatPaneCount(): number {
   const tree = $layoutTree.get()
 
   if (!tree) {

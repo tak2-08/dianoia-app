@@ -35,8 +35,8 @@ const ENGLISH_LABELS: Record<string, string> = {
   persistent: 'Persistent'
 }
 
-const shortLabel = (effort: string): string | undefined =>
-  (getRuntimeI18nLocale().startsWith('ko') ? KOREAN_LABELS : ENGLISH_LABELS)[effort]
+const shortLabel = (effort: string, locale: string): string | undefined =>
+  (locale.startsWith('ko') ? KOREAN_LABELS : ENGLISH_LABELS)[effort]
 
 /**
  * A pick the route does not send verbatim: `ultra` is a Hermes-internal step
@@ -62,16 +62,17 @@ export function reasoningEffortClamp(
 }
 
 /** Compact label; a clamped pick shows both ends ("Ultra→Max") so the pill
- *  never presents a Hermes step as a wire level the route does not have. */
-export function reasoningEffortLabel(effort: string, wire?: string): string {
+ *  never presents a Hermes step as a wire level the route does not have.
+ *  A component passes its own `locale`, so the label follows a language change. */
+export function reasoningEffortLabel(effort: string, wire?: string, locale: string = getRuntimeI18nLocale()): string {
   const key = normalize(effort)
   const clamp = reasoningEffortClamp(effort, wire)
 
   if (clamp) {
-    return `${shortLabel(clamp.effort)}→${shortLabel(clamp.wire)}`
+    return `${shortLabel(clamp.effort, locale)}→${shortLabel(clamp.wire, locale)}`
   }
 
-  return key ? (shortLabel(key) ?? effort) : ''
+  return key ? (shortLabel(key, locale) ?? effort) : ''
 }
 
 /** Thinking is on unless a level explicitly says otherwise; an empty value

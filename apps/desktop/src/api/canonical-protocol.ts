@@ -129,12 +129,15 @@ function mutationSummary(operation: string, value: Record<string, unknown>): str
 function branchBoundary(params: Record<string, unknown>): Record<string, unknown> {
   const through = params.through_message_id
 
-  if (typeof through === 'number' && Number.isInteger(through) && through > 0) { return { through_message_id: through } }
+  if (typeof through === 'number' && Number.isInteger(through) && through > 0) { return { through_message_id: through, ...branchMode(params) } }
 
   if (params.count !== undefined) { throw new Error('This message is not saved yet; wait for it to settle, then branch from it again') }
 
-  return {}
+  return branchMode(params)
 }
+
+// "Continue as work": the copy gets another mode than its parent's.
+const branchMode = (params: Record<string, unknown>) => (typeof params.mode === 'string' ? { mode: params.mode } : {})
 
 const RELAY_HANDLE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/
 const RELAY_SENDER_STAMP = /^(Message from 🤖 [\s\S]+? \(@)[A-Za-z0-9_-]+(\): )/u
@@ -524,7 +527,7 @@ export class CanonicalDesktopProtocol {
     if (method === 'session.branch_stored' || method === 'session.branch_whole') {
       // The stored-parent form names the parent as `parent_session_id`; the live form as `session_id`.
       const parent = params.parent_session_id ?? params.session_id
-      const payload = typeof params.title === 'string' && params.title ? { title: params.title } : {}
+      const payload = { ...(typeof params.title === 'string' && params.title ? { title: params.title } : {}), ...branchMode(params) }
 
       return this.retainedMutation(parent, params.profile, 'branch', payload, true)
     }
@@ -603,7 +606,7 @@ export class CanonicalDesktopProtocol {
 
     if (typeof params.project_id !== 'string' || !params.project_id.trim()) { delete params.project_id }
 
-    const allowed = new Set(['request_id', 'source', 'cwd', 'model', 'provider', 'toolsets', 'reasoning', 'profile', 'cols', 'title', 'hidden', 'follow_profile_config', 'service_tier', 'cwd_explicit', 'project_id'])
+    const allowed = new Set(['request_id', 'source', 'cwd', 'model', 'provider', 'toolsets', 'reasoning', 'profile', 'cols', 'title', 'hidden', 'follow_profile_config', 'service_tier', 'cwd_explicit', 'project_id', 'mode'])
     const unsupported = Object.keys(params).filter(key => !allowed.has(key))
 
     if (unsupported.length) { throw new Error(`Canonical gateway does not support explicit session options: ${unsupported.join(', ')}`) }
@@ -611,7 +614,7 @@ export class CanonicalDesktopProtocol {
     // RT-26: the picked profile always rides, `default` included: a socket launched as a named
     // profile (active-profile.json) reads an omitted profile as its own launch profile.
     const result = Object.fromEntries(Object.entries(params).filter(([key, value]) =>
-      ['request_id', 'cwd', 'model', 'provider', 'toolsets', 'reasoning', 'title', 'hidden', 'follow_profile_config', 'service_tier', 'cwd_explicit', 'project_id'].includes(key) || (key === 'profile' && typeof value === 'string' && value !== '')))
+      ['request_id', 'cwd', 'model', 'provider', 'toolsets', 'reasoning', 'title', 'hidden', 'follow_profile_config', 'service_tier', 'cwd_explicit', 'project_id', 'mode'].includes(key) || (key === 'profile' && typeof value === 'string' && value !== '')))
 
     const key = JSON.stringify(result)
     const requestId = params.request_id ?? this.creates.get(key) ?? randomUuid()

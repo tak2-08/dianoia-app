@@ -79,11 +79,47 @@
   }
 }
 
+/* Ways to start, under the box and out of flow. They need the room a tall stage has, and they go with the first
+   keystroke (composing Hangul does not fill the draft yet, so the empty mark of the editor decides too). */
+.composer-landing-below {
+  position: absolute;
+  top: 100%;
+  display: none;
+  padding-block-start: 0.875rem;
+  inset-inline: 5px;
+}
+
+[data-home]:has([data-slot='composer-rich-input']:not(:empty, [data-empty])) > .composer-landing-below {
+  visibility: hidden;
+}
+
+/* Home holds its top edge, not its middle: the greeting and the box stay put while the text in the box grows. */
+@container chat-stage (min-height: 34rem) {
+  :root[data-shell='portal']
+    [data-chat-landing='true']:where(:not([data-chat-empty-owned]))
+    [data-slot='composer-dock'][data-redesigned-composer][data-home]:not([data-popped-out]) {
+    top: calc(46% - 8rem);
+    translate: -50% 0;
+  }
+
+  [data-chat-landing='true']:not([data-chat-empty-owned])
+    [data-slot='composer-dock']:not([data-popped-out])
+    > .composer-landing-below {
+    display: block;
+  }
+}
+
+@container chat-stage (max-width: 30rem) {
+  .home-starters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* When a `chat.empty` plugin owns the empty stage, suppress core's landing
    greeting above the composer so the two never double-stack. */
 :root[data-shell='portal']
   [data-chat-landing='true'][data-chat-empty-owned]
-  .discovery-landing-greeting {
+  :is(.discovery-landing-greeting, .home-greeting) {
   display: none;
 }
 

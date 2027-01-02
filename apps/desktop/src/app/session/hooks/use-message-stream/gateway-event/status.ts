@@ -2,6 +2,7 @@ import { type GatewayEvent, registryBackendScopeKey } from '@hermes/shared'
 
 import { isSessionNotOwnedError } from '@/app/session/hooks/use-prompt-actions/utils'
 import { runtimeTranslations, translateNow } from '@/i18n'
+import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { type ChatMessage, textPart } from '@/lib/chat-messages'
 import { coerceGatewayText } from '@/lib/chat-runtime'
 import { type ErrorSurface, parseErrorSurface } from '@/lib/error-surface'
@@ -34,6 +35,7 @@ import { clearAllPrompts } from '@/store/prompts'
 import { setTurnStartedAt } from '@/store/session'
 import { clearActiveSessionTodos } from '@/store/todos'
 
+import { readableNotice } from './startup-notice'
 import type { GatewayEventContext, GatewayEventDeps } from './types'
 
 /** The session a notice frame names (never the routed/focused one), scoped by its (connection, profile) backend. */
@@ -380,7 +382,11 @@ export function handleStatusEvent(ctx: GatewayEventContext): boolean {
     // as the toast id, so the escalating 50→75→90 credits line replaces in
     // place instead of stacking. Account-wide signal — shown regardless of
     // which session is focused.
-    const notice = event.payload as AgentNoticePayload | undefined
+    const notice = readableNotice(event.payload as AgentNoticePayload | undefined, getRuntimeI18nLocale())
+
+    if (notice === null) {
+      return true
+    }
 
     showAgentNotice(notice, noticeOwner(ctx))
 

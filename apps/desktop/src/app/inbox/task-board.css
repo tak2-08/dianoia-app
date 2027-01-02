@@ -1,6 +1,7 @@
-/* The task board: quiet cards, one line of state per chat, actions at the end of the row. */
-:root[data-shell='portal'] .inbox-stage:has(.task-board) {
-  --portal-column-page: 46rem;
+/* The task board: quiet cards, one line of state per chat, actions at the end of the row. The page
+   scrolls as a whole, in the same column as the other pages. */
+:root[data-shell='portal'] .inbox-stage > .inbox-body:has(> .task-board) {
+  flex: none;
 }
 
 .task-board {
@@ -8,9 +9,6 @@
   width: 100%;
   flex-direction: column;
   gap: 1.75rem;
-  padding-block: 0.5rem 3rem;
-  overflow-y: auto;
-  scrollbar-width: none;
 }
 
 .task-section-head {

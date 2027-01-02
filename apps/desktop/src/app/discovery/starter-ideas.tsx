@@ -1,10 +1,13 @@
 import { useStore } from '@nanostores/react'
 
 import { $checkInDue } from '@/store/check-in'
+import { modesEnabled } from '@/store/session-mode'
 import { $landingMoment } from '@/store/starter-ideas'
 import { $signUpRequired } from '@/store/visitor-access'
 
 import type { ComposerTarget } from '../chat/composer/focus'
+
+import { HomeGreeting } from '../mode/home'
 
 import { CheckIn } from './check-in'
 import { useFirstTimeCopy } from './first-time-copy'
@@ -26,6 +29,10 @@ export function LandingGreeting({ target }: LandingProps) {
   const checkIn = useStore($checkInDue)
   const signUpRequired = useStore($signUpRequired)
   const copy = useFirstTimeCopy()
+
+  if (modesEnabled()) {
+    return <HomeGreeting />
+  }
 
   if (!moment) {
     return null

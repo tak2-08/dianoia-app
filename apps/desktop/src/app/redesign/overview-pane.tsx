@@ -1,7 +1,7 @@
 import './overview-pane.css'
 
 import { useStore } from '@nanostores/react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useChatItemsCopy } from '@/app/chat/items/chat-items-copy'
@@ -26,13 +26,13 @@ import { ContribRender } from '@/contrib/react/boundary'
 import type { DesktopAgentRoster } from '@/global'
 import { type CronJob, pauseCronJob, resumeCronJob, type SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { openExternalLink } from '@/lib/external-link'
 import { Plus } from '@/lib/icons'
 import { localPreviewTarget } from '@/lib/local-preview'
 import type { PixelIconName } from '@/lib/pixel-icon-registry'
 import { useStoreSelector, useStoresSelector } from '@/lib/use-session-slice'
 import { artifactPreviewTarget, type ArtifactRecord } from '@/store/artifacts'
-import { $clarifyRequests } from '@/store/clarify'
 import { $cloudDialFailures } from '@/store/cloud-dial-failure'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $connectionSockets } from '@/store/connection-sockets'
@@ -52,104 +52,26 @@ import {
   defaultAgentDisplayName,
   sidebarProfileForScope
 } from '@/store/profile'
-import { $approvalRequests, $secretRequests, $sudoRequests } from '@/store/prompts'
 import { $activeSessionId, $gatewayState } from '@/store/session'
 import { $delegatingSessionIds, $sessionDotStateById } from '@/store/session-dot-state'
 import { $focusedStoredSessionId } from '@/store/session-focus'
 import { $sessionStates } from '@/store/session-states'
 import { $toolProgress } from '@/store/tool-progress'
 
+import { $chatToolsOffRoute, visibleChatPaneCount } from './chat-tool-panel'
+import { focusReviewTarget, useNeedsItems } from './overview-needs'
 import { OVERVIEW_STATUS_LABELS, useDebouncedOverviewStatus } from './overview-status'
+import { bindPanelAutoOpen } from './panel-auto-open'
+import { ThisChat } from './this-chat'
 
 export const OVERVIEW_PANE_ID = 'portal-overview'
+
+bindPanelAutoOpen(() => $chatToolsOffRoute.get() || visibleChatPaneCount() > 1)
 
 const ARTIFACT_ICONS: Record<ArtifactRecord['kind'], PixelIconName> = {
   code: 'code',
   html: 'app-windows',
   svg: 'image'
-}
-
-const REVIEW_TARGETS = [
-  '[data-approval-stack]',
-  '[data-slot="tool-approval-stack"]',
-  '[data-slot="clarify-card"]',
-  '[data-slot="sudo-card"]',
-  '[data-slot="secret-card"]'
-] as const
-
-interface NeedsItem {
-  key: string
-  label: string
-}
-
-/** The review card that belongs to the active chat, when the chat has one. */
-const approvalLabel = (request: { command?: string; description?: string; risk?: string; target?: unknown }): string => {
-  const target = request.target
-
-  if (target && typeof target === 'object') {
-    if ('path' in target && typeof target.path === 'string') {
-      return target.path
-    }
-
-    if ('host' in target && typeof target.host === 'string') {
-      return target.host
-    }
-  }
-
-  return request.description?.trim() || request.command?.trim() || request.risk?.trim() || 'Approval needed'
-}
-
-function useNeedsItems(runtimeId: null | string, focusedId: null | string): NeedsItem[] {
-  const approvals = useStore($approvalRequests)
-  const clarify = useStore($clarifyRequests)
-  const sudo = useStore($sudoRequests)
-  const secret = useStore($secretRequests)
-
-  return useMemo(() => {
-    const keys = [...new Set([runtimeId, focusedId, ''].filter((key): key is string => key !== null))]
-    const items: NeedsItem[] = []
-    const seen = new Set<string>()
-
-    const add = (key: string, label: string) => {
-      if (seen.has(key)) {
-        return
-      }
-
-      seen.add(key)
-      items.push({ key, label })
-    }
-
-    for (const key of keys) {
-      const approval = approvals[key]
-
-      if (approval) {
-        add(`approval:${approval.requestId ?? key}`, approvalLabel(approval))
-      }
-
-      const question = clarify[key]
-
-      if (question) {
-        add(`clarify:${question.requestId}`, question.questions[0]?.question || 'A question needs your answer')
-      }
-
-      const password = sudo[key]
-
-      if (password) {
-        add(
-          `sudo:${password.requestId}`,
-          password.description?.trim() || password.command?.trim() || 'Administrator password'
-        )
-      }
-
-      const credential = secret[key]
-
-      if (credential) {
-        add(`secret:${credential.requestId}`, credential.prompt?.trim() || credential.envVar)
-      }
-    }
-
-    return items
-  }, [approvals, clarify, focusedId, runtimeId, secret, sudo])
 }
 
 function reachesAgent(roster: DesktopAgentRoster | null, connectionId: null | string | undefined): boolean {
@@ -241,23 +163,6 @@ function useAgentStatus(
   })
 }
 
-function focusReviewTarget() {
-  const target = REVIEW_TARGETS.map(selector => document.querySelector<HTMLElement>(selector)).find(Boolean)
-
-  if (!target) {
-    return
-  }
-
-  target.scrollIntoView?.({ block: 'nearest' })
-
-  const focusable =
-    target.matches('a, button, input, select, textarea, [tabindex]')
-      ? target
-      : target.querySelector<HTMLElement>('a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])')
-
-  focusable?.focus()
-}
-
 function useRoutineToggle(connectionId: null | string | undefined, profile: null | string | undefined) {
   const { t } = useI18n()
   const [pending, setPending] = useState<ReadonlySet<string>>(() => new Set())
@@ -321,7 +226,7 @@ function OverviewPaneHost() {
     return <ContribRender render={activeContribution.render} />
   }
 
-  return <OverviewPaneContent />
+  return isOwnBuild() ? <ThisChat /> : <OverviewPaneContent />
 }
 
 const NO_SESSIONS: SessionInfo[] = []

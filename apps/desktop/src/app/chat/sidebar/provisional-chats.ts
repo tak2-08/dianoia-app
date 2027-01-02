@@ -37,6 +37,7 @@ import {
 } from '@/store/session'
 import { TILE_PANE_PREFIX } from '@/store/session-focus'
 import { $removedSessionIds } from '@/store/session-removal'
+import { modesEnabled } from '@/store/session-mode'
 import { $sessionStates, $sessionTiles, type SessionTile } from '@/store/session-states'
 
 import { sessionRowKey } from './simplified-session-identity'
@@ -251,6 +252,7 @@ export function useProvisionalChats(): SessionInfo[] {
   const cron = useStore($cronSessions)
   const messaging = useStore($messagingSessions)
   const removed = useStore($removedSessionIds)
+  // The home page is the empty chat, so with sides it has no row of its own.
   // One flag, not the selection itself: moving from one chat to another must not rebuild the
   // sidebar's rows (and with them every agent card) when the draft row stays closed either way.
   const mainDraftOpen = useStoresSelector(
@@ -263,6 +265,7 @@ export function useProvisionalChats(): SessionInfo[] {
       $dismissedMainDraftKey
     ],
     () =>
+      !modesEnabled() &&
       $freshDraftReady.get() &&
       !$selectedStoredSessionId.get() &&
       !$activeSessionId.get() &&

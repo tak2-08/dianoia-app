@@ -2,6 +2,7 @@
 // the model reasons. Lives here because the pane is what makes it reachable.
 import './preview-mind'
 
+import { fileUrlToNativePath } from '@hermes/shared'
 import { useStore } from '@nanostores/react'
 import type { ComponentProps, PointerEvent as ReactPointerEvent } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -12,6 +13,7 @@ import { PanelEmpty } from '@/app/overlays/panel'
 import { PreviewDocumentFrame } from '@/components/ui/preview-document-frame'
 import { Tip } from '@/components/ui/tooltip'
 import { type Translations, useI18n } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { browserUiScale } from '@/lib/browser-zoom'
 import { handleExternalAnchorAuxClick, handleExternalAnchorClick } from '@/lib/external-open'
 import { guardGuestPointers } from '@/lib/guest-pointer-guard'
@@ -68,7 +70,7 @@ import {
   waitAnnotateEvent
 } from './preview-annotate-host'
 import { ArtifactPreview } from './preview-artifact'
-import { externalOpenerFor, PreviewBrowserToolbar } from './preview-browser-bar'
+import { externalOpenerFor, PreviewBrowserToolbar, PreviewPageBar } from './preview-browser-bar'
 import { mountBrowserPreviewFrame, type PreviewNavigationSurface } from './preview-browser-frame'
 import { PreviewBrowserFrameHint } from './preview-browser-frame-hint'
 import {
@@ -340,6 +342,8 @@ function RemoteHtmlBody({ html, title }: { html: ReturnType<typeof useRemoteHtml
       referrerPolicy="no-referrer"
       sandbox={html.scripts ? 'allow-scripts' : ''}
       srcDoc={html.document}
+      // White ground, so the frame is a light one; a page that only comes dark then paints its own.
+      style={isOwnBuild() ? { colorScheme: 'light' } : undefined}
       title={title}
     />
   )
@@ -512,6 +516,12 @@ export function PreviewPane({
   }, [tabId, target.kind])
 
   const isRemoteHtml = isRemoteHtmlTarget && renderMode !== 'source'
+
+  // A page that is a file here keeps one row with its name; where it leads to the web, the address row takes over.
+  const pagePath =
+    isOwnBuild() && portal && canRenderHtmlFile && renderMode !== 'source' && !/^https?:/i.test(currentUrl)
+      ? ((isRemoteHtml ? undefined : fileUrlToNativePath(currentUrl)) ?? target.path ?? target.label)
+      : ''
 
   const webSurface = webPreviewSurface(isWebPreview, isRemoteHtml)
   const usesBrowserIframe = webSurface === 'iframe'
@@ -1121,7 +1131,12 @@ export function PreviewPane({
     // Per-profile cookie jar so one profile's in-app sign-ins never land in another's jar (#150283 P1-3).
     webview.setAttribute('partition', previewPartitionForTab(ownerSessionIdRef.current, tabId))
     webview.setAttribute('src', initialUrl)
-    webview.setAttribute('webpreferences', 'contextIsolation=yes,nodeIntegration=no,sandbox=yes')
+    // `transparent=no`: the page paints its own ground, in the scheme its text is drawn for. Left transparent, a page
+    // that follows the dark theme puts light text on the white above.
+    webview.setAttribute(
+      'webpreferences',
+      `contextIsolation=yes,nodeIntegration=no,sandbox=yes${isOwnBuild() ? ',transparent=no' : ''}`
+    )
 
     // The guest preload (main.ts installs it on this partition) forwards a
     // clicked `_blank` anchor here. Admission is our side of the contract —
@@ -1476,7 +1491,33 @@ export function PreviewPane({
           </div>
         )}
 
-        {canRenderHtmlFile && renderMode !== 'source' && (
+        {pagePath && (
+          <PreviewPageBar
+            annotateMode={annotate.mode}
+            canGoBack={history.back}
+            canGoForward={history.forward}
+            consoleOpen={consoleOpen}
+            devToolsOpen={devtoolsOpen}
+            loading={loading}
+            nativeControls={usesWebview}
+            onBack={goBack}
+            onForward={goForward}
+            onOpenExternal={() =>
+              void openPreviewTargetInBrowser(remoteHtml.dataUrl ? { ...target, dataUrl: remoteHtml.dataUrl } : target).catch(
+                error => notifyError(error, t.preview.unavailable)
+              )
+            }
+            onReload={reloadPreview}
+            onShowSource={() => selectRenderMode('source')}
+            onToggleAnnotate={usesWebview ? toggleAnnotate : undefined}
+            onToggleConsole={() => consoleState.setOpen(open => !open)}
+            onToggleDevTools={toggleDevTools}
+            path={pagePath}
+            sessionId={sessionId}
+          />
+        )}
+
+        {!pagePath && canRenderHtmlFile && renderMode !== 'source' && (
           <PreviewModeSwitcher
             active="rendered"
             modes={['rendered', 'source']}
@@ -1486,7 +1527,7 @@ export function PreviewPane({
 
         {usesBrowserIframe && !isBlankPage && <PreviewBrowserFrameHint target={target} />}
 
-        {webSurface && (
+        {!pagePath && webSurface && (
           <PreviewBrowserToolbar
             annotateMode={annotate.mode}
             canGoBack={history.back}

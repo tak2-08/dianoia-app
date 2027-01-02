@@ -5,6 +5,7 @@ import path from 'node:path'
 import { app } from 'electron'
 
 import { resolveDesktopHermesHome } from './data-paths'
+import { readOwnInstall } from './own-install'
 import { releasePackagedWorkingDirectory } from './packaged-working-directory'
 import { readDesktopLaunchConfig } from './renderer-heap-flags'
 import { restoreUserProxyEnv } from './updater/system-proxy-env'
@@ -20,6 +21,9 @@ if (!app.isPackaged && !process.env.HERMES_DESKTOP_IS_PACKAGED) {
 // A Desktop relaunched by an update (any rung: hand-off script, staged updater,
 // Start-Process) must not keep the system proxy the update's children were given.
 restoreUserProxyEnv(process.env)
+
+// A copy set up by the Dianoia installer has its own data folder (before anything reads the home).
+Object.assign(process.env, readOwnInstall(process.resourcesPath))
 
 // `hermes desktop` asks this binary whether Chromium's namespace sandbox starts under the host's
 // AppArmor policy (#130177). Chromium creates its sandboxed zygote before any JS runs, so reaching

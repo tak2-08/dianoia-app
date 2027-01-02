@@ -17,6 +17,7 @@ import { DiffCount } from '@/components/ui/diff-count'
 import type { HermesGitBranch } from '@/global'
 import { useI18n } from '@/i18n'
 import { displayPath, pathLeaf } from '@/lib/display-path'
+import { cn } from '@/lib/utils'
 import { openWorktreeDialog, registerRepoStatusCwd, repoStatusForCwd, repoWorktreesForCwd } from '@/store/coding-status'
 import { notifyError } from '@/store/notifications'
 import { $pullRequestsByBranch, branchPrKey, refreshPullRequests } from '@/store/pull-requests'
@@ -47,6 +48,8 @@ interface CodingStatusRowProps {
   repoPath?: null | string
   /** The conversation whose other checkouts (its subagents' worktrees) the "N branches" chip lists. */
   sessionId?: null | string
+  /** A code chat: a folder git does not track is still named, and the branch menu always shows. */
+  standing?: boolean
 }
 
 interface CodingRowIdentityProps {
@@ -96,6 +99,25 @@ function CodingRowIdentity({ branchLabel, onOpen, pr, repoPath }: CodingRowIdent
   )
 }
 
+// Part of the composer surface itself, so it inherits the composer's width and clipped top radius.
+const ROW =
+  'coding-status-bar min-h-7 rounded-t-[inherit] rounded-b-none border-b border-(--ui-stroke-tertiary) px-3.5 py-1.5 hover:bg-transparent'
+
+/** The row in a folder without git: which folder, and nothing about branches. */
+function CodingFolderRow({ path }: { path: string }) {
+  return (
+    <StatusRow className={ROW} leading={<Codicon className="text-(--ui-text-tertiary)" name="folder" size="0.8rem" />}>
+      <span
+        className="min-w-0 truncate text-xs font-medium text-foreground/80"
+        data-slot="coding-status-folder"
+        title={displayPath(path)}
+      >
+        {pathLeaf(path)}
+      </span>
+    </StatusRow>
+  )
+}
+
 /**
  * The always-on coding-context row, the BASE of the composer status stack:
  * current branch, dirty summary (+/-), and ahead/behind. A touch more prominent
@@ -111,7 +133,8 @@ export const CodingStatusRow = memo(function CodingStatusRow({
   onOpenWorktree,
   onSwitchBranch,
   repoPath,
-  sessionId
+  sessionId,
+  standing = false
 }: CodingStatusRowProps) {
   const { t } = useI18n()
   const s = t.statusStack.coding
@@ -167,7 +190,8 @@ export const CodingStatusRow = memo(function CodingStatusRow({
   }
 
   if (!status) {
-    return null
+    // A chat not begun has the folder on the message box's own button.
+    return standing && resolvedRepoPath && sessionId ? <CodingFolderRow path={resolvedRepoPath} /> : null
   }
 
   const branchLabel = status.detached ? s.detached : status.branch || s.noBranch
@@ -256,9 +280,7 @@ export const CodingStatusRow = memo(function CodingStatusRow({
     <>
       <ActionsContextMenu contentClassName="w-60" disabled={!onBranchOff} items={renderBranchItems}>
         <StatusRow
-          // The base "where am I working" strip is part of the composer surface
-          // itself, so it inherits the composer's width and clipped top radius.
-          className="coding-status-bar min-h-7 rounded-t-[inherit] rounded-b-none border-b border-(--ui-stroke-tertiary) px-3.5 py-1.5 hover:bg-transparent"
+          className={ROW}
           // Static branch glyph — never the loading spinner. This row only renders
           // once `status` exists, so a spinner here only ever fired on *refreshes*
           // of an already-loaded repo (window focus, turn settle), reading as an
@@ -266,8 +288,17 @@ export const CodingStatusRow = memo(function CodingStatusRow({
           // It's a button (not the whole row) so the glyph opens the review pane
           // while the strip around it stays inert; size-3.5 fills the slot exactly.
           leading={
-            <button className="flex size-3.5 items-center justify-center" onClick={onOpen} type="button">
-              <Codicon className="text-(--ui-green)" name="git-branch" size="0.8rem" />
+            <button
+              aria-label={s.openChanges}
+              className="flex size-3.5 items-center justify-center"
+              onClick={onOpen}
+              type="button"
+            >
+              <Codicon
+                className={standing ? 'text-(--ui-text-tertiary)' : 'text-(--ui-green)'}
+                name="git-branch"
+                size="0.8rem"
+              />
             </button>
           }
         >
@@ -319,7 +350,12 @@ export const CodingStatusRow = memo(function CodingStatusRow({
               >
                 <Button
                   aria-label={s.newBranch}
-                  className="pointer-events-none size-4 shrink-0 text-muted-foreground/60 opacity-0 transition hover:text-foreground group-hover/status-row:pointer-events-auto group-hover/status-row:opacity-100 group-focus-within/status-row:pointer-events-auto group-focus-within/status-row:opacity-100 data-[state=open]:pointer-events-auto data-[state=open]:opacity-100"
+                  className={cn(
+                    'shrink-0 text-muted-foreground/60 transition hover:text-foreground',
+                    standing
+                      ? 'size-5'
+                      : 'pointer-events-none size-4 opacity-0 group-hover/status-row:pointer-events-auto group-hover/status-row:opacity-100 group-focus-within/status-row:pointer-events-auto group-focus-within/status-row:opacity-100 data-[state=open]:pointer-events-auto data-[state=open]:opacity-100'
+                  )}
                   size="icon-xs"
                   variant="ghost"
                 >

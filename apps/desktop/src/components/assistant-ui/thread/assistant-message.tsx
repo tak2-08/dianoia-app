@@ -22,6 +22,7 @@ import {
 } from '@/app/chat/composer/focus'
 import { useComposerScope } from '@/app/chat/composer/scope'
 import { useSessionView } from '@/app/chat/session-view'
+import { PlanApproval } from '@/app/mode/code-plan'
 import { SETTINGS_ROUTE } from '@/app/routes'
 import { useBillingApi } from '@/app/settings/billing/api'
 import { dispatchedTo } from '@/components/assistant-ui/thread/agent-delivery'
@@ -381,6 +382,7 @@ const AssistantMessageBody: FC<AssistantMessageProps & { collapsedNotice?: null 
           {/* Last thing in the turn — under the action bar, the way Cursor ends a
           turn on its summary rather than burying it above the controls. */}
           <SettledChangedFiles />
+          <PlanApproval />
           <StreamingMarker />
           <FoldedMessageMark />
         </>
@@ -1484,8 +1486,10 @@ const AssistantActionBar: FC<MessageActionProps & { durationS?: number }> = ({
   getMessageText,
   onBranchInNewChat
 }) => {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const copy = t.assistant.thread
+  // The catalog's word is "Refresh", which says nothing about a new answer.
+  const again = !isOwnBuild() ? copy.refresh : locale.startsWith('ko') ? '다시 답하기' : 'Answer again'
   const { reload: reloadMessage, disabled: reloadDisabled } = useActionBarReload()
   const touch = useStore($touchPointer)
 
@@ -1555,7 +1559,7 @@ const AssistantActionBar: FC<MessageActionProps & { durationS?: number }> = ({
           // hover), so keeping it mounted reserves stable layout height with
           // no visual change during streaming. The footer carries the hover
           // state (response-hover.ts), not a `group` on the whole turn.
-          'relative flex flex-row items-center justify-end gap-1.5 py-1.5 opacity-0 pointer-events-none in-data-response-hover:pointer-events-auto in-data-response-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
+          'relative flex flex-row items-center justify-end gap-1.5 py-1.5 opacity-0 pointer-events-none in-data-response-hover:pointer-events-auto in-data-response-hover:opacity-100 in-data-last-answer:pointer-events-auto in-data-last-answer:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100'
         }
         data-slot="aui_msg-actions"
       >
@@ -1571,7 +1575,7 @@ const AssistantActionBar: FC<MessageActionProps & { durationS?: number }> = ({
             <CopyButton appearance="icon" buttonSize="icon" label={copy.copyFullResponse} text={getFullResponseText} />
           )}
           <ReadAloudButton action={readAloud} />
-          <TooltipIconButton disabled={reloadDisabled} onClick={reload} tooltip={copy.refresh}>
+          <TooltipIconButton disabled={reloadDisabled} onClick={reload} tooltip={again}>
             <RefreshCwIcon className="size-3.5" />
           </TooltipIconButton>
         </div>
@@ -1608,7 +1612,7 @@ const AssistantActionBar: FC<MessageActionProps & { durationS?: number }> = ({
                   {renderActionItem(kit, {
                     iconNode: <RefreshCwIcon className="size-3.5" />,
                     key: 'refresh',
-                    label: copy.refresh,
+                    label: again,
                     disabled: reloadDisabled,
                     onSelect: reload
                   })}
@@ -1675,10 +1679,15 @@ const ReadAloudButton: FC<{ action: ReadAloudActionState }> = ({ action }) => {
 const AssistantFooter: FC<MessageActionProps & { durationS?: number }> = ({ durationS, ...props }) => {
   const footerRef = useRef<HTMLDivElement>(null)
   useResponseHover(footerRef)
+  // The newest answer keeps its actions in sight; older ones show them under the pointer.
+  const last = useAuiState(
+    s => isOwnBuild() && !s.thread.isRunning && s.thread.messages.at(-1)?.id === s.message.id
+  )
 
   return (
     <div
       className="flex min-h-6 flex-col items-end gap-1 pr-(--message-text-indent) pl-(--message-text-indent)"
+      data-last-answer={last ? '' : undefined}
       data-slot="aui_msg-footer"
       ref={footerRef}
     >

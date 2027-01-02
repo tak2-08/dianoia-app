@@ -20,6 +20,7 @@ import {
   useSyncExternalStore
 } from 'react'
 
+import { CHAT_BESIDE_PANEL_MIN, panelFront } from '@/app/redesign/developer-tool-panel'
 import { beginSashDrag, endSashDrag } from '@/components/pane-shell/geometry'
 import { useContributions } from '@/contrib/react/use-contributions'
 import { useI18n } from '@/i18n'
@@ -216,6 +217,13 @@ export function TreeSplit({
 
     if (shownIds.length <= 1) {
       return (paneFor(shownIds[0])?.data as PaneSizing | undefined) ?? null
+    }
+
+    // The side panel takes the width of the tab in front, so its floor is that tab's too.
+    const front = panelFront(child)
+
+    if (front) {
+      return { minWidth: paneChrome(paneFor(front)).minWidth }
     }
 
     // STACKS aggregate floors with largest-tenant semantics (the zone's track
@@ -892,6 +900,17 @@ export function TreeSplit({
     return { child, collapsed, minimized, narrowCollapsed, sizing, track }
   })
 
+  // The chat alone beside the side panel keeps enough room to read.
+  const panelIndex = horizontal
+    ? tracks.findIndex(({ child, collapsed }) => !collapsed && child.type === 'group' && panelFront(child) !== null)
+    : -1
+  const besidePanel = panelIndex < 0 ? [] : tracks.filter((track, i) => i !== panelIndex && !track.collapsed)
+
+  if (besidePanel.length === 1 && !besidePanel[0].minimized && allPaneIds(besidePanel[0].child).includes('workspace')) {
+    const chat = besidePanel[0]
+    chat.sizing = { ...chat.sizing, minWidth: cssMax([chat.sizing?.minWidth, CHAT_BESIDE_PANEL_MIN]) }
+  }
+
   const growable = tracks.map((_, i) => i).filter(i => !tracks[i].collapsed && !tracks[i].minimized)
   const allFixed = growable.length > 0 && growable.every(i => tracks[i].track !== null)
 
@@ -960,6 +979,7 @@ export function TreeSplit({
         return (
           <div
             className="relative flex min-h-0 min-w-0"
+            data-tool-track={panelIndex >= 0 && !collapsed ? '' : undefined}
             key={child.id}
             style={trackStyle({ collapsed, minimized, sizing, track }, horizontal, absorbs, grow(i))}
           >

@@ -3,6 +3,7 @@ import type { MutableRefObject } from 'react'
 import type { NavigateFunction } from 'react-router'
 
 import type { ChatMessage } from '@/lib/chat-messages'
+import type { SessionMode } from '@/store/session-mode'
 import type { SessionOwnerScope } from '@/store/session-request-router'
 
 import type { ClientSessionState } from '../../../types'
@@ -44,6 +45,8 @@ export interface BranchLoadedSessionOptions {
   historyRowId?: null | number
   messageId?: string
   messages: ChatMessage[]
+  /** Another mode for the copy ("continue as work"); its parent's when left out. */
+  mode?: SessionMode
   /** The machine/profile the initiating pane captured. A stored id is not
    *  unique across machines, so a tile's own owner outranks the cached row. */
   owner?: SessionOwnerScope
@@ -53,6 +56,7 @@ export interface BranchLoadedSessionOptions {
 
 /** The chat a composer's command resolved against (a split tile's, not the foreground's). */
 export interface BranchTarget {
+  mode?: SessionMode
   owner?: SessionOwnerScope
   runtimeId: string
   storedSessionId: null | string

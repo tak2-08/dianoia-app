@@ -9,6 +9,8 @@ You choose the model. Everything also works with a local model on your own PC.
 
 **Watch it**: [the whole tour (about 3 and a half minutes)](https://github.com/tak2-08/dianoia-app/blob/main/docs/dianoia/videos/dianoia-demo-en.mp4) · [a short vertical film (about 70 seconds)](https://github.com/tak2-08/dianoia-app/blob/main/docs/dianoia/videos/dianoia-short-en.mp4)
 
+**Install** (Windows 11): [download the zip](https://github.com/tak2-08/dianoia-app/releases/latest), unzip, double-click `Install Dianoia.cmd`, press Install. [Details](#getting-started)
+
 This is an independent, unofficial project: a modified version of
 [Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT) by Nous Research. It is not made, supported or endorsed
 by Nous Research. English is built in; a few of the pictures below show the Korean interface.
@@ -177,6 +179,29 @@ Speed and the state of your PC, beside the chat. Search the settings for `PRO` t
 Where a server does not report its speed, it is estimated from the letters. Where a model hides its thinking, only the tokens that
 arrived are timed.
 
+### 11. Chat, work or code
+
+A switch at the top left picks how the next chat works. Alt+1, 2 and 3 do the same.
+
+| Chat | Code |
+|---|---|
+| ![The start page of chat mode](docs/dianoia/images/mode-chat.png) | ![Code mode with a live preview beside the chat](docs/dianoia/images/mode-code.png) |
+
+- **Chat**: questions and writing. It loads 4 tools instead of 19, so the first request is 12,235 characters instead of 48,186 and a
+  local model starts answering sooner. (Measured with our test setup; yours depends on the tools you turn on.)
+- **Work**: the full agent with its computer, browser and apps.
+- **Code**: a folder, changed files, a terminal and a live preview. **Plan first** makes it write a plan and change nothing until you
+  approve it.
+- Started in the wrong one? **Continue as** moves the chat to another mode without losing what was said.
+- **This chat**, the panel on the right, gathers the steps, files and sources of the chat in one place.
+
+### 12. Projects
+
+![A project with its instructions, files and notes](docs/dianoia/images/project.png)
+
+Keep the chats about one thing together, with instructions, files and notes that every chat in the project starts with. A project is an
+ordinary folder on your PC, and the three modes share it.
+
 ### Inherited from Hermes Agent
 
 Subagents, scheduled jobs, skills, memory, MCP and app connections, voice, web access, and messengers such as Telegram, Discord
@@ -326,7 +351,21 @@ These changes were not tried on macOS or Linux.
 
 ## Getting started
 
-There is no ready-made download yet. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the toolchain, then from the repository root:
+**The quick way (Windows 11)**
+
+1. Download `Dianoia-for-Hermes-Agent-….zip` from [Releases](https://github.com/tak2-08/dianoia-app/releases/latest) and unzip it.
+2. Double-click `Install Dianoia.cmd`. If Windows stops it, choose "More info > Run anyway": the files are not signed.
+3. Press **Install**. Dianoia then appears on the desktop.
+
+- If Hermes Agent 1.0.7 is on the PC, it is copied. Otherwise the official package is downloaded from Nous Research (1.7 GB) and its
+  signature is checked.
+- Your Hermes Agent is not changed. Dianoia has its own program folder, chats and settings, and can bring your present ones along.
+- To update, install the newer zip the same way. To remove it: Windows Settings > Apps.
+- Needs 5 GB of free space, 7 GB when downloading.
+- What we tried: installing from a copy of Hermes Agent, starting, updating and removing, on one PC. The download was not tried from
+  start to finish.
+
+**From source**: follow [CONTRIBUTING.md](CONTRIBUTING.md) for the toolchain, then from the repository root:
 
 ```
 pnpm install --frozen-lockfile
@@ -335,15 +374,17 @@ pnpm run dev      # development
 pnpm run pack     # unpacked app
 ```
 
-We use it on Windows 11 by placing the built files over an installed Hermes Agent app. The full installer build, macOS and Linux
-have not been tested with these changes.
+The installer's source is in `packaging/dianoia`. macOS and Linux have not been tested with these changes.
+
+**After that**
 
 1. **Model**: enter the address of an OpenAI-compatible server (for example `llama-server`) in Settings. The Dianoia language model
    and its knowledge base are not in this repository.
 2. **Agent computer**: Agent > Computer > Install downloads QEMU and Debian from their official addresses, checks them and sets
    the machine up.
 3. **Windows apps**: needs [agent-desktop](https://github.com/vercel-labs/agent-desktop) (Apache-2.0): `npm install -g agent-desktop`
-4. **Korean interface**: copy `extras/ko/ko.desktop.yaml` to the `locales` folder of your Hermes home and choose Korean.
+4. **Korean interface**: included in the quick way; choose Korean in Settings. From source, copy `extras/ko/ko.desktop.yaml` to the
+   `locales` folder of your Hermes home first.
 5. **Knowledge map** (optional): with a separate Dianoia installation, set `DIANOIA_HOME` or write its folder into
    `dianoia-home.txt` in your Hermes home. Without one, the menu entry stays hidden.
 

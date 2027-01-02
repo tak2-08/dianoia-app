@@ -7,6 +7,8 @@
 
 import type { RefObject } from 'react'
 
+import { isOwnBuild } from '@/lib/brand'
+
 /** The navigation calls the pane makes on its live preview surface — an
  *  Electron webview or the browser-hosted iframe. */
 export interface PreviewNavigationSurface {
@@ -35,7 +37,13 @@ export function mountBrowserPreviewFrame({
   url
 }: BrowserPreviewFrameOptions): () => void {
   const frame = document.createElement('iframe')
-  frame.className = 'flex h-full w-full flex-1 border-0 bg-transparent'
+  frame.className = `flex h-full w-full flex-1 border-0 ${isOwnBuild() ? 'bg-white' : 'bg-transparent'}`
+
+  if (isOwnBuild()) {
+    // A page without a ground of its own stands on white; one drawn for the dark paints its own.
+    frame.style.colorScheme = 'light'
+  }
+
   frame.referrerPolicy = 'no-referrer'
   frame.setAttribute('sandbox', 'allow-forms allow-scripts')
   // Browser-hosted previews deliberately grant no camera, microphone, or

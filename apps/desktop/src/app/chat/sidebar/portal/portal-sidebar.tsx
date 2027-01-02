@@ -62,6 +62,7 @@ import type { ChatSidebar } from '../index'
 import { ProjectDialog } from '../project-dialog'
 import { WorktreeDialog } from '../projects/worktree-dialog'
 import { $sessionListPinDragging } from '../reorderable-list'
+import { useModeCopy } from '../../../mode/copy'
 import { moveRowFocus } from '../row-focus'
 import { SidebarLoadErrorState, SidebarSessionSkeletons, SidebarStorageCorruptNotice } from '../section-states'
 import { SimplifiedAgentList } from '../simplified-agent-list'
@@ -108,6 +109,8 @@ const NO_SESSION_IDS: readonly string[] = []
 
 interface PortalSidebarListStatesProps {
   empty: boolean
+  /** What an empty list says instead of the general line. */
+  emptyText?: string
   error: boolean
   filtering?: boolean
   onRetry: () => void
@@ -129,7 +132,7 @@ function PortalSidebarListStates(props: PortalSidebarListStatesProps) {
         </p>
       )}
       {props.empty && (
-        <p className="portal-sidebar-empty">{props.filtering ? t.sidebar.noFilterMatches : t.sidebar.noSessions}</p>
+        <p className="portal-sidebar-empty">{props.filtering ? t.sidebar.noFilterMatches : (props.emptyText ?? t.sidebar.noSessions)}</p>
       )}
       {props.error && <SidebarLoadErrorState onRetry={props.onRetry} />}
     </>
@@ -497,6 +500,9 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
     error,
     loadingMore,
     loadMore,
+    inSide,
+    sided,
+    side,
     resumePinned,
     ordering,
     turnActivity,
@@ -510,6 +516,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
     agentHasMore
   } = useAgentSidebar(props)
   useSidebarMessagingViewMetric()
+  const sides = useModeCopy()
 
   const searchBox = usePortalSidebarSearch(setQuery)
   // The navigation column has its own title, New chat and search rows.
@@ -766,7 +773,8 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
           {groups && <PortalGroupChats matches={groups} />}
           <SimplifiedAgentList
             agents={agents}
-            allSessions={all}
+            // Before the first answer of the server the list draws these as they are.
+            allSessions={agents.agents.length > 0 ? all : all.filter(inSide)}
             plain={inColumn}
             expanded={expanded}
             filtering={statusOrArchivedFiltering}
@@ -820,7 +828,11 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
               const projectLoading = new Map<string, boolean>()
               const projectLoadingMore = new Map<string, boolean>()
               const projectFailed = new Map<string, boolean>()
-              const filterProjectRow = projectSessionFilter(statusFilter, dotStates, hideMessaging)
+              const statusFilterRow = projectSessionFilter(statusFilter, dotStates, hideMessaging)
+
+              const filterProjectRow = sided
+                ? (row: SessionInfo) => inSide(row) && (statusFilterRow?.(row) ?? true)
+                : statusFilterRow
 
               if (!showArchived) {
                 for (const project of agentProjects.projects) {
@@ -836,7 +848,7 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
                     ),
                     backendOwnerMap,
                     backendSupportsProjectId,
-                    filtering: statusOrArchivedFiltering,
+                    filtering: statusOrArchivedFiltering || sided,
                     filterSession: filterProjectRow,
                     isPinned: (id, row) => isOwnerSessionPinned(shared.pinnedIds, owner, id, row),
                     loadedProjectSessions: loadedByProject.get(project.id) ?? [],
@@ -985,12 +997,15 @@ export function PortalSidebar(props: ComponentProps<typeof ChatSidebar>) {
         )}
         {botModeLoaded ? <BotModeGroupChats query={query}>{sections}</BotModeGroupChats> : sections()}
         <PortalSidebarListStates
-          empty={!searching && settled}
+          empty={!searching && settled && !(sided && loadingMore)}
+          emptyText={sided ? sides.empty[side] : undefined}
           error={Boolean(error)}
           filtering={filtering}
           onRetry={() => void props.onRetrySessions()}
           pendingSearch={searching && search.pending}
-          showSkeletons={loading && rows.length === 0 && (showArchived || all.length === 0)}
+          showSkeletons={
+            rows.length === 0 && ((loading && (showArchived || all.length === 0)) || (sided && loadingMore))
+          }
         />
       </SidebarContent>
       <ProjectDialog />

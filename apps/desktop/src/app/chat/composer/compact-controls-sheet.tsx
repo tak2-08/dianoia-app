@@ -244,12 +244,14 @@ function resolveModelSummaryLabel({
 
 function resolveEffortSummaryLabel({
   defaultEffort,
+  locale,
   model,
   reasoningEffort,
   reasoningEffortWire,
   reasoningPending
 }: {
   defaultEffort: string
+  locale: string
   model: ChatBarState['model']
   reasoningEffort: string
   reasoningEffortWire: string
@@ -259,7 +261,7 @@ function resolveEffortSummaryLabel({
     return null
   }
 
-  return reasoningEffortLabel(reasoningEffort || defaultEffort || DEFAULT_REASONING_EFFORT, reasoningEffortWire)
+  return reasoningEffortLabel(reasoningEffort || defaultEffort || DEFAULT_REASONING_EFFORT, reasoningEffortWire, locale)
 }
 
 function useCompactControlsSummary({
@@ -271,7 +273,7 @@ function useCompactControlsSummary({
   model: ChatBarState['model']
   profile?: null | string
 }): CompactControlsSummary {
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const view = useSessionView()
   const viewModel = useStore(view.$model)
   const fastMode = useStore(view.$fast)
@@ -308,6 +310,7 @@ function useCompactControlsSummary({
     approvalMode,
     effortLabel: resolveEffortSummaryLabel({
       defaultEffort,
+      locale,
       model,
       reasoningEffort,
       reasoningEffortWire,

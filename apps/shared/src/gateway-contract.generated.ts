@@ -5251,6 +5251,7 @@ export interface CanonicalSessionInfo {
   cwd?: string | null
   edit_approval_policy?: 'ask' | 'workspace_session' | 'session' | null
   launch_request?: Record<string, unknown> | null
+  mode?: 'chat' | 'work' | 'code' | null
   client?: CanonicalClientLabel | null
   reasoning_effort?: string | null
   reasoning_effort_wire?: string | null
@@ -5603,6 +5604,7 @@ export interface CanonicalCreateParams {
   follow_profile_config?: boolean | null
   service_tier?: string | null
   cwd_explicit?: boolean | null
+  mode?: 'chat' | 'work' | 'code' | null
   run_budget?: number | null
   verbose?: boolean
   client_env?: Record<string, string> | null
@@ -5686,6 +5688,7 @@ export interface CanonicalSnapshotInfo {
   terminal_backend?: string | null
   edit_approval_policy?: 'ask' | 'workspace_session' | 'session' | null
   launch_request?: Record<string, unknown> | null
+  mode?: 'chat' | 'work' | 'code' | null
   client?: CanonicalClientLabel | null
   reasoning_effort?: string | null
   reasoning_effort_wire?: string | null

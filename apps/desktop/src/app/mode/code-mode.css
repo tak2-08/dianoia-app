@@ -1,0 +1,133 @@
+/* The coding side: header tools, the plan switch beside the message box, and the plan's approval. */
+.code-tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+
+.code-tool,
+.code-chip {
+  display: inline-flex;
+  min-width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ui-text-tertiary);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.code-chip {
+  height: 1.75rem;
+  min-width: 1.75rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+:is(.code-tool, .code-chip):hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: var(--ui-text-primary);
+}
+
+:is(.code-tool, .code-chip)[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--ui-text-primary) 12%, transparent);
+  color: var(--ui-text-primary);
+}
+
+:is(.code-tool, .code-chip):focus-visible {
+  outline: 2px solid var(--portal-focus-ring-color, var(--ui-text-secondary));
+  outline-offset: -2px;
+}
+
+.code-tool[aria-disabled='true'],
+.code-chip:disabled {
+  background: none;
+  color: var(--ui-text-tertiary);
+  cursor: default;
+  opacity: 0.5;
+}
+
+.continue-menu-button {
+  height: 2rem;
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+}
+
+/* The chat's top row: the tools sit at its end, just before the panel button. */
+:root[data-shell='portal'] .portal-simple-panel-toggle-wrap > .code-band-tools {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+:root[data-shell='portal'] .portal-simple-panel-toggle-wrap > .code-band-tools:empty {
+  display: none;
+}
+
+:root[data-shell='portal']
+  .portal-simple-panel-toggle-wrap
+  > .code-band-tools:not(:empty)
+  + .portal-simple-panel-toggle:not(.portal-simple-panel-toggle-left) {
+  margin-inline-start: 0;
+}
+
+/* With chips, the first column takes what the model and Send leave and its labels shorten, never the buttons. */
+:root[data-shell='portal'] [data-portal-composer] .portal-composer-body[data-chips][data-expanded] {
+  grid-template-columns: minmax(8.25rem, 1fr) auto;
+  grid-template-areas:
+    'q q'
+    'chips chips'
+    'field field'
+    'add tools';
+}
+
+:root[data-shell='portal'] [data-portal-composer] .portal-composer-body[data-chips][data-expanded][data-dictating] {
+  grid-template-areas:
+    'q q'
+    'chips chips'
+    'field field'
+    'words words'
+    'add tools';
+}
+
+:root[data-shell='portal'] [data-portal-composer] .portal-composer-body[data-chips] .portal-composer-add {
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.portal-composer-chips {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.portal-composer-chips:empty {
+  display: none;
+}
+
+@container portal-composer (max-width: 640px) {
+  .code-chip-label,
+  .context-chip-label {
+    display: none;
+  }
+}
+
+.plan-approval {
+  display: grid;
+  gap: 0.375rem;
+  padding-block: 0.5rem 0.25rem;
+  padding-inline: var(--message-text-indent, 0);
+}

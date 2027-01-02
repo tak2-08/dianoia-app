@@ -31,7 +31,7 @@ import { PageHeader } from '../redesign/page-header'
 import { stopInterruptParams } from '../session/hooks/use-prompt-actions/stop-turn'
 
 const KOREAN = {
-  title: '작업',
+  title: '진행 현황',
   waiting: '답이 필요해요',
   running: '진행 중',
   done: '끝났어요',
@@ -53,7 +53,7 @@ const KOREAN = {
 }
 
 const ENGLISH: typeof KOREAN = {
-  title: 'Tasks',
+  title: 'Activity',
   waiting: 'Needs your answer',
   running: 'Running',
   done: 'Finished',
@@ -292,7 +292,7 @@ export function TaskBoardPage({ openResult }: { openResult: (item: InboxItem) =>
 
   return (
     <section aria-label={copy.title} className="inbox-page" data-page-surface="">
-      <div className="inbox-stage page-stage">
+      <div className="inbox-stage page-stage" data-scrolls="">
         <PageHeader title={copy.title} />
         <div className="inbox-body">
           <div className="task-board">

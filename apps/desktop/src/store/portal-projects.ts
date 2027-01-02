@@ -28,6 +28,7 @@ export interface BackendProjectRecord {
   id: string
   name?: string | null
   slug?: string | null
+  description?: string | null
   primary_path?: string | null
   folders?: readonly { path?: string | null; is_primary?: boolean }[] | null
   color?: string | null
@@ -43,6 +44,8 @@ export interface PortalProject {
   id: string
   name: string
   createdAt: number
+  /** One line about what the project is for. */
+  description?: string
   /** Primary workspace folder (absent/null for lightweight chat-group projects). */
   path?: string | null
   /** All workspace folders attached to this project (matches Classic `projects.db`). */
@@ -97,6 +100,7 @@ function sanitizePortalProject(value: unknown): PortalProject | null {
     id: raw.id,
     name: raw.name,
     createdAt: raw.createdAt,
+    ...(typeof raw.description === 'string' && raw.description.trim() ? { description: raw.description } : {}),
     ...(typeof raw.path === 'string' && raw.path.trim() ? { path: raw.path.trim() } : {}),
     ...(folders && folders.length > 0 ? { folders } : {}),
     ...(typeof raw.color === 'string' && raw.color.trim() ? { color: raw.color } : {}),
@@ -1584,6 +1588,7 @@ export function projectInfoToPortalProject(project: BackendProjectRecord): Porta
     backend: true,
     color: project.color ?? null,
     createdAt: project.created_at ?? Date.now(),
+    ...(project.description?.trim() ? { description: project.description.trim() } : {}),
     ...(folders.length > 0 ? { folders } : {}),
     icon: project.icon ?? null,
     id: project.id,
@@ -1596,6 +1601,7 @@ function projectSignature(project: PortalProject): string {
   return JSON.stringify([
     project.id,
     project.name,
+    project.description ?? null,
     project.path ?? null,
     project.folders ?? null,
     project.color ?? null,
@@ -1680,7 +1686,7 @@ export function upsertPortalProject(
 export function patchPortalProject(
   owner: AgentSidebarOwner,
   projectId: string,
-  patch: Partial<Pick<PortalProject, 'color' | 'folders' | 'icon' | 'name' | 'path'>>
+  patch: Partial<Pick<PortalProject, 'archived' | 'color' | 'folders' | 'icon' | 'name' | 'path'>>
 ): boolean {
   const entry = agentPortalProjectsFor($portalAgentProjects.get(), owner)
 

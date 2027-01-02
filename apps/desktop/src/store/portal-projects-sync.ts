@@ -1057,6 +1057,7 @@ export function syncPortalAgentProjects(owner: AgentSidebarOwner): Promise<void>
 }
 
 export interface CreateSyncedProjectOptions {
+  description?: string
   folder?: string | null
   moveSessionId?: string
 }
@@ -1110,6 +1111,7 @@ export async function createPortalProjectSynced(
       owner.profile,
       'projects.create',
       {
+        ...(options.description?.trim() ? { description: options.description.trim() } : {}),
         folders: folder ? [folder] : [],
         name,
         ...(folder ? { primary_path: folder } : {}),
@@ -1285,15 +1287,45 @@ export function setPortalProjectAppearanceSynced(
     })
 }
 
-export function addPortalProjectFolderSynced(
+/** Put a project away, or bring it back. Its chats, folder and files stay as they are. */
+export async function setPortalProjectArchivedSynced(
+  owner: AgentSidebarOwner,
+  project: Pick<PortalProject, 'id'>,
+  archived: boolean
+): Promise<boolean> {
+  patchPortalProject(owner, project.id, { archived })
+
+  try {
+    await requestGatewayForAgent(
+      owner.connectionId,
+      owner.profile,
+      'projects.archive',
+      { id: project.id, profile: owner.profile, ...(archived ? {} : { restore: true }) },
+      SYNC_TIMEOUT_MS,
+      undefined,
+      { spawnPriority: 'foreground' }
+    )
+    refreshActiveProjectStores(owner)
+
+    return true
+  } catch (err) {
+    patchPortalProject(owner, project.id, { archived: !archived })
+    notifyError(err, archived ? 'Could not archive project' : 'Could not restore project')
+
+    return false
+  }
+}
+
+/** Resolves once the backend has the folder (false when it refused). */
+export async function addPortalProjectFolderSynced(
   owner: AgentSidebarOwner,
   project: Pick<PortalProject, 'backend' | 'folders' | 'id' | 'path'>,
   folderPath: string
-): void {
+): Promise<boolean> {
   const trimmed = folderPath.trim()
 
   if (!trimmed) {
-    return
+    return false
   }
 
   const existing = project.folders?.length ? [...project.folders] : project.path ? [project.path] : []
@@ -1306,10 +1338,10 @@ export function addPortalProjectFolderSynced(
   patchPortalProject(owner, project.id, { folders: existing, path: nextPath })
 
   if (!project.backend) {
-    return
+    return true
   }
 
-  void requestGatewayForAgent(
+  return requestGatewayForAgent(
     owner.connectionId,
     owner.profile,
     'projects.add_folder',
@@ -1318,10 +1350,16 @@ export function addPortalProjectFolderSynced(
     undefined,
     { spawnPriority: 'foreground' }
   )
-    .then(() => refreshActiveProjectStores(owner))
+    .then(() => {
+      refreshActiveProjectStores(owner)
+
+      return true
+    })
     .catch(err => {
       notifyError(err, 'Could not attach folder')
       void syncPortalAgentProjects(owner)
+
+      return false
     })
 }
 

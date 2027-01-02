@@ -49,6 +49,8 @@ class CanonicalCreateParams(ProfileParams):
     follow_profile_config: bool | None = None
     service_tier: str | None = None
     cwd_explicit: bool | None = None
+    # What the chat is for (``gateway/session_mode.py``): it selects the toolsets and is frozen with them.
+    mode: Literal['chat', 'work', 'code'] | None = None
     # Wall-clock budget per run in seconds (the classic CLI's `--run-budget`).
     run_budget: float | None = None
     # The classic CLI's `-v`: the session agent's status lines are not quieted.
@@ -133,6 +135,8 @@ class CanonicalSnapshotInfo(SessionInventoryFields):
     terminal_backend: str | None = None
     edit_approval_policy: Literal['ask', 'workspace_session', 'session'] | None = None
     launch_request: dict[str, JsonValue] | None = None
+    # The mode the chat was created with; absent for one without.
+    mode: Literal['chat', 'work', 'code'] | None = None
     # ``session.info``'s ``client``: create and resume return the same projection.
     client: CanonicalClientLabel | None = None
     reasoning_effort: str | None = None

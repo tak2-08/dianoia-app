@@ -40,6 +40,7 @@ from hermes_cli.config import get_process_hermes_home
 from hermes_cli.isolated_scope import scope_to_launch_profile
 from hermes_cli.managed_scope import get_managed_dir
 from hermes_cli.profiles import ProfileIdentitySettlementPending
+from gateway.session_mode import stamp_modes
 from hermes_cli.web_server_gateway import _strip_session_list_rows
 from hermes_cli.web_server_profiles import (
     _fallback_profile_dicts, _hub_action_name,
@@ -634,6 +635,7 @@ def get_profiles_sessions(
                 order_by_last_active=order == "recent",
                 # Same SQL-level blob skip as /api/sessions.
                 compact_rows=not full, include_pinned=True, **scoped)
+            stamp_modes(store, rows)
             if row_filter.active:
                 pinned = _PinnedReach(store, row_filter.owner) if row_filter.exclude_pinned else None
                 rows = [row for row in rows if row_filter.matches(row, pinned)]
@@ -705,11 +707,11 @@ def _sidebar_sessions_payload(
         include_subagents, exclude = recents_subagents if key == "recents" else (False, exclude)
         # include_pinned: a pinned conversation must reach the sidebar even when it has aged
         # past the window, or its Pinned row renders empty.
-        return _session_rows(
+        return stamp_modes(store, _session_rows(
             store, source=source, exclude_sources=exclude or None, limit=cap[key], offset=0,
             min_message_count=1, include_archived=False, archived_only=False,
             order_by_last_active=True, compact_rows=True, include_pinned=True,
-            include_subagents=include_subagents)
+            include_subagents=include_subagents))
 
     def _build_slices(store, cache_key, recents_subagents):
         # ``usage`` is aggregated in SQL rather than over the recents window: the window is a
@@ -924,6 +926,10 @@ def get_profiles_projects_tree(preview_limit: int = 3, session_limit: int = 2000
                 tree, _active_id = gateway_server._build_project_tree(
                     None, preview_limit=preview_limit, hydrate=False, session_limit=session_limit,
                     include_discovered=False, persistence=store)
+                for project in tree["projects"]:
+                    lanes = (lane for repo in project.get("repos") or [] for lane in repo.get("groups") or [])
+                    stamp_modes(store, [s for lane in lanes for s in lane.get("sessions") or []])
+                    stamp_modes(store, project.get("previewSessions") or [])
                 _merge_profile_tree(merged, tree["projects"], name, preview_limit)
                 scoped_session_ids.extend(tree["scoped_session_ids"])
         _read_profile_db(name, home, errors, _read)

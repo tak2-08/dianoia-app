@@ -1,6 +1,7 @@
 import { useStore } from '@nanostores/react'
 import type { ComponentProps, MutableRefObject } from 'react'
 
+import { useViewMode } from '@/app/mode/code-chat-mode'
 import { useStoresSelector } from '@/lib/use-session-slice'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { toggleReview } from '@/store/review'
@@ -39,6 +40,7 @@ export function useComposerCodingRow({
 }: ComposerCodingRowOptions): ComponentProps<typeof CodingStatusRow> | null {
   const scope = useComposerScope()
   const showsAdvancedChrome = useStore($showsAdvancedChrome)
+  const code = useViewMode() === 'code'
 
   const botChat = useStoresSelector([$botChatSessionIds, $sessionStates, $sessionTiles], () =>
     isBotChatSession(sessionId)
@@ -47,7 +49,7 @@ export function useComposerCodingRow({
   const { handleBranchOff, handleConvertBranch, handleListBranches, handleSwitchBranch, openInWorktree } =
     useComposerBranch({ clearDraft, cwd, draftRef })
 
-  if (guidedChat || !showsAdvancedChrome) {
+  if (guidedChat || !(showsAdvancedChrome || code)) {
     return null
   }
 
@@ -67,7 +69,8 @@ export function useComposerCodingRow({
     onSwitchBranch: handleSwitchBranch,
     // Companion chats have no repo: hide the row and avoid git/GitHub probes.
     repoPath: botChat ? undefined : cwd,
-    sessionId
+    sessionId,
+    standing: code
   }
 }
 

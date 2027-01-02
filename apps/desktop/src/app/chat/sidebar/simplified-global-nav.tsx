@@ -48,13 +48,17 @@ import { recordIaAction } from '@/store/ia-metrics'
 import type { IaAction } from '@/store/ia-metrics-contract'
 import { $inboxAvailable, $inboxUnreadCount } from '@/store/inbox'
 import { $sidebarOpen, toggleSidebarOpen } from '@/store/layout'
+import { $pageOpen } from '@/store/page-open'
 import { $selectedStoredSessionId } from '@/store/session'
 import { $focusedSessionIsTile } from '@/store/session-focus'
+import { $appMode, modesEnabled, type SessionMode } from '@/store/session-mode'
 import { applySidebarNavPrefs, SIDEBAR_NAV_PREFS_AREA } from '@/store/sidebar-nav'
 import { requestSimplifiedNewSession } from '@/store/simplified-new-session'
 import { $tasksWaiting } from '@/store/task-board'
 
 import { useConnectionsCopy } from '../../capabilities/connectors/redesign/connections-copy'
+import { useModeCopy } from '../../mode/copy'
+import { ModeSwitch } from '../../mode/mode-switch'
 import { $pageHasSidebar, togglePageSidebar } from '../../overlays/page-sidebar'
 import { preloadRailPage } from '../../page-views'
 import { $widthClass } from '../../redesign/breakpoints'
@@ -93,6 +97,17 @@ interface SimplifiedGlobalNavProps {
 /** With the chat list in the column, only the pages used every day keep a row. The rest (connections,
  *  market, library, profiles) open from Settings and from search. */
 const COLUMN_ROUTES: readonly string[] = [INBOX_ROUTE, '/agent-center', '/browser-space', CRON_ROUTE]
+
+const PROJECTS_ROUTE = '/projects'
+
+/** The rows of each side. */
+const SIDE_ROUTES: Record<SessionMode, readonly string[]> = {
+  chat: [PROJECTS_ROUTE, '/browser-space', ARTIFACTS_ROUTE],
+  code: [PROJECTS_ROUTE, INBOX_ROUTE],
+  work: [PROJECTS_ROUTE, INBOX_ROUTE, '/agent-center', '/browser-space', CRON_ROUTE]
+}
+
+const SIDED_ROUTES = new Set(Object.values(SIDE_ROUTES).flat())
 
 /** Only Chats keeps a list panel beside the stage (HADESK-265 §6). */
 const PANEL_AREAS = new Set(['chat'])
@@ -786,7 +801,9 @@ function useGlobalNavResize() {
  *  labelled sidebar that resizes 200–240px and collapses to an 80px icon strip, one row tree at
  *  every width so the glyphs and their labels interpolate instead of swapping. */
 export function SimplifiedGlobalNav({ onNavigate, footer, chats }: SimplifiedGlobalNavProps) {
-  const { locale, t } = useI18n()
+  const { t } = useI18n()
+  const side = useStore($appMode)
+  const names = useModeCopy()
   const { pathname, search } = useLocation()
   const focusedSessionIsTile = useStore($focusedSessionIsTile)
   // Chats goes to the main chat's route, never a tile's: the route names the main chat, so a focused
@@ -825,6 +842,14 @@ export function SimplifiedGlobalNav({ onNavigate, footer, chats }: SimplifiedGlo
   // A focused tile makes the rail follow the chat, except under an overlay (Settings): that covers
   // the whole tree, so Chats must navigate back instead of folding a sidebar nobody can see.
   const view = focusedSessionIsTile && !isOverlayView(routeView) ? 'chat' : routeView
+  const pageOpen = view !== 'chat'
+
+  useLayoutEffect(() => {
+    $pageOpen.set(pageOpen)
+
+    return () => $pageOpen.set(false)
+  }, [pageOpen])
+
   const pluginPages = useSimplifiedPluginPages()
   const navPrefs = useContributions(SIDEBAR_NAV_PREFS_AREA)
   const inboxAvailable = useStore($inboxAvailable)
@@ -947,15 +972,44 @@ export function SimplifiedGlobalNav({ onNavigate, footer, chats }: SimplifiedGlo
   ]
 
   // Short names in the column: the page it opens carries the full one.
-  const korean = locale.startsWith('ko')
   const columnNames: Record<string, string> = {
-    '/agent-center': korean ? '에이전트' : 'Agent',
-    '/browser-space': korean ? '브라우저' : 'Browser',
-    [INBOX_ROUTE]: korean ? '작업' : 'Tasks'
+    '/agent-center': names.agent,
+    '/browser-space': names.browser,
+    [INBOX_ROUTE]: names.activity
   }
-  const columnItems = COLUMN_ROUTES.flatMap(route => items.filter(item => item.route === route))
+
+  const columnRoutes = modesEnabled() ? SIDE_ROUTES[side] : COLUMN_ROUTES
+
+  const columnPages: typeof items = [
+    ...items.filter(item => item.route !== PROJECTS_ROUTE),
+    // The route exists while its plugin is on.
+    ...(modesEnabled() && appViewForPath(PROJECTS_ROUTE) === 'extension'
+      ? [
+          {
+            active: !focusedSessionIsTile && (pathname === PROJECTS_ROUTE || pathname.startsWith(`${PROJECTS_ROUTE}/`)),
+            area: 'plugin' as const,
+            icon: (props: { className?: string }) => <Codicon name="folder-library" {...props} />,
+            id: 'projects',
+            label: names.projects,
+            metric: 'ia.rail.plugin' as const,
+            route: PROJECTS_ROUTE,
+            spot: undefined
+          }
+        ]
+      : [])
+  ]
+
+  // The open page keeps its row on a side that does not list it.
+  const shownRoutes = [
+    ...columnRoutes,
+    ...columnPages.flatMap(({ active, route }) =>
+      active && route && SIDED_ROUTES.has(route) && !columnRoutes.includes(route) ? [route] : []
+    )
+  ]
+
+  const columnItems = shownRoutes.flatMap(route => columnPages.filter(item => item.route === route))
   // Pages of plugins the person installed keep a row: nothing else leads to them.
-  const installedItems = items.filter(item => item.area === 'plugin' && !COLUMN_ROUTES.includes(item.route ?? ''))
+  const installedItems = items.filter(item => item.area === 'plugin' && !SIDED_ROUTES.has(item.route ?? ''))
   let pluginSplit = items.length
 
   while (pluginSplit > 0 && items[pluginSplit - 1].area === 'plugin') {
@@ -1035,6 +1089,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer, chats }: SimplifiedGlo
           </Tip>
         )}
       </div>
+      {modesEnabled() && <ModeSwitch collapsed={collapsed} />}
       {chats && (
         <>
           <div className="portal-rail-group shrink-0" data-slot="rail-core">

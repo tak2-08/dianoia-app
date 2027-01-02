@@ -1080,7 +1080,13 @@ class AuthorityConnection:
 
     async def mutate(self, ref, params):
         from gateway.session_mutations import mutate_session
+        from gateway.session_mode import switch_branch_mode, valid_mode
         from persistence.core.errors import MUTATION_GUARD_REFUSALS, busy_refusal
+        # A branch may ask for another mode than its parent's ("continue as work"); the copy itself is the same.
+        mode, payload = None, params.get('payload')
+        if params.get('operation') == 'branch' and isinstance(payload, dict) and 'mode' in payload:
+            mode = valid_mode(payload['mode'], 'payload.mode')
+            params = {**params, 'payload': {k: v for k, v in payload.items() if k != 'mode'}}
         try:
             result = await mutate_session(self.authority, self.actor, ref, params)
         except MUTATION_GUARD_REFUSALS as exc:
@@ -1097,6 +1103,8 @@ class AuthorityConnection:
         # The branching viewer navigates straight into its new child; attach it
         # here (create parity) so the first submit is not refused as a stranger.
         child = result.get('branched_session_id') if isinstance(result, dict) else None
+        if child and mode:
+            await switch_branch_mode(self.authority, SessionRef(ref.profile_id, child), mode)
         if child and child not in self.subscriptions:
             await self.resume(SessionRef(ref.profile_id, child), {})
         return result

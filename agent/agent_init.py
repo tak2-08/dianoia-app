@@ -1992,6 +1992,19 @@ _USAGE_STATE: dict[str, Any] = {
 }
 
 
+def _running_session_mode(platform, side_agent) -> Optional[str]:
+    """The mode (``chat`` / ``work`` / ``code``) of the chat this agent is built for: a turn run in a worker process
+    is built under that chat's policy, without the argument. Helpers of a turn have none."""
+    if side_agent or platform in ("subagent", "curator"):
+        return None
+    try:
+        from gateway.session_mode import active_mode
+        return active_mode()
+    except Exception:
+        logger.debug("session mode lookup failed", exc_info=True)
+        return None
+
+
 def init_agent(
     agent, base_url: str | None = None, api_key: str | None = None, provider: str | None = None, api_mode: str | None = None,
     acp_command: str | None = None, acp_args: list[str] | None = None, command: str | None = None,
@@ -2030,7 +2043,7 @@ def init_agent(
     checkpoint_max_file_size_mb: int = 10, pass_session_id: bool = False,
     requested_provider: str | None = None, capabilities: Optional[dict[str, bool]] = None, cwd: Optional[str] = None,
     side_agent: bool = False, memory_manager=None, memory_agent_context: str | None = None,
-    tool_result_metadata_callback: Optional[Callable[..., dict]] = None,
+    tool_result_metadata_callback: Optional[Callable[..., dict]] = None, session_mode: Optional[str] = None,
 ):
     from agent.safe_worker_policy import safe_worker_enabled
 
@@ -2047,6 +2060,7 @@ def init_agent(
     for _name in _GATEWAY_IDENTITY_PARAMS:
         setattr(agent, f"_{_name}", _params[_name])
     agent.session_cwd = cwd or None
+    agent.session_mode = session_mode or _running_session_mode(platform, side_agent)
     # Shared iteration budget: parent creates, children inherit.
     agent.iteration_budget = iteration_budget or IterationBudget(max_iterations)
     # CLI replaces this with _cprint so raw ANSI status lines go through prompt_toolkit's

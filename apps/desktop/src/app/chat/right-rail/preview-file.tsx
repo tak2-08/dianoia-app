@@ -21,6 +21,7 @@ import { FileDiffPanel } from '@/components/chat/diff-lines'
 import { chunkTextLines, useFixedRowWindow } from '@/components/chat/fixed-row-window'
 import { LazyShiki as ShikiHighlighter } from '@/components/chat/shiki-highlighter'
 import { PageLoader } from '@/components/page-loader'
+import { CopyButton } from '@/components/ui/copy-button'
 import { Tip } from '@/components/ui/tooltip'
 import { translateNow, useI18n } from '@/i18n'
 import {
@@ -33,6 +34,7 @@ import {
   readDesktopFileText,
   writeDesktopFileText
 } from '@/lib/desktop-fs'
+import { isOwnBuild } from '@/lib/brand'
 import { ExternalLink } from '@/lib/external-link'
 import { Check, Download, Pencil, X } from '@/lib/icons'
 import { createMemoizedMathPlugin } from '@/lib/katex-memo'
@@ -63,6 +65,7 @@ import { $connection, $currentCwd } from '@/store/session'
 import { notifyWorkspaceChanged } from '@/store/workspace-events'
 
 import { MarkdownReader } from './markdown-reader'
+import { PreviewFileBar, useModeNames } from './preview-file-bar'
 import { PdfViewer } from './pdf-viewer'
 import { resolveBinaryPreviewDataUrl, useLocalFileAutoRefresh } from './preview-file-watch'
 import { ReportExportMenu } from './report-export-menu'
@@ -530,14 +533,18 @@ export function PreviewModeSwitcher({
   active,
   modes,
   onSelect,
+  path,
   trailing
 }: {
   active: PreviewViewMode
   modes: PreviewViewMode[]
   onSelect: (mode: PreviewViewMode) => void
+  /** The file this row is about; this build names it there. */
+  path?: string
   trailing?: ReactNode
 }) {
   const { t } = useI18n()
+  const names = useModeNames()
   const showModes = modes.length > 1
 
   if (!showModes && !trailing) {
@@ -548,6 +555,17 @@ export function PreviewModeSwitcher({
     diff: t.preview.diff,
     rendered: t.preview.renderedPreview,
     source: t.preview.source
+  }
+
+  if (path && isOwnBuild()) {
+    return (
+      <PreviewFileBar
+        modes={modes.map(mode => ({ active: mode === active, id: mode, label: names[mode], onSelect: () => onSelect(mode) }))}
+        path={path}
+      >
+        {trailing}
+      </PreviewFileBar>
+    )
   }
 
   return (
@@ -886,6 +904,9 @@ function PreviewTrailingActions({ canEdit, filePath, isMarkdown, mode, onEdit, s
 
   return (
     <>
+      {isOwnBuild() && !truncated && (
+        <CopyButton appearance="inline" label={t.common.copy} showLabel={false} text={text} />
+      )}
       <Tip label={t.fileMenu.download}>
         <button
           aria-label={t.fileMenu.download}
@@ -1348,6 +1369,7 @@ export function LocalFilePreview({ autoReloadKey = 0, initialSource = false, onC
           active="source"
           modes={[]}
           onSelect={() => {}}
+          path={filePath}
           trailing={<EditControls dirty={dirty} onCancel={cancelEdit} onSave={() => void saveEdit()} saving={saving} />}
         />
         {conflict && (
@@ -1505,6 +1527,7 @@ export function LocalFilePreview({ autoReloadKey = 0, initialSource = false, onC
           active={mode}
           modes={modes}
           onSelect={selectMode}
+          path={filePath}
           trailing={
             <PreviewTrailingActions
               canEdit={canEdit}

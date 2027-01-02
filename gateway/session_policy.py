@@ -17,7 +17,7 @@ CREATE_FIELDS = frozenset({'request_id', 'source', 'cwd', 'model', 'toolsets',
                            'yolo', 'safe_mode', 'ignore_user_config',
                            'skills', 'checkpoints', 'accept_hooks', 'pass_session_id', 'follow_profile_config',
                            'service_tier', 'cwd_explicit', 'run_budget', 'verbose', 'row_cwd', 'project_id',
-                           'client_env', 'client'})
+                           'client_env', 'client', 'mode'})
 # Sections a ``follow_profile_config`` session re-reads from the owning profile's CURRENT config each
 # turn (main's Bot Chat row), credentials included: a frozen key never crosses a profile route change.
 FOLLOW_MODEL_SECTIONS = ('model', 'providers', 'custom_providers', 'fallback_providers', 'fallback_model', 'model_aliases')
@@ -517,6 +517,8 @@ def build_policy(params, config, *, private_secrets=None, profile_terminal=True,
             _refuse('client', problem)
     launch_skills(params)
     config = present_sections(json.loads(json.dumps(config)))
+    from gateway.session_mode import with_mode_toolsets
+    params = with_mode_toolsets(params, source, config)
     picked_route = {'model', 'provider', 'base_url'} & set(_without_auto_pick(params))
     if params.get('follow_profile_config') is True and picked_route:
         # Any explicit route pick (a model, a provider, an endpoint) records its provenance before the

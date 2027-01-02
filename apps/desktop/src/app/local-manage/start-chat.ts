@@ -1,15 +1,27 @@
-import { requestComposerInsert, requestComposerSubmit } from '@/app/chat/composer/focus'
+import { requestComposerFocus, requestComposerInsert, requestComposerSubmit } from '@/app/chat/composer/focus'
 import { requestStartWorkSession } from '@/store/projects'
 import { requestSimplifiedNewSession } from '@/store/simplified-new-session'
 
 /** Open a new chat (in a project folder when given) and send `text` as soon as its composer can take it;
- *  with `submit: false`, or when the composer never becomes ready, the text is left typed for the user. */
-export function startChatWith(text: string, options: { path?: null | string; submit?: boolean; model?: { provider: string; model: string } } = {}): void {
-  if (options.path) {
+ *  with `submit: false`, or when the composer never becomes ready, the text is left typed for the user.
+ *  `opened`: the caller already opened the new chat. */
+export function startChatWith(
+  text: string,
+  options: { path?: null | string; opened?: boolean; submit?: boolean; model?: { provider: string; model: string } } = {}
+): void {
+  if (options.opened) {
+    // Nothing to open.
+  } else if (options.path) {
     requestStartWorkSession(options.path, undefined, { openTab: false })
   } else if (!requestSimplifiedNewSession()) {
     // Always a fresh chat (the sidebar's New chat), never the last one you had open.
     window.location.hash = '#/'
+  }
+
+  if (!text.trim()) {
+    requestComposerFocus('main')
+
+    return
   }
 
   let tries = 0

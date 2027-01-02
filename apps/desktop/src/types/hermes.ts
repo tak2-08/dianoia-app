@@ -1,6 +1,7 @@
 import type { ConnectionRequestPayload, FreeTierChallengePayload, ToolLabel } from '@hermes/shared'
 
 import type { ToolResultMetadata } from '@/lib/tool-result-metadata'
+import type { SessionMode } from '@/store/session-mode'
 import type { ApprovalKindFields } from '@/types/hermes-approval'
 
 export type StoredToolCallLabels = Record<string, ToolLabel[]>
@@ -677,6 +678,8 @@ export interface SessionInfo {
    *  `null` = folder-infer, `""` = explicitly detached (loose / Home),
    *  non-empty string = explicit project id, `undefined` = older backend predating the column. */
   project_id?: null | string
+  /** What the chat was created for (`store/session-mode.ts`); absent for a chat without a mode. */
+  mode?: null | SessionMode
   ended_at: null | number
   /** Why the row ended (`compression`, `session_reset`, …); absent on older backends. */
   end_reason?: null | string
@@ -1010,6 +1013,7 @@ export interface SessionRuntimeInfo {
   desktop_protocol?: string
   fast?: boolean
   install_warning?: string
+  mode?: null | SessionMode
   model?: string
   personality?: string
   provider?: string

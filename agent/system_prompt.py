@@ -807,6 +807,32 @@ def _join_tier(parts: list[Optional[str]]) -> str:
     return "\n\n".join(p.strip() for p in parts if p and p.strip())
 
 
+def _chat_mode_hint(agent: Any) -> str:
+    """The Desktop hint without files and pages: what renders, and the drawings that are switched on. Another surface
+    keeps its own hint. The user's ``platform_hints`` override applies as everywhere."""
+    key = (getattr(agent, "platform", None) or "").lower().strip()
+    if key != "desktop":
+        return platform_hint(agent)
+    return _resolve_platform_hint(agent, key, pictures.fit(f"{_pb.CHAT_MODE_REPLY_HINT} {pictures.GUIDE}"))
+
+
+def _chat_mode_parts(agent: Any, system_message: Optional[str]) -> dict[str, str]:
+    """The short prompt of a chat-mode session (gateway/session_mode.py): who it is, what it can do, how to answer, what
+    it remembers and the date. The trailer stays last: a restored prompt is checked against it."""
+    from agent.project_kit import chat_project_context
+    from agent.user_device_prompt import agent_user_device_block
+    identity, _soul = _identity_parts(agent, None)
+    stable = [*identity, _pb.chat_mode_guidance(
+        agent.valid_tool_names, getattr(agent, "_memory_enabled", True), getattr(agent, "_user_profile_enabled", True)),
+        *_alibaba_identity_part(agent), _chat_mode_hint(agent), agent_user_device_block(agent)]
+    length = getattr(getattr(agent, "context_compressor", None), "context_length", None)
+    project = chat_project_context(resolve_context_cwd(), length if isinstance(length, int) else None)
+    volatile = [*_memory_parts(agent), *_plugin_section_blocks(_frozen_plugin_prompt_sections(agent), "after_memory"),
+                _timestamp_line(agent)]
+    return {"stable": _join_tier(stable), "context": _join_tier([system_message, project]),
+            "volatile": _join_tier(volatile)}
+
+
 def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) -> dict[str, str]:
     """Assemble the system prompt as three ordered cache tiers: ``stable`` (identity,
     guidance and the coding brief), ``context`` (caller ``system_message``, project
@@ -815,6 +841,9 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) 
     timestamp line, runtime environment hints).  Worktree-dependent blocks follow project context so a
     shared context file can remain in the longest common prefix across worktrees.
     Never re-rendered mid-session."""
+    mode = getattr(agent, "session_mode", None)
+    if mode == "chat":
+        return _chat_mode_parts(agent, system_message)
     # Model context window scales the context-file caps; stable per conversation.
     _cc_len = getattr(getattr(agent, "context_compressor", None), "context_length", None)
     _ctx_len = _cc_len if isinstance(_cc_len, int) and _cc_len > 0 else None
@@ -840,6 +869,8 @@ def build_system_prompt_parts(agent: Any, system_message: Optional[str] = None) 
     environment_hints = _pb.build_environment_hints()
     coding_prefix_parts, coding_workspace_parts, coding_trailing_parts = _coding_parts(agent)
     stable_parts.extend(coding_prefix_parts)
+    if mode == "code":
+        stable_parts.append(_pb.CODE_MODE_GUIDANCE)
     post_workspace_parts = _post_workspace_parts(agent)
     # ── Context tier (project/worktree-dependent, may change between sessions) ──
     context_parts: list[str] = []

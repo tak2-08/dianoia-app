@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { $rightRailActiveTabId, setFileBrowserOpen } from '@/store/layout'
 import { OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $visiblePreviewTabs, browserTabFor, newBrowserTab, openBrowserTab } from '@/store/preview'
@@ -24,6 +25,7 @@ import { focusedReviewOrigin, openReview } from '@/store/review'
 
 import { $widthClass } from './breakpoints'
 import { prepareDeveloperToolPanel, toggleDeveloperToolPanel } from './developer-tool-panel'
+import { PanelToolMenu, usePanelToolLabel } from './panel-tool-menu'
 export interface OverflowTabEntry {
   active: boolean
   closeable: boolean
@@ -219,6 +221,40 @@ function showBrowserInPanel(fresh: boolean) {
  *  floating corner control (the chat column's side panel toggle). */
 export function PortalPanelNewTabButton({ floating = false }: { floating?: boolean }) {
   const { t } = useI18n()
+  const toolLabel = usePanelToolLabel()
+
+  if (isOwnBuild()) {
+    // A page already open here is a tab away, so another "Browser" is a second page.
+    const onBrowser = () => showBrowserInPanel($visiblePreviewTabs.get().some(tab => tab.target.kind === 'url'))
+
+    return (
+      <PanelToolMenu onBrowser={onBrowser}>
+        {floating ? (
+          <button
+            aria-label={toolLabel}
+            className="portal-simple-panel-toggle"
+            data-slot="portal-panel-add-tool"
+            onPointerDown={event => event.stopPropagation()}
+            type="button"
+          >
+            <Codicon name="add" size="0.875rem" />
+          </button>
+        ) : (
+          <Button
+            aria-label={toolLabel}
+            className="portal-panel-add-tool [-webkit-app-region:no-drag]"
+            data-slot="portal-panel-add-tool"
+            onPointerDown={event => event.stopPropagation()}
+            size="icon-xs"
+            type="button"
+            variant="ghost"
+          >
+            <Codicon name="add" size="0.8125rem" />
+          </Button>
+        )}
+      </PanelToolMenu>
+    )
+  }
 
   if (floating) {
     return (

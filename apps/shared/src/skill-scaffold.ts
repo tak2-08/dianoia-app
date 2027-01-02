@@ -25,6 +25,11 @@ const BUNDLE_SKILL_BLOCK = '\n\n[Loaded as part of the '
 // single-skill (`work`) and the bundle (`/clean /work`) header.
 const NAME_RE = new RegExp(`^${INVOCATION_PREFIX.replace(/[[\]]/g, '\\$&')}"([^"]*)"`)
 
+// `/plan` expands the same way (`build_plan_prompt` in agent/plan_prompt.py).
+const PLAN_PREFIX = '[/plan \u2014 plan mode]'
+const PLAN_TASK = '\nTask to plan:\n'
+const PLAN_CRAFT = '\n\nWrite the plan for an implementer'
+
 /** Text between `marker` and `end`, or '' when the marker is absent. */
 function between(text: string, marker: string, end: string, fromEnd = false): string {
   const index = fromEnd ? text.lastIndexOf(marker) : text.indexOf(marker)
@@ -44,6 +49,10 @@ function between(text: string, marker: string, end: string, fromEnd = false): st
  * when `text` is ordinary user prose that should render as written.
  */
 export function skillInvocationText(text: string): null | string {
+  if (text.startsWith(PLAN_PREFIX)) {
+    return `/plan ${between(text, PLAN_TASK, PLAN_CRAFT).replace(/\s+/g, ' ')}`.trim()
+  }
+
   if (!text.startsWith(INVOCATION_PREFIX)) {
     return null
   }

@@ -15,7 +15,7 @@
  */
 
 import { useStore } from '@nanostores/react'
-import { type ComponentProps, useEffect, useState } from 'react'
+import { type ComponentProps, type ReactNode, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -32,15 +32,19 @@ import { Input } from '@/components/ui/input'
 import { PaneStripGlyph } from '@/components/ui/pane-tab'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
+import { isDesktopFsRemoteMode, readDesktopFileText } from '@/lib/desktop-fs'
 import { openExternalLink } from '@/lib/external-link'
 import { hostHas } from '@/lib/host-capabilities'
 import { isSubmitEnter } from '@/lib/ime'
+import { downloadGatewayFileWithFeedback } from '@/lib/media'
 import { ANNOTATE_BLUE } from '@/lib/preview-annotate'
 import { cn } from '@/lib/utils'
+import { revealFile } from '@/store/file-actions'
 import { $showsAdvancedChrome } from '@/store/interface-mode'
 import { usePortalShell } from '@/store/shell-variant'
 import { canOpenBrowserWindow, isBrowserWindow } from '@/store/windows'
 
+import { PreviewFileBar, useModeNames } from './preview-file-bar'
 import { PreviewVaultButton } from './preview-vault-picker'
 
 interface PreviewBrowserBarProps {
@@ -122,6 +126,82 @@ export function PreviewBrowserToolbar(props: PreviewBrowserBarProps) {
   const nativeControls = hostHas('webviewPreview')
 
   return nativeControls || simplified ? <PreviewBrowserBar {...props} nativeControls={nativeControls} /> : null
+}
+
+const fileWords = {
+  en: { comment: 'Comment on the page', commentEnd: 'Stop commenting', copy: 'Copy source', download: 'Download', folder: 'Show in folder', more: 'More' },
+  ko: { comment: '화면에 의견 달기', commentEnd: '의견 달기 끝내기', copy: '소스 복사', download: '내려받기', folder: '폴더에서 보기', more: '더 보기' }
+}
+
+type PreviewPageBarProps = Omit<
+  PreviewBrowserBarProps,
+  'commentCount' | 'onClose' | 'onFlushComments' | 'onNavigate' | 'onPopIn' | 'onPopOut' | 'tabId' | 'url'
+> & {
+  onShowSource: () => void
+  /** The file on screen: a page may have led to another one beside it. */
+  path: string
+  sessionId?: string
+}
+
+/** The one row over a page that is a file here: its name instead of an address, and a way to its source. */
+export function PreviewPageBar({
+  annotateMode,
+  onOpenExternal,
+  onShowSource,
+  onToggleAnnotate,
+  path,
+  sessionId,
+  ...bar
+}: PreviewPageBarProps) {
+  const { locale, t } = useI18n()
+  const words = locale.startsWith('ko') ? fileWords.ko : fileWords.en
+  const names = useModeNames()
+
+  return (
+    <PreviewFileBar
+      leading={<BrowserHistoryControls {...bar} copy={t.preview.web} nativeControls={Boolean(bar.nativeControls)} portal />}
+      modes={[
+        { active: true, id: 'rendered', label: names.rendered, onSelect: () => {} },
+        { active: false, id: 'source', label: names.source, onSelect: onShowSource }
+      ]}
+      path={path}
+    >
+      <CopyButton
+        appearance="inline"
+        label={words.copy}
+        showLabel={false}
+        text={async () => (await readDesktopFileText(path, { sessionId }, { full: true })).text ?? ''}
+      />
+      {onToggleAnnotate && (
+        <PortalBarGlyph
+          active={annotateMode}
+          icon={<Codicon name="comment" size="0.8125rem" />}
+          label={annotateMode ? words.commentEnd : words.comment}
+          onSelect={onToggleAnnotate}
+        />
+      )}
+      <BrowserMoreMenu
+        consoleOpen={bar.consoleOpen}
+        devToolsOpen={bar.devToolsOpen}
+        label={words.more}
+        onOpenExternal={onOpenExternal}
+        onToggleConsole={bar.onToggleConsole}
+        onToggleDevTools={bar.onToggleDevTools}
+        url={path}
+      >
+        {window.hermesDesktop?.revealPath && !isDesktopFsRemoteMode() && (
+          <DropdownMenuItem onSelect={() => void revealFile(path)}>
+            <Codicon name="folder-opened" size="0.8125rem" />
+            <span>{words.folder}</span>
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem onSelect={() => void downloadGatewayFileWithFeedback(path, { sessionId })}>
+          <Codicon name="desktop-download" size="0.8125rem" />
+          <span>{words.download}</span>
+        </DropdownMenuItem>
+      </BrowserMoreMenu>
+    </PreviewFileBar>
+  )
 }
 
 /** "Open in browser" for a window that can neither pop out nor pop in. */
@@ -529,8 +609,10 @@ const NON_EXTERNAL_ADDRESS = /^(about|blob|chrome|data|devtools|javascript):/i
 /** The `···` menu: the bar controls that do not fit a 380px panel. Developer
  *  rows are Engineer mode only (Figma L2); Default keeps the same menu short. */
 function BrowserMoreMenu({
+  children,
   consoleOpen,
   devToolsOpen,
+  label = 'More actions',
   onOpenExternal,
   onPopIn,
   onPopOut,
@@ -547,7 +629,7 @@ function BrowserMoreMenu({
   | 'onToggleConsole'
   | 'onToggleDevTools'
   | 'url'
->) {
+> & { children?: ReactNode; label?: string }) {
   const { t } = useI18n()
   const copy = t.preview.web
   const advanced = useStore($showsAdvancedChrome)
@@ -557,7 +639,7 @@ function BrowserMoreMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <PortalBarButton aria-label="More actions">
+        <PortalBarButton aria-label={label}>
           <Codicon name="ellipsis" size="0.8125rem" />
         </PortalBarButton>
       </DropdownMenuTrigger>
@@ -578,6 +660,7 @@ function BrowserMoreMenu({
           <Codicon name="link-external" size="0.8125rem" />
           <span>{t.preview.openInBrowser}</span>
         </DropdownMenuItem>
+        {children}
         {advanced ? (
           <>
             <DropdownMenuSeparator />

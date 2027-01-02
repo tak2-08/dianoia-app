@@ -5,10 +5,13 @@ import { LandingGreeting } from '@/app/discovery/starter-ideas'
 import { $introHoldsThread } from '@/components/onboarding/first-run/intro'
 import { useStoreSelector } from '@/lib/use-session-slice'
 import { $introView } from '@/store/onboarding-intro'
+import { modesEnabled } from '@/store/session-mode'
 import { $setupGuideOnboarding } from '@/store/shell-policy'
 import { usePortalShell } from '@/store/shell-variant'
 import { $signUpRequired } from '@/store/visitor-access'
 import { isMainWindow } from '@/store/windows'
+
+import { HomeStarters } from '../mode/home'
 
 import type { ComposerTarget } from './composer/focus'
 
@@ -37,8 +40,8 @@ export function useChatLanding(
 }
 
 interface ComposerLanding {
-  /** What the landing lays above the composer: a newcomer's greeting. */
-  around?: { above: ReactNode }
+  /** What the landing lays above the composer (the greeting) and, while it is empty, below it. */
+  around?: { above: ReactNode; below?: ReactNode }
   /** The composer waits for a connection, except a visitor's who must sign up: what they send is
    *  held, never sent. */
   disabled: boolean
@@ -55,7 +58,13 @@ export function useComposerLanding(
   const landing = centered && primary
 
   const around = useMemo(
-    () => (landing ? { above: <LandingGreeting target={target} /> } : undefined),
+    () =>
+      landing
+        ? {
+            above: <LandingGreeting target={target} />,
+            ...(modesEnabled() ? { below: <HomeStarters target={target} /> } : {})
+          }
+        : undefined,
     [landing, target]
   )
 

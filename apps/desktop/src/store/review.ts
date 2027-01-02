@@ -3,6 +3,7 @@ import { atom, computed } from 'nanostores'
 import { togglePaneReveal } from '@/components/pane-shell'
 import { isNarrowViewport, isPaneVisible, revealTreePane } from '@/components/pane-shell/tree/store'
 import type { HermesReviewFile, HermesReviewScope, HermesReviewShipInfo } from '@/global'
+import { isOwnBuild } from '@/lib/brand'
 import { desktopGit } from '@/lib/desktop-git'
 import { isExcludedPath } from '@/lib/excluded-paths'
 import { requestOneShot } from '@/lib/oneshot'
@@ -15,6 +16,7 @@ import { stampSessionPrBranch } from './pull-requests'
 import { $busy, $currentCwd, $selectedStoredSessionId, $sessions } from './session'
 import { $focusedStoredSessionId } from './session-focus'
 import { $focusedWorkspaceCwd, $sessionStates, $sessionTiles, storedSessionCwd } from './session-states'
+import { prepareRegisteredToolPanel } from './tool-panel-panes'
 import { $workspaceChangeTick } from './workspace-events'
 
 // State for the review pane: the working-tree changed-file list, the selected
@@ -521,6 +523,11 @@ export function revealReview(scopeCwd: null | string = null, scopeTarget = 'main
     }
 
     return
+  }
+
+  if (isOwnBuild()) {
+    // One side panel for every tool, also when the chat opens the changes and not the panel's own menu.
+    prepareRegisteredToolPanel(REVIEW_PANE_ID)
   }
 
   revealTreePane(REVIEW_PANE_ID)

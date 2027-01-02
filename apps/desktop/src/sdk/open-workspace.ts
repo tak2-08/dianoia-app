@@ -9,6 +9,7 @@ import {
 } from '@/components/pane-shell/tree/store'
 import { registry } from '@/contrib/registry'
 import type { PluginWorkspaceOptions } from '@/contrib/types'
+import { isOwnBuild } from '@/lib/brand'
 import { openOverviewPane, OVERVIEW_PANE_ID } from '@/store/overview-pane'
 import { $portalShell } from '@/store/shell-variant'
 import {
@@ -37,6 +38,8 @@ export function openPluginWorkspace(id: string, options: PluginWorkspaceOptions)
     area: 'panes',
     data: {
       approvalScope: options.approvalScope,
+      // In a narrow window the panel lies over the chat instead of squeezing it.
+      collapsible: inToolPanel && isOwnBuild() ? true : undefined,
       dock:
         options.dock ??
         (inToolPanel ? { pane: OVERVIEW_PANE_ID, pos: 'center' } : { pane: 'workspace', pos: 'center' }),

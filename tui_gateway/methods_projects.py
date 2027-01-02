@@ -403,7 +403,8 @@ def _project_tree_inputs(
                      exclude_sources=tuple(_PROJECT_TREE_EXCLUDED_SOURCES), include_archived=False,
                      include_pinned=include_pinned),
         SessionWindow(limit=session_limit, offset=0), compact_rows=True, include_preview=include_preview)
-    sessions = [_project_tree_row(r) for r in rows]
+    from gateway.session_mode import stamp_modes
+    sessions = stamp_modes(persistence, [_project_tree_row(r) for r in rows])
     # Parallel-warm the git cache so build_tree's resolver doesn't cold-probe each cwd in turn.
     git_probe.warm_roots(s["cwd"] for s in sessions if s.get("cwd"))
     from hermes_cli import projects_db as pdb

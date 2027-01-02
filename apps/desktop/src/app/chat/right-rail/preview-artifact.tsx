@@ -252,6 +252,7 @@ export function ArtifactPreview({ onClose, target }: { onClose?: () => void; tar
         active={mode}
         modes={modes}
         onSelect={setUserMode}
+        path={artifactDownloadName(record.kind, record.language, record.title)}
         trailing={
           <>
             <VersionStepper

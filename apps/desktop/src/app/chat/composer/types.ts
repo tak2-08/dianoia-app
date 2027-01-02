@@ -60,8 +60,8 @@ export interface ChatBarProps {
   profile?: string | null
   cwd?: string | null
   /** The redesign's empty-chat landing around the composer: the greeting that sits above it, moving
-   *  with it wherever it docks. */
-  landing?: { above: ReactNode }
+   *  with it wherever it docks, and ways to start under it while it is empty. */
+  landing?: { above: ReactNode; below?: ReactNode }
   onCancel: () => Promise<void> | void
   onChangeCwd?: (cwd: string, sessionId?: string) => Promise<void>
   onAddContextRef?: (refText: string, label?: string, detail?: string) => void

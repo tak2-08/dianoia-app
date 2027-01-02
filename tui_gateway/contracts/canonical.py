@@ -233,6 +233,8 @@ class CanonicalSessionInfo(SessionInventoryFields, OpenModel):
     # An ACP session's edit approval policy (``session.mutate edit_policy``): ask / workspace_session / session.
     edit_approval_policy: Literal["ask", "workspace_session", "session"] | None = None
     launch_request: dict[str, JsonValue] | None = None
+    # The mode the chat was created with (``gateway/session_mode.py``); absent for one without.
+    mode: Literal["chat", "work", "code"] | None = None
     # The creator's self-declared client; absent when it sent none. A label, never a grant.
     client: CanonicalClientLabel | None = None
     reasoning_effort: str | None = None

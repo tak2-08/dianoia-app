@@ -9,6 +9,7 @@ import { Codicon } from '@/components/ui/codicon'
 import { Tip } from '@/components/ui/tooltip'
 import type { SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { hostHas } from '@/lib/host-capabilities'
 import { ChevronRight, MoreVertical, Pencil, Plus, Trash2 } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
@@ -70,7 +71,9 @@ import { drawableProjectIcon, ProjectAppearancePicker } from '../projects/projec
 import { newChatOpensNewTab, newSessionSplitTarget, startSimplifiedAgentSession } from '../simplified-new-session-model'
 import type { SimplifiedAgent } from '../use-simplified-agents'
 
+import { openProjectPage } from '@/app/local-manage/project-actions'
 import { openProjectKit, useProjectKitCopy } from '@/app/local-manage/project-kit'
+import { useProjectsCopy } from '@/app/local-manage/projects-copy'
 
 import { formatCollapsedRollupSpoken, PortalCollapsedRollup } from './portal-collapsed-rollup'
 import { useCollapsedLiveSummary } from './portal-live-mark'
@@ -161,6 +164,7 @@ function PortalProjectMenuItems({
   const p = t.sidebar.projects
   const copy = usePortalProjectsCopy()
   const kitCopy = useProjectKitCopy()
+  const projectsCopy = useProjectsCopy()
   const activeProjectId = useStore($activeProjectId)
 
   return (
@@ -169,6 +173,12 @@ function PortalProjectMenuItems({
         <Plus aria-hidden className="size-3.5" />
         {copy.newChat}
       </kit.Item>
+      {isOwnBuild() && (
+        <kit.Item onSelect={() => openProjectPage(project.id)}>
+          <Codicon aria-hidden name="book" size="0.875rem" />
+          {projectsCopy.openPage}
+        </kit.Item>
+      )}
       <kit.Separator />
       {project.path ? (
         <>
@@ -189,7 +199,7 @@ function PortalProjectMenuItems({
         <Codicon aria-hidden name="new-folder" size="0.875rem" />
         {project.path ? copy.addFolder : copy.attachFolder}
       </kit.Item>
-      {project.path && project.backend ? (
+      {!isOwnBuild() && project.path && project.backend ? (
         <kit.Item onSelect={() => openProjectKit({ name: project.name, path: project.path as string })}>
           <Codicon aria-hidden name="book" size="0.875rem" />
           {kitCopy.menu}
@@ -628,7 +638,7 @@ function PortalProjectRow({
       const picked = await pickProjectFolder(owner)
 
       if (picked) {
-        addPortalProjectFolderSynced(owner, project, picked)
+        void addPortalProjectFolderSynced(owner, project, picked)
         notify({ durationMs: 3_000, kind: 'success', message: copy.attachedFolderToast(project.name) })
       }
     } catch {

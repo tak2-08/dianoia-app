@@ -9443,6 +9443,23 @@
             "default": null,
             "title": "Cwd Explicit"
           },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "chat",
+                  "work",
+                  "code"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mode"
+          },
           "run_budget": {
             "anyOf": [
               {
@@ -11157,6 +11174,23 @@
             "default": null,
             "title": "Launch Request"
           },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "chat",
+                  "work",
+                  "code"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mode"
+          },
           "client": {
             "anyOf": [
               {
@@ -12124,6 +12158,23 @@
             ],
             "default": null,
             "title": "Launch Request"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "chat",
+                  "work",
+                  "code"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mode"
           },
           "client": {
             "anyOf": [

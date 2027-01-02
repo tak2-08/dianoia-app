@@ -5,6 +5,7 @@ import { type FC, lazy, Suspense, useMemo, useRef, useState } from 'react'
 
 import { hasHttpUrlHost } from '@/app/chat/composer/url-refs'
 import { referenceRe, unquoteReferenceValue } from '@/components/assistant-ui/reference-kinds'
+import { CodeBlockHead } from '@/components/chat/code-block-head'
 import { CodeCard, CodeCardBody } from '@/components/chat/code-card'
 import { ExpandableBlock } from '@/components/chat/expandable-block'
 // The cache scope lives in shiki-config (dependency-free) so this module
@@ -15,6 +16,7 @@ import { highlightCache, highlightCacheKey } from '@/components/chat/shiki-highl
 import { CopyButton } from '@/components/ui/copy-button'
 import { useSeenOnce } from '@/hooks/use-seen-once'
 import { useI18n } from '@/i18n'
+import { isOwnBuild } from '@/lib/brand'
 import { hostHas } from '@/lib/host-capabilities'
 import { isLikelyProseCodeBlock } from '@/lib/markdown-code'
 
@@ -44,6 +46,8 @@ export { SHIKI_THEME } from '@/components/chat/shiki-config'
  * unchanged blocks (#95595).
  */
 interface HermesSyntaxHighlighterProps extends SyntaxHighlighterProps {
+  /** Offer to open this block beside the chat (answers only). */
+  beside?: boolean
   defer?: boolean
 }
 
@@ -221,6 +225,7 @@ export const SyntaxHighlighter: FC<HermesSyntaxHighlighterProps> = ({
   components: { Pre },
   language,
   code,
+  beside = false,
   defer = false
 }) => {
   const { t } = useI18n()
@@ -238,19 +243,29 @@ export const SyntaxHighlighter: FC<HermesSyntaxHighlighterProps> = ({
   }
 
   const plain = defer || exceedsHighlightBudget(content)
+  const headed = isOwnBuild()
 
   return (
     <CodeCard data-streaming={defer ? 'true' : undefined}>
-      <CopyButton
-        appearance="inline"
-        className="absolute right-4 top-1.5 z-10 h-5 gap-0 rounded-md px-1 opacity-0 transition-opacity group-hover/code:opacity-100 focus-visible:opacity-100"
-        iconClassName="size-3"
-        label={t.assistant.tool.copyCode}
-        showLabel={false}
-        text={() => copyableCodeText(content)}
-      />
-      <CodeCardBody className="[&_pre]:px-3 [&_pre]:py-2.5">
-        <ExpandableBlock>
+      {headed ? (
+        <CodeBlockHead
+          beside={beside && !defer}
+          code={content}
+          copyText={() => copyableCodeText(content)}
+          language={language}
+        />
+      ) : (
+        <CopyButton
+          appearance="inline"
+          className="absolute right-4 top-1.5 z-10 h-5 gap-0 rounded-md px-1 opacity-0 transition-opacity group-hover/code:opacity-100 focus-visible:opacity-100"
+          iconClassName="size-3"
+          label={t.assistant.tool.copyCode}
+          showLabel={false}
+          text={() => copyableCodeText(content)}
+        />
+      )}
+      <CodeCardBody className={headed ? '[&_pre]:px-3 [&_pre]:pt-1 [&_pre]:pb-2.5' : '[&_pre]:px-3 [&_pre]:py-2.5'}>
+        <ExpandableBlock lines={content.trimEnd().split('\n').length}>
           {/* In the browser host the fence is sized to its longest line, so
               ExpandableBlock scrolls it sideways in place and draws its fade.
               Native Desktop keeps main's fence, whose <pre> scrolls itself. */}

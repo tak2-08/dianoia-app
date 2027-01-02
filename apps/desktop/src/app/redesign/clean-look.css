@@ -195,6 +195,10 @@
 .portal-sidebar[data-in-column] {
   --portal-sidebar-inset: 1.125rem;
   --portal-sidebar-bleed: 0.5rem;
+  --portal-sidebar-gutter: 0.625rem;
+  --portal-sidebar-chat-start: 0.5rem;
+  --portal-sidebar-chat-end: 0.5rem;
+  --portal-sidebar-chat-title: 0.5rem;
   --portal-sidebar-chat-row: 2rem;
   --portal-sidebar-chat-fill-gap: 0.0625rem;
   width: 100%;
@@ -224,7 +228,141 @@
 }
 
 .portal-sidebar[data-in-column] .portal-session-row {
+  gap: 0.5rem;
   font-size: 0.875rem;
+}
+
+/* Titles start where the icons above them start; the state mark stands at the end of the row, and a settled chat has
+   none. The row's menu takes its place under the pointer. */
+.portal-sidebar[data-in-column] .portal-session-row > .portal-row-mark {
+  order: 1;
+}
+
+.portal-sidebar[data-in-column] .portal-session-row > .portal-row-mark:empty {
+  display: none;
+}
+
+.portal-sidebar[data-in-column] .portal-session-row > .portal-session-meta {
+  order: 2;
+  margin-inline-start: 0;
+}
+
+.portal-sidebar[data-in-column]
+  .portal-session-item[data-actions]:is(:hover, :has(:focus-visible), [data-state='open'])
+  .portal-row-mark {
+  opacity: 0;
+}
+
+/* ── Chat, Work, Code (mode/mode-switch.tsx) ──────────────────────────────────────────────────── */
+.mode-switch {
+  flex-shrink: 0;
+  margin-block-end: 0.25rem;
+  opacity: var(--nav-label-opacity);
+}
+
+:root[data-shell='portal'] .mode-switch [data-slot='segmented-control'] > button {
+  min-width: 0;
+  padding-inline: 0.25rem;
+}
+
+.mode-switch-name {
+  position: relative;
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.mode-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ui-text-tertiary);
+}
+
+.mode-dot[data-signal='waiting'] {
+  background: var(--portal-surface-brand);
+}
+
+.mode-switch-name .mode-dot {
+  margin-inline-start: 0.25rem;
+}
+
+.portal-nav-row-icon .mode-dot {
+  position: absolute;
+  inset-block-start: -0.125rem;
+  inset-inline-end: -0.25rem;
+}
+
+/* ── Home: greeting over the box, starters under it (mode/home.tsx) ───────────────────────────── */
+.home-greeting {
+  margin-block-end: 1.5rem;
+  text-align: center;
+}
+
+.home-greeting h1 {
+  margin: 0;
+  color: var(--ui-text-primary);
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.home-greeting p {
+  margin: 0.5rem 0 0;
+  color: var(--ui-text-tertiary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.home-starters {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.125rem 0.5rem;
+  list-style: none;
+}
+
+.home-starters button {
+  display: flex;
+  width: 100%;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ui-text-secondary);
+  cursor: pointer;
+  font-size: 0.875rem;
+  text-align: start;
+}
+
+.home-starters button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-starters button > .codicon {
+  flex-shrink: 0;
+  color: var(--ui-text-tertiary);
+}
+
+.home-starters button:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  color: var(--ui-text-primary);
+}
+
+.home-starters button:focus-visible {
+  outline: var(--portal-focus-ring-width) solid var(--portal-focus-ring-color);
+  outline-offset: var(--portal-focus-ring-inset);
 }
 
 /* The app's own agent: the mark on a plain disc. */
@@ -413,4 +551,29 @@
 :root:not(.dark)[data-shell='portal'][data-hermes-theme='clean'][data-portal-accent='orange'] [data-slot='button'][data-variant='default'] {
   background-color: var(--portal-raw-dianoia);
   color: var(--portal-raw-dianoia-ink);
+}
+
+/* An empty side says so right under the pages, where its chats will be. */
+.portal-sidebar[data-in-column] .portal-sidebar-empty {
+  order: -1;
+}
+
+/* The pick in a row of choices is a quiet raised key on every page; the accent stays for the one main action. */
+:root[data-shell='portal'][data-hermes-theme='clean'] [data-page-surface] [data-slot='segmented-control'] {
+  box-shadow: none;
+}
+
+:root[data-shell='portal'][data-hermes-theme='clean']
+  [data-page-surface]
+  [data-slot='segmented-control']
+  > button[aria-pressed='true'] {
+  background-color: var(--ui-bg-elevated, var(--portal-surface-control));
+  box-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary);
+}
+
+/* Pages that come as plugins are laid under the window's top band; the other pages start at the top and keep
+   clear of it themselves. Same start for all, so a title never jumps between pages. */
+:root[data-shell='portal'] :is(.projects-page, .agent-center-page)[data-page-surface] {
+  height: calc(100% + 3rem);
+  margin-block-start: -3rem;
 }

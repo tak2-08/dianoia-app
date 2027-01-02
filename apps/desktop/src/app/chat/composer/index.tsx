@@ -4,6 +4,7 @@ import {
   type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -159,6 +160,11 @@ function composerInputWidthClassFor(redesigned: boolean, stacked: boolean) {
 /** The shared scope key the two composer bodies use; one branch, outside ChatBar. */
 function portalScopeKey(activeQueueSessionKey: string | null | undefined, freshDraftKey: string | undefined) {
   return activeQueueSessionKey ?? freshDraftKey ?? 'new'
+}
+
+/** What the empty chat shows under the box, gone once something is in it. Out of flow: the box stays where it is. */
+function LandingBelow({ content, empty }: { content: ReactNode; empty: boolean }) {
+  return content && empty ? <div className="composer-landing-below">{content}</div> : null
 }
 
 /** The history ghost is off with the input, or when the user turns composer autopredict off. */
@@ -1625,6 +1631,7 @@ export function ChatBar({
             poppedOut ? 'fixed max-w-[calc(100vw-1.5rem)]' : 'absolute bottom-0 left-1/2 max-w-full -translate-x-1/2'
           )}
           data-compact-composer={compactSheet.enabled && !surfaceMode.portal ? '' : undefined}
+          data-home={landing?.below ? '' : undefined}
           data-popped-out={poppedOut ? '' : undefined}
           data-redesigned-composer={redesigned ? '' : undefined}
           data-slot="composer-dock"
@@ -1909,6 +1916,7 @@ export function ChatBar({
           <div className={cn(composerFloatingStrip, 'px-[5px] pt-1.5 empty:hidden')}>
             <ContribSlot area={COMPOSER_AREAS.underside} />
           </div>
+          <LandingBelow content={landing?.below} empty={!hasComposerPayload} />
         </div>
       </ComposerPrimitive.Unstable_TriggerPopoverRoot>
 

@@ -54,6 +54,14 @@ describe('skillInvocationText', () => {
     expect(skillInvocationText(singleSkill('fix the leak\n\nthen ship'))).toBe('/work fix the leak then ship')
   })
 
+  it('renders a plan turn as the command and its task, never the rules', () => {
+    const plan = (task: string) =>
+      `[/plan \u2014 plan mode]\n\nFor this turn, you are in PLAN MODE.\n\n${task}\n\nWrite the plan for an implementer with zero context`
+
+    expect(skillInvocationText(plan('Task to plan:\nadd a\ntemperature row'))).toBe('/plan add a temperature row')
+    expect(skillInvocationText(plan('No explicit task was given with /plan'))).toBe('/plan')
+  })
+
   it('leaves ordinary user prose alone', () => {
     expect(skillInvocationText('just a normal message')).toBeNull()
     expect(skillInvocationText('[IMPORTANT: read the docs]')).toBeNull()
